@@ -212,6 +212,90 @@ export default async function TodayPage() {
           Hari ini
         </h1>
       </header>
+      {/* At-a-glance numbers; each opens the place to act on it. */}
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+        {[
+          {
+            l: "HOLD aktif",
+            v: holds.length,
+            href: "/admin/tiket",
+            warn: holds.some(
+              (h) =>
+                h.b.timeLimitAt &&
+                h.b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000,
+            ),
+          },
+          {
+            l: "Bukti transfer",
+            v: proofs.length,
+            href: "#bukti",
+            warn: proofs.length > 0,
+          },
+          {
+            l: "Request baru",
+            v: requests.length,
+            href: "/admin/request",
+            warn: requests.length > 0,
+          },
+          {
+            l: "VOA perlu aksi",
+            v: voas.length,
+            href: "/admin/voa",
+            warn: false,
+          },
+          {
+            l: "Berangkat 3 hari",
+            v: departures.length,
+            href: "/admin/tiket",
+            warn: false,
+          },
+          {
+            l: "Tunai belum setor",
+            v: cashCount,
+            href: "/admin/kas",
+            warn: cashCount > 0,
+          },
+        ].map((s) => (
+          <Link
+            key={s.l}
+            href={s.href}
+            className={`rounded-2xl p-3 ring-1 transition hover:-translate-y-0.5 hover:shadow-md sm:p-4 ${
+              s.warn && s.v > 0
+                ? "bg-amber-50 ring-amber-200"
+                : "bg-white ring-ink/5"
+            }`}
+          >
+            <p className="text-[11px] leading-tight text-ink/55 sm:text-xs">
+              {s.l}
+            </p>
+            <p
+              className={`mt-1 text-2xl font-semibold tracking-tight ${s.warn && s.v > 0 ? "text-amber-800" : ""}`}
+            >
+              {s.v}
+            </p>
+          </Link>
+        ))}
+      </div>
+      <div className="mb-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+        {[
+          { href: "/admin/tiket/baru", l: "+ Booking tiket" },
+          { href: "/admin/voa/baru", l: "+ Order VOA" },
+          { href: "/admin/customer/baru", l: "+ Customer" },
+          { href: "/admin/pantau", l: "Pantau" },
+        ].map((a, i) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
+              i === 0
+                ? "bg-ink text-white hover:bg-brand-800"
+                : "bg-white ring-1 ring-ink/10 hover:bg-ink/[0.03]"
+            }`}
+          >
+            {a.l}
+          </Link>
+        ))}
+      </div>
       <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
 
       {nothing && (
@@ -251,7 +335,7 @@ export default async function TodayPage() {
         )}
 
         {proofs.length > 0 && (
-          <section className="break-inside-avoid">
+          <section id="bukti" className="scroll-mt-4 break-inside-avoid">
             <SectionTitle>
               Bukti transfer perlu dicek ({proofs.length})
             </SectionTitle>

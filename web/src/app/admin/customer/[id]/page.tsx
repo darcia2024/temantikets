@@ -212,8 +212,12 @@ export default async function CustomerPage({
             <SubmitButton variant="secondary">Simpan</SubmitButton>
           </form>
           <p className="mt-1 text-xs text-gray-500">
-            {referrer ? `Diajak oleh ${referrer.name}.` : "Belum ada pengajak."}{" "}
-            Pengajak dapat bonus saat order pertama customer ini jadi.
+            {referrer
+              ? `Diajak oleh ${referrer.name}${referrer.agentStatus === "aktif" ? " (agen)" : ""}.`
+              : "Belum ada pengajak."}{" "}
+            {referrer?.agentStatus === "aktif"
+              ? "Agen dapat komisi dari setiap order customer ini (tiket saat Issued, VOA saat Lunas)."
+              : "Pengajak dapat bonus poin saat order pertama customer ini jadi. Kalau pengajaknya agen aktif, yang masuk komisi tiap order."}
           </p>
         </div>
       </Card>
