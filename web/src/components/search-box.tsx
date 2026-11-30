@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
 
 type Tab = "tiket" | "voa" | "lacak";
@@ -102,34 +102,67 @@ const dateInput =
 /** 2027-01-15 → 15/01/2027 */
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 
+/** Agent / referral code from ?ref=, remembered for later visits. */
+function useRefCode(): string | null {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    let c: string | null = null;
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("ref");
+      c = fromUrl ?? localStorage.getItem("tt_ref");
+      c = c ? c.trim().toUpperCase() : null;
+      if (c && !/^[A-Z0-9]{4,12}$/.test(c)) c = null;
+      if (c && fromUrl) localStorage.setItem("tt_ref", c);
+    } catch {}
+    // Read once after mount: the page itself is static and cached.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCode(c);
+  }, []);
+  return code;
+}
+
 export function SearchBox({
   tiers,
   ownerWa,
   lacak,
+  bundleDiscountUsd = 0,
 }: {
   tiers: VoaTier[];
   ownerWa: string;
   lacak: (formData: FormData) => Promise<void>;
+  bundleDiscountUsd?: number;
 }) {
   const [tab, setTab] = useState<Tab>("tiket");
   const [roundTrip, setRoundTrip] = useState(false);
   const [from, setFrom] = useState<"CGK" | "CAI">("CGK");
   const [pax, setPax] = useState(1);
+  const [withVoa, setWithVoa] = useState(false);
   const [voaPax, setVoaPax] = useState(1);
   const [arrive, setArrive] = useState("");
+  const [bundle, setBundle] = useState(false);
+  const ref = useRefCode();
+  const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
   const today = new Date().toISOString().slice(0, 10);
   const to: "CGK" | "CAI" = from === "CGK" ? "CAI" : "CGK";
 
   const tier = tiers.find(
     (t) => t.minPax <= voaPax && (t.maxPax ?? Infinity) >= voaPax,
   );
+  const rate =
+    tier?.rateUsd != null
+      ? Math.max(0, tier.rateUsd - (bundle ? bundleDiscountUsd : 0))
+      : null;
   const voaText = [
     "Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express:",
     `Jumlah orang: ${voaPax}`,
     `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
-    ...(tier?.rateUsd != null
-      ? [`Tarif di website: $${tier.rateUsd}/orang (${tier.label})`]
+    ...(bundle ? ["Paket hemat: tiket juga beli di Temantiket"] : []),
+    ...(rate != null && tier
+      ? [
+          `Tarif di website: $${rate}/orang (${tier.label}${bundle ? ", paket hemat" : ""})`,
+        ]
       : []),
+    ...refLine,
     "",
     "Mohon info langkah selanjutnya.",
   ].join("\n");
@@ -189,6 +222,12 @@ export function SearchBox({
                 `Berangkat: ${dmy(depart)}`,
                 ...(roundTrip && back ? [`Pulang: ${dmy(back)}`] : []),
                 `Penumpang: ${pax} orang`,
+                ...(withVoa
+                  ? [
+                      `Sekalian VOA Mesir Express (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
+                    ]
+                  : []),
+                ...refLine,
                 "",
                 "Mohon info pilihan maskapai dan harganya.",
               ];
@@ -278,10 +317,31 @@ export function SearchBox({
                 Cari tiket
               </button>
             </div>
-            <p className="mt-4 text-sm text-ink/55">
-              Tombol ini membuka WhatsApp Temantiket dengan detail perjalananmu.
-              Kami kirim pilihan maskapai dan harga terbaru.
-            </p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {to === "CAI" ? (
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={withVoa}
+                    onChange={(e) => setWithVoa(e.target.checked)}
+                    className="h-4 w-4 accent-brand-600"
+                  />
+                  <span>
+                    Sekalian VOA Mesir Express
+                    {bundleDiscountUsd > 0 && (
+                      <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                        hemat ${bundleDiscountUsd}/orang
+                      </span>
+                    )}
+                  </span>
+                </label>
+              ) : (
+                <span />
+              )}
+              <p className="text-sm text-ink/55">
+                Membuka WhatsApp Temantiket dengan detail perjalananmu.
+              </p>
+            </div>
           </form>
         )}
 
@@ -303,10 +363,16 @@ export function SearchBox({
                 <div>
                   <span className="block text-xs text-ink/55">
                     {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
+                    {bundle && rate != null && " · hemat"}
                   </span>
                   <span className="block text-xl font-bold text-brand-700">
-                    {tier?.rateUsd != null ? `$${tier.rateUsd}` : "Nego"}
-                    {tier?.rateUsd != null && (
+                    {bundle && rate != null && tier?.rateUsd != null && (
+                      <span className="mr-1.5 text-sm font-medium text-ink/40 line-through">
+                        ${tier.rateUsd}
+                      </span>
+                    )}
+                    {rate != null ? `$${rate}` : "Nego"}
+                    {rate != null && (
                       <span className="text-sm font-medium text-ink/55">
                         {" "}
                         / orang
@@ -314,11 +380,11 @@ export function SearchBox({
                     )}
                   </span>
                 </div>
-                {tier?.rateUsd != null && voaPax > 1 && (
+                {rate != null && voaPax > 1 && (
                   <span className="text-right text-xs text-ink/55">
                     Total
                     <span className="block text-base font-semibold text-ink">
-                      ${tier.rateUsd * voaPax}
+                      ${rate * voaPax}
                     </span>
                   </span>
                 )}
@@ -327,10 +393,29 @@ export function SearchBox({
                 Pesan via WhatsApp
               </a>
             </div>
-            <p className="mt-4 text-sm text-ink/55">
-              OK to Board 3-4 hari kerja, DP 50%, Mandub menunggu di gate
-              kedatangan Bandara Kairo.
-            </p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {bundleDiscountUsd > 0 ? (
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={bundle}
+                    onChange={(e) => setBundle(e.target.checked)}
+                    className="h-4 w-4 accent-brand-600"
+                  />
+                  <span>
+                    Tiket juga beli di Temantiket
+                    <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                      paket hemat −${bundleDiscountUsd}/orang
+                    </span>
+                  </span>
+                </label>
+              ) : (
+                <span />
+              )}
+              <p className="text-sm text-ink/55">
+                OK to Board 3-4 hari kerja, DP 50%, Mandub di gate Kairo.
+              </p>
+            </div>
           </div>
         )}
 

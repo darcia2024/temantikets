@@ -14,6 +14,10 @@ export const publicMessages = {
   tanggal: "Format tanggal tidak valid.",
   tidak_ditemukan: "Data tidak ditemukan.",
   link: "Link login sudah dipakai atau kedaluwarsa. Minta link baru lewat WhatsApp.",
+  agen_data: "Isi nama, nomor WhatsApp, dan rekening untuk pencairan komisi.",
+  agen_sudah: "Nomor ini sudah terdaftar sebagai agen. Cek akunmu atau chat Temantiket.",
+  // success
+  agen_terkirim: "Pendaftaran agen terkirim. Temantiket akan cek dan menghubungimu lewat WhatsApp.",
   // success
   terkirim: "Bukti transfer terkirim. Temantiket akan cek dan konfirmasi lewat WhatsApp.",
   tersimpan: "Data tersimpan.",

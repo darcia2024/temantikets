@@ -58,13 +58,13 @@ describe("points", () => {
     await db.transaction((tx) => awardBookingPoints(tx, b, settings));
     await db.transaction((tx) => awardBookingPoints(tx, b, settings)); // double tap
     expect(await pointBalance(newbieId)).toBe(50);
-    expect(await pointBalance(friendId)).toBe(100);
+    expect(await pointBalance(friendId)).toBe(settings.points.referralBonus);
 
     // Second order: own points again, but no second referral bonus.
     const b2 = await booking({ sellPrice: 13_000_000, costPrice: 12_000_000 });
     await db.transaction((tx) => awardBookingPoints(tx, b2, settings));
     expect(await pointBalance(newbieId)).toBe(150);
-    expect(await pointBalance(friendId)).toBe(100);
+    expect(await pointBalance(friendId)).toBe(settings.points.referralBonus);
 
     await db.transaction((tx) => reverseBookingPoints(tx, b2));
     await db.transaction((tx) => reverseBookingPoints(tx, b2));
@@ -129,6 +129,57 @@ describe("pay link and transfer proofs", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toMatchObject({ amount: 5_000_000, status: "menunggu", source: "link", payerName: "Ayah Budi" });
     await expect(submitProof({ ...order, status: "batal" }, form("1", jpg()), "link", "link")).rejects.toMatchObject({ key: "batal" });
+  });
+});
+
+describe("agents", () => {
+  it("pay a commission per passenger once, reverse on refund, and skip inactive agents", async () => {
+    const { awardBookingCommission, awardVoaCommission, reverseBookingCommission, agentBalance, ticketCommission } = await import("@/lib/agents");
+    const db = await getDb();
+    const [agent] = await db.insert(schema.customers).values({ name: "Agen Rizki", wa: "6281200009001", agentStatus: "aktif" }).returning();
+    const [buyer] = await db.insert(schema.customers).values({ name: "Customer Agen", wa: "6281200009002", referredById: agent.id }).returning();
+    const p = await db
+      .insert(schema.passengers)
+      .values([
+        { customerId: buyer.id, fullName: "Satu" },
+        { customerId: buyer.id, fullName: "Dua" },
+      ])
+      .returning();
+
+    expect(ticketCommission({ tripType: "return" }, 0, settings.agent)).toBe(200_000); // at least one passenger
+    expect(ticketCommission({ tripType: "oneway" }, 3, settings.agent)).toBe(300_000);
+
+    const [b] = await db
+      .insert(schema.bookings)
+      .values({ code: "TT-2611-AGN1", customerId: buyer.id, route: "CGK-CAI", tripType: "return", status: "issued" })
+      .returning();
+    await db.insert(schema.bookingPassengers).values(p.map((x) => ({ bookingId: b.id, passengerId: x.id })));
+    await db.transaction((tx) => awardBookingCommission(tx, b, settings));
+    await db.transaction((tx) => awardBookingCommission(tx, b, settings)); // double tap
+    expect(await agentBalance(agent.id)).toEqual({ IDR: 400_000, USD: 0 });
+
+    const [v] = await db
+      .insert(schema.voaOrders)
+      .values({ code: "VOA-2611-AGN1", customerId: buyer.id, pax: 3, totalUsd: 555, status: "lunas" })
+      .returning();
+    await db.transaction((tx) => awardVoaCommission(tx, v, settings));
+    await db.transaction((tx) => awardVoaCommission(tx, v, settings));
+    expect(await agentBalance(agent.id)).toEqual({ IDR: 400_000, USD: 45 });
+
+    // Agents earn commission, not the one-off referral points.
+    await db.transaction((tx) => awardBookingPoints(tx, b, settings));
+    expect(await pointBalance(agent.id)).toBe(0);
+
+    await db.transaction((tx) => reverseBookingCommission(tx, b));
+    await db.transaction((tx) => reverseBookingCommission(tx, b));
+    expect(await agentBalance(agent.id)).toEqual({ IDR: 0, USD: 45 });
+
+    await db.update(schema.customers).set({ agentStatus: "nonaktif" }).where(eq(schema.customers.id, agent.id));
+    const [b2] = await db
+      .insert(schema.bookings)
+      .values({ code: "TT-2611-AGN2", customerId: buyer.id, route: "CAI-CGK", status: "issued" })
+      .returning();
+    expect(await db.transaction((tx) => awardBookingCommission(tx, b2, settings))).toBe(0);
   });
 });
 

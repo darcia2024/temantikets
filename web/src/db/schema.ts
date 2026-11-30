@@ -58,6 +58,15 @@ export type MandubStatus = (typeof MANDUB_STATUS)[number];
 export const CURRENCIES = ["IDR", "EGP", "USD"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
+export const AGENT_STATUS = ["menunggu", "aktif", "nonaktif"] as const;
+export type AgentStatus = (typeof AGENT_STATUS)[number];
+
+export const TRIP_TYPES = ["oneway", "return"] as const;
+export type TripType = (typeof TRIP_TYPES)[number];
+
+export const AGENT_LEDGER_KIND = ["komisi", "batal", "cair", "koreksi"] as const;
+export type AgentLedgerKind = (typeof AGENT_LEDGER_KIND)[number];
+
 const inList = (col: string, values: readonly string[]) =>
   sql.raw(`${col} in (${values.map((v) => `'${v}'`).join(", ")})`);
 
@@ -76,12 +85,19 @@ export const customers = pgTable(
     referredById: fk("referred_by_id").references((): AnyPgColumn => customers.id, { onDelete: "set null" }),
     // Bumped to sign the customer out of every device.
     loginVersion: integer("login_version").notNull().default(0),
+    // Agent programme: null = not an agent. Customers they refer earn them a commission on every order.
+    agentStatus: text("agent_status").$type<AgentStatus>(),
+    // Where commission is paid out to, e.g. "BSI 123 a.n. Ahmad". Free text.
+    agentBank: text("agent_bank"),
+    agentSince: ts("agent_since"),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("customers_wa_key").on(t.wa),
     uniqueIndex("customers_referral_code_key").on(t.referralCode),
     index("customers_referred_by_id_idx").on(t.referredById),
+    index("customers_agent_status_idx").on(t.agentStatus),
+    check("customers_agent_status_check", sql`agent_status is null or ${inList("agent_status", AGENT_STATUS)}`),
   ],
 );
 
@@ -158,6 +174,8 @@ export const bookings = pgTable(
       .references(() => customers.id, { onDelete: "restrict" }),
     requestId: fk("request_id").references(() => ticketRequests.id, { onDelete: "set null" }),
     route: text("route").notNull(),
+    // Sekali jalan or pulang-pergi: decides the agent commission.
+    tripType: text("trip_type").$type<TripType>().notNull().default("oneway"),
     airline: text("airline"),
     pnr: text("pnr"),
     // Free-text label kept for older rows; supplierId drives the deposit ledger.
@@ -185,6 +203,7 @@ export const bookings = pgTable(
     index("bookings_supplier_id_idx").on(t.supplierId),
     index("bookings_status_time_limit_idx").on(t.status, t.timeLimitAt),
     check("bookings_status_check", inList("status", BOOKING_STATUS)),
+    check("bookings_trip_type_check", inList("trip_type", TRIP_TYPES)),
     check("bookings_currency_check", inList("currency", CURRENCIES)),
   ],
 );
@@ -393,6 +412,35 @@ export const pointLedger = pgTable(
     uniqueIndex("point_ledger_referee_key").on(t.refereeId).where(sql`kind = 'referral'`),
     check("point_ledger_kind_check", inList("kind", POINT_KIND)),
     check("point_ledger_points_check", sql`points <> 0`),
+  ],
+);
+
+// Agent commissions (positive) and payouts/reversals (negative), per currency.
+export const agentLedger = pgTable(
+  "agent_ledger",
+  {
+    id: id(),
+    agentId: fk("agent_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<AgentLedgerKind>().notNull(),
+    currency: text("currency").$type<Currency>().notNull(),
+    amount: money("amount").notNull(),
+    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "set null" }),
+    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agent_ledger_agent_id_idx").on(t.agentId),
+    index("agent_ledger_booking_id_idx").on(t.bookingId),
+    index("agent_ledger_voa_id_idx").on(t.voaId),
+    // Each order pays (or is reversed) once.
+    uniqueIndex("agent_ledger_booking_kind_key").on(t.bookingId, t.kind).where(sql`booking_id is not null and kind in ('komisi', 'batal')`),
+    uniqueIndex("agent_ledger_voa_kind_key").on(t.voaId, t.kind).where(sql`voa_id is not null and kind in ('komisi', 'batal')`),
+    check("agent_ledger_kind_check", inList("kind", AGENT_LEDGER_KIND)),
+    check("agent_ledger_currency_check", inList("currency", ["IDR", "USD"])),
+    check("agent_ledger_amount_check", sql`amount <> 0`),
   ],
 );
 

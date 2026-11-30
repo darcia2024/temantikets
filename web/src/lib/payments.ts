@@ -2,6 +2,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "@/db";
 import type { Currency } from "@/db/schema";
 import { newToken } from "./codes";
+import { awardVoaCommission } from "./agents";
 import { awardVoaPoints } from "./points";
 import type { Settings } from "./settings";
 import { convert } from "./suppliers";
@@ -56,6 +57,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
     if (v && p.kind === "pelunasan" && v.status === "otb_terbit") {
       await tx.update(schema.voaOrders).set({ status: "lunas", updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
       await awardVoaPoints(tx, v, settings);
+      await awardVoaCommission(tx, v, settings);
       moved = " Status order jadi Lunas.";
     }
   }

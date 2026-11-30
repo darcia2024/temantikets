@@ -10,6 +10,7 @@ import { newVoaCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { bool, int, str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
+import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
 import { getSettings, voaTierFor } from "@/lib/settings";
 import { voaNext, voaStatusMeta } from "@/lib/status";
@@ -136,7 +137,11 @@ export async function setVoaStatus(id: number, formData: FormData) {
       })
       .where(eq(schema.voaOrders.id, id))
       .returning();
-    if (to === "lunas") await db.transaction((tx) => awardVoaPoints(tx, after, settings));
+    if (to === "lunas")
+      await db.transaction(async (tx) => {
+        await awardVoaPoints(tx, after, settings);
+        await awardVoaCommission(tx, after, settings);
+      });
     await audit("voa", id, `status:${v.status}->${to}`, { status: v.status }, { status: after.status, cancelReason: after.cancelReason });
     revalidatePath(back);
     revalidatePath("/admin");

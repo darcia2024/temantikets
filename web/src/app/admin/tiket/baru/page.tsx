@@ -92,7 +92,11 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/admin
               </Select>
             </Field>
           )}
-          <BookingFields defaultRoute={request?.route} suppliers={suppliers} />
+          <BookingFields
+            defaultRoute={request?.route}
+            defaultTrip={request?.returnDate ? "return" : "oneway"}
+            suppliers={suppliers}
+          />
         </form>
       </Card>
     </>

@@ -18,6 +18,9 @@ async function referralBonus(tx: Tx, customerId: number, code: string, rules: Po
   if (rules.referralBonus <= 0) return;
   const c = await tx.query.customers.findFirst({ where: eq(schema.customers.id, customerId) });
   if (!c?.referredById) return;
+  // Active agents earn a commission on every order instead (see agents.ts).
+  const referrer = await tx.query.customers.findFirst({ where: eq(schema.customers.id, c.referredById) });
+  if (referrer?.agentStatus === "aktif") return;
   // Unique index on referee_id: only the friend's first order pays out.
   await tx
     .insert(schema.pointLedger)

@@ -12,6 +12,32 @@ export type Settings = {
   /** Shown on pay links and in the member area. Free text, one account per line. */
   bankAccounts: string;
   points: PointRules;
+  agent: AgentRules;
+  offers: Offers;
+  proof: Proof;
+};
+
+export type AgentRules = {
+  /** Commission per issued ticket, per passenger, in Rupiah */
+  ticketOnewayIdr: number;
+  ticketReturnIdr: number;
+  /** Commission per person on a paid-off VOA order, in USD */
+  voaPerPaxUsd: number;
+};
+
+export type Offers = {
+  /** "Paket hemat": VOA discount per person when the ticket is also bought here */
+  bundleVoaDiscountUsd: number;
+  /** Void ticket (for document requirements), in Rupiah */
+  voidTicketIdr: number;
+};
+
+export type Testimonial = { name: string; info: string; text: string };
+
+export type Proof = {
+  /** Travellers served before this website existed; added to the count from the database */
+  travelersBefore: number;
+  testimonials: Testimonial[];
 };
 
 export type PointRules = {
@@ -36,15 +62,25 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   cashHolders: ["owner"],
   bankAccounts: "",
-  // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = Rp10.000.
-  points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 100, pointValueIdr: 100 },
+  // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = 500 points = Rp50.000.
+  points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 500, pointValueIdr: 100 },
+  agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
+  offers: { bundleVoaDiscountUsd: 10, voidTicketIdr: 200_000 },
+  proof: { travelersBefore: 0, testimonials: [] },
 };
 
 export async function getSettings(): Promise<Settings> {
   const db = await getDb();
   const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, "app") });
   const saved = (row?.value as Partial<Settings>) ?? {};
-  return { ...DEFAULT_SETTINGS, ...saved, points: { ...DEFAULT_SETTINGS.points, ...saved.points } };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    points: { ...DEFAULT_SETTINGS.points, ...saved.points },
+    agent: { ...DEFAULT_SETTINGS.agent, ...saved.agent },
+    offers: { ...DEFAULT_SETTINGS.offers, ...saved.offers },
+    proof: { ...DEFAULT_SETTINGS.proof, ...saved.proof },
+  };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {

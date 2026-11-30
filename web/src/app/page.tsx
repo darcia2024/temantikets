@@ -5,7 +5,14 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { SearchBox } from "@/components/search-box";
 import { TabCard } from "@/components/tab-card";
-import { DEFAULT_SETTINGS, getSettings, type VoaTier } from "@/lib/settings";
+import { count, eq, inArray, sql } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import {
+  DEFAULT_SETTINGS,
+  getSettings,
+  type Settings,
+  type VoaTier,
+} from "@/lib/settings";
 import { waLink } from "@/lib/wa";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
@@ -19,13 +26,46 @@ async function lacak(formData: FormData) {
   redirect(`/lacak/${encodeURIComponent(code || "-")}`);
 }
 
-async function loadTiers(): Promise<VoaTier[]> {
+async function loadSettings(): Promise<Settings> {
   try {
-    return (await getSettings()).voaTiers;
+    return await getSettings();
   } catch {
-    return DEFAULT_SETTINGS.voaTiers;
+    return DEFAULT_SETTINGS;
   }
 }
+
+/** Passengers who actually flew or were served: issued tickets + paid VOA orders. */
+async function countTravelers(): Promise<number> {
+  try {
+    const db = await getDb();
+    const [t] = await db
+      .select({ n: count() })
+      .from(schema.bookingPassengers)
+      .innerJoin(
+        schema.bookings,
+        eq(schema.bookings.id, schema.bookingPassengers.bookingId),
+      )
+      .where(
+        inArray(schema.bookings.status, [
+          "issued",
+          "berangkat",
+          "selesai",
+          "perubahan",
+        ]),
+      );
+    const [v] = await db
+      .select({ n: sql<string | null>`sum(${schema.voaOrders.pax})` })
+      .from(schema.voaOrders)
+      .where(
+        inArray(schema.voaOrders.status, ["lunas", "dijemput", "selesai"]),
+      );
+    return Number(t?.n ?? 0) + Number(v?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
 function paxLabel(t: VoaTier) {
   if (t.maxPax == null) return `${t.minPax}+ orang`;
@@ -139,6 +179,18 @@ const faqs = [
     a: "Chat kami. Reschedule dan refund mengikuti aturan maskapai; biayanya kami kabarkan sebelum diproses.",
   },
   {
+    q: "Apa itu tiket void?",
+    a: "Bukti tiket untuk kebutuhan dokumen, misalnya syarat tiket pulang atau keluar. Tiket diterbitkan atas namamu lalu di-void (dibatalkan). Chat kami dengan rute, tanggal, nama sesuai paspor, dan keperluannya.",
+  },
+  {
+    q: "Apa itu Paket Hemat Tiket + VOA?",
+    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan VOA Mesir Express juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
+  },
+  {
+    q: "Gimana cara jadi agen?",
+    a: "Daftar di halaman Jadi agen. Setelah kami setujui, kamu dapat link dan kode agen. Setiap customer yang pesan lewat link/kodemu memberimu komisi per penumpang, bisa dicek di akun dan dicairkan ke rekeningmu.",
+  },
+  {
     q: "Apa itu akun Temantiket?",
     a: "Tempat melihat e-ticket, OK to Board, sisa tagihan, data paspor, dan poin. Masuk lewat link yang kami kirim ke WA, tanpa password.",
   },
@@ -148,6 +200,7 @@ const navLinks = [
   { href: "#tiket", label: "Tiket pesawat" },
   { href: "#voa", label: "VOA Express" },
   { href: "#layanan", label: "Layanan" },
+  { href: "#agen", label: "Jadi agen" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -295,7 +348,16 @@ function Chip({
 /* ---------- page ---------- */
 
 export default async function Home() {
-  const tiers = await loadTiers();
+  const [settings, dbTravelers] = await Promise.all([
+    loadSettings(),
+    countTravelers(),
+  ]);
+  const tiers = settings.voaTiers;
+  const { offers, proof, agent } = settings;
+  const travelers = proof.travelersBefore + dbTravelers;
+  const referralIdr =
+    settings.points.referralBonus * settings.points.pointValueIdr;
+  const maxAgentIdr = Math.max(agent.ticketReturnIdr, agent.ticketOnewayIdr);
   // Owner's WhatsApp (0813-1150-6025) unless OWNER_WA says otherwise.
   const ownerWa = process.env.OWNER_WA || "6281311506025";
   const waTiket = ownerWa
@@ -442,7 +504,12 @@ export default async function Home() {
               sub="Terminal 2 · Bandara Kairo"
             />
             <div className="rounded-[26px] bg-white/15 p-1.5 ring-1 ring-white/25 backdrop-blur sm:p-2.5">
-              <SearchBox tiers={tiers} ownerWa={ownerWa} lacak={lacak} />
+              <SearchBox
+                tiers={tiers}
+                ownerWa={ownerWa}
+                lacak={lacak}
+                bundleDiscountUsd={offers.bundleVoaDiscountUsd}
+              />
             </div>
           </div>
         </section>
@@ -461,7 +528,12 @@ export default async function Home() {
             </h2>
             <dl className="grid grid-cols-3 gap-6 sm:gap-12">
               {[
-                { v: "2019", l: "melayani sejak" },
+                travelers >= 50
+                  ? {
+                      v: `${travelers.toLocaleString("id-ID")}+`,
+                      l: "penumpang dilayani",
+                    }
+                  : { v: "2019", l: "melayani sejak" },
                 { v: "CGK ⇄ CAI", l: "rute spesialis" },
                 { v: "3-4 hari", l: "OK to Board terbit" },
               ].map((s) => (
@@ -785,19 +857,19 @@ export default async function Home() {
           </section>
         </div>
 
-        {/* ===== Tiga layanan ===== */}
+        {/* ===== Layanan ===== */}
         <section
           id="layanan"
           className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-24 sm:px-6"
         >
           <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-end">
-            <Heading top="Tiga layanan." bottom="Satu akun Temantiket." />
+            <Heading top="Semua layanan." bottom="Satu tim Temantiket." />
             <p className="text-sm leading-relaxed text-ink/60">
-              Pesan, bayar, dan pantau semua order di satu tempat. Masuk lewat
+              Pesan, bayar, dan pantau order di akun Temantiket. Masuk lewat
               link yang kami kirim ke WhatsApp, tanpa password.
             </p>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 name: "Tiket pesawat",
@@ -839,42 +911,198 @@ export default async function Home() {
                   </div>
                 ),
               },
-              {
-                name: "Akun & link bayar",
-                body: "Lihat e-ticket, OK to Board, sisa tagihan, dan poin. Link bayar bisa diteruskan ke orang tua.",
-                href: "/akun",
-                art: (
-                  <div className="mx-auto w-44 rounded-xl bg-white p-3 shadow-sm ring-1 ring-ink/5">
-                    <p className="text-[10px] text-ink/45">Sisa tagihan</p>
-                    <p className="text-sm font-semibold">Rp 6.700.000</p>
-                    <div className="mt-2 h-1.5 rounded-full bg-ink/5">
-                      <div className="h-full w-1/3 rounded-full bg-brand-500" />
-                    </div>
+              ...(offers.bundleVoaDiscountUsd > 0
+                ? [
+                    {
+                      name: "Paket hemat Tiket + VOA",
+                      badge: `Hemat $${offers.bundleVoaDiscountUsd}/orang`,
+                      body: `Beli tiket di Temantiket sekalian VOA Mesir Express, VOA-nya lebih murah $${offers.bundleVoaDiscountUsd} per orang. Satu tim urus dari Jakarta sampai gate Kairo.`,
+                      href: waLink(
+                        ownerWa,
+                        `Assalamualaikum Temantiket, saya mau Paket Hemat Tiket + VOA (potongan VOA $${offers.bundleVoaDiscountUsd}/orang).\nBerangkat: \nJumlah orang: `,
+                      ),
+                      cta: "Pesan paket",
+                      art: (
+                        <div className="flex items-center justify-center gap-2">
+                          <span className="rounded-xl bg-white px-3 py-2 text-xs font-medium shadow-sm ring-1 ring-ink/5">
+                            Tiket
+                          </span>
+                          <span className="text-lg font-semibold text-ink/30">
+                            +
+                          </span>
+                          <span className="rounded-xl bg-sky-brand px-3 py-2 text-xs font-medium shadow-sm ring-1 ring-ink/5">
+                            VOA −${offers.bundleVoaDiscountUsd}
+                          </span>
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
+              ...(offers.voidTicketIdr > 0
+                ? [
+                    {
+                      name: "Tiket void",
+                      badge: rupiah(offers.voidTicketIdr),
+                      body: "Bukti tiket untuk kebutuhan dokumen (misalnya syarat tiket pulang/keluar). Tiket diterbitkan lalu di-void. Cepat, dikirim lewat WhatsApp.",
+                      href: waLink(
+                        ownerWa,
+                        `Assalamualaikum Temantiket, saya mau pesan tiket void (${rupiah(offers.voidTicketIdr)}).\nRute: \nTanggal: \nNama sesuai paspor: \nUntuk keperluan: `,
+                      ),
+                      cta: "Pesan tiket void",
+                      art: (
+                        <div className="mx-auto w-44 rounded-xl bg-white p-3 shadow-sm ring-1 ring-ink/5">
+                          <div className="flex items-center justify-between text-[10px] text-ink/45">
+                            <span>E-ticket</span>
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">
+                              VOID
+                            </span>
+                          </div>
+                          <p className="mt-1 text-sm font-semibold">
+                            CAI → CGK
+                          </p>
+                          <p className="text-[10px] text-ink/45">
+                            Untuk kebutuhan dokumen
+                          </p>
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
+            ].map(
+              (c: {
+                name: string;
+                body: string;
+                href: string;
+                art: ReactNode;
+                badge?: string;
+                cta?: string;
+              }) => (
+                <article
+                  key={c.name}
+                  className="flex flex-col rounded-3xl bg-white p-2 ring-1 ring-ink/5"
+                >
+                  <div className="relative grid h-40 place-items-center rounded-2xl bg-[#f3f6f9]">
+                    {c.badge && (
+                      <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white">
+                        {c.badge}
+                      </span>
+                    )}
+                    {c.art}
                   </div>
-                ),
-              },
-            ].map((c) => (
-              <article
-                key={c.name}
-                className="rounded-3xl bg-white p-2 ring-1 ring-ink/5"
-              >
-                <div className="grid h-40 place-items-center rounded-2xl bg-[#f3f6f9]">
-                  {c.art}
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold">{c.name}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink/60">
-                    {c.body}
-                  </p>
-                  <a
-                    href={c.href}
-                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"
+                  <div className="flex flex-1 flex-col p-4">
+                    <h3 className="font-semibold">{c.name}</h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/60">
+                      {c.body}
+                    </p>
+                    <a
+                      href={c.href}
+                      className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"
+                    >
+                      {c.cta ?? "Selengkapnya"} <Arrow size={13} />
+                    </a>
+                  </div>
+                </article>
+              ),
+            )}
+          </div>
+        </section>
+
+        {/* ===== Testimonials (only real ones, entered by the owner) ===== */}
+        {proof.testimonials.length > 0 && (
+          <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+            <Heading
+              top="Kata mereka."
+              bottom="Yang sudah berangkat bareng kami."
+            />
+            <div className="mt-10 grid gap-4 md:grid-cols-3">
+              {proof.testimonials.map((t) => (
+                <figure
+                  key={t.name + t.text}
+                  className="flex flex-col rounded-3xl bg-white p-6 ring-1 ring-ink/5"
+                >
+                  <svg
+                    width="28"
+                    height="28"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="text-brand-500/40"
+                    aria-hidden
                   >
-                    Selengkapnya <Arrow size={13} />
-                  </a>
-                </div>
-              </article>
-            ))}
+                    <path d="M9.5 6C6.5 7 4.5 9.6 4.5 13v5h6v-6H7.6c.3-2 1.5-3.4 3.2-4.1L9.5 6Zm10 0c-3 1-5 3.6-5 7v5h6v-6h-2.9c.3-2 1.5-3.4 3.2-4.1L19.5 6Z" />
+                  </svg>
+                  <blockquote className="mt-3 flex-1 leading-relaxed text-ink/75">
+                    {t.text}
+                  </blockquote>
+                  <figcaption className="mt-5 border-t border-ink/5 pt-4">
+                    <p className="font-semibold">{t.name}</p>
+                    {t.info && <p className="text-xs text-ink/50">{t.info}</p>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ===== Ajak teman & jadi agen ===== */}
+        <section
+          id="agen"
+          className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-28 sm:px-6"
+        >
+          <Heading
+            top="Ajak teman, dapat bonus."
+            bottom="Atau jadi agen, dapat komisi."
+          />
+          <div className="mt-10 grid gap-4 lg:grid-cols-2">
+            <div className="flex flex-col rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+              <span className="w-fit rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+                Untuk customer
+              </span>
+              <p className="mt-5 text-3xl font-semibold tracking-tight">
+                {rupiah(referralIdr)}
+              </p>
+              <p className="text-sm text-ink/50">
+                per teman yang order pertama kali
+              </p>
+              <p className="mt-4 flex-1 text-sm leading-relaxed text-ink/65">
+                Bagikan kode ajakan dari akunmu. Begitu order pertama temanmu
+                jadi, bonus masuk sebagai poin dan bisa dipakai memotong pesanan
+                berikutnya. Kamu juga dapat poin dari setiap tiket dan VOA.
+              </p>
+              <div className="mt-6">
+                <PillButton href="/akun/poin" dark>
+                  Lihat kode ajakan
+                </PillButton>
+              </div>
+            </div>
+            <div className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-6 text-white sm:p-8">
+              <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-medium ring-1 ring-white/20">
+                Program agen
+              </span>
+              <p className="mt-5 text-3xl font-semibold tracking-tight">
+                Sampai {rupiah(maxAgentIdr)}
+              </p>
+              <p className="text-sm text-white/60">
+                per penumpang, untuk setiap order customermu
+              </p>
+              <ul className="mt-4 flex-1 space-y-1.5 text-sm text-white/80">
+                <li>
+                  • Tiket pulang-pergi: {rupiah(agent.ticketReturnIdr)} /
+                  penumpang
+                </li>
+                <li>
+                  • Tiket sekali jalan: {rupiah(agent.ticketOnewayIdr)} /
+                  penumpang
+                </li>
+                <li>• VOA Mesir Express: ${agent.voaPerPaxUsd} / orang</li>
+                <li className="pt-1 text-white/60">
+                  Harga customer tetap normal. Kamu cukup bagikan link, kami
+                  yang urus semuanya.
+                </li>
+              </ul>
+              <div className="mt-6">
+                <PillButton href="/agen">Daftar jadi agen</PillButton>
+              </div>
+            </div>
           </div>
         </section>
 

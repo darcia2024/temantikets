@@ -27,7 +27,7 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       </header>
       {member && (
         <nav className="mx-auto mt-4 flex max-w-lg gap-2 px-4">
-          {tabs.map((t) => (
+          {[...tabs, ...(member.agentStatus ? [{ href: "/akun/agen", label: "Agen" }] : [])].map((t) => (
             <Link key={t.href} href={t.href} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100">
               {t.label}
             </Link>

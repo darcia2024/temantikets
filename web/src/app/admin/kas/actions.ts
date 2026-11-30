@@ -175,6 +175,47 @@ export async function updateMemberSettings(formData: FormData) {
   );
 }
 
+/** Offers on the landing page, agent commissions and social proof. */
+export async function updateOfferSettings(formData: FormData) {
+  await requireOwner();
+  await guard(
+    "/admin/lainnya",
+    async () => {
+      const num = (k: string) => {
+        const n = parseAmount(formData.get(k));
+        if (n == null || !Number.isFinite(n) || n < 0) fail("Angka harus 0 atau lebih.");
+        return n;
+      };
+      const offers = { bundleVoaDiscountUsd: num("bundleVoaDiscountUsd"), voidTicketIdr: num("voidTicketIdr") };
+      const agent = {
+        ticketOnewayIdr: num("ticketOnewayIdr"),
+        ticketReturnIdr: num("ticketReturnIdr"),
+        voaPerPaxUsd: num("voaPerPaxUsd"),
+      };
+      // One testimonial per line: "Nama | keterangan | isi testimoni"
+      const testimonials = (str(formData, "testimonials") ?? "")
+        .split("\n")
+        .map((l) => l.split("|").map((s) => s.trim()))
+        .filter((p) => p.length >= 3 && p[0] && p[2])
+        .slice(0, 12)
+        .map(([name, info, ...rest]) => ({ name: name.slice(0, 60), info: info.slice(0, 80), text: rest.join(" | ").slice(0, 400) }));
+      const proof = { travelersBefore: Math.trunc(num("travelersBefore")), testimonials };
+      const before = await getSettings();
+      await saveSettings({ offers, agent, proof });
+      await audit(
+        "settings",
+        null,
+        "offers",
+        { offers: before.offers, agent: before.agent, proof: before.proof },
+        { offers, agent, proof },
+      );
+      revalidatePath("/admin/lainnya");
+      revalidatePath("/");
+    },
+    "Penawaran, komisi agen & testimoni disimpan.",
+  );
+}
+
 export async function updateRates(formData: FormData) {
   await requireOwner();
   await guard(

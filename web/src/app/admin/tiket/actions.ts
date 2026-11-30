@@ -10,6 +10,7 @@ import { newBookingCode, newToken } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
+import { awardBookingCommission, reverseBookingCommission } from "@/lib/agents";
 import { awardBookingPoints, reverseBookingPoints } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { bookingNext, bookingStatusMeta } from "@/lib/status";
@@ -33,6 +34,7 @@ function bookingFields(formData: FormData) {
   const supplierId = Number(str(formData, "supplierId")) || null;
   return {
     route,
+    tripType: (str(formData, "tripType") === "return" ? "return" : "oneway") as "return" | "oneway",
     airline: str(formData, "airline"),
     supplierId,
     pnr: str(formData, "pnr")?.toUpperCase() ?? null,
@@ -133,6 +135,7 @@ export async function setBookingStatus(id: number, formData: FormData) {
         const note = await chargeBooking(tx, row, settings.rates);
         if (note) warning = note;
         await awardBookingPoints(tx, row, settings);
+        await awardBookingCommission(tx, row, settings);
       }
       return row;
     });
@@ -288,6 +291,7 @@ export async function updateChange(changeId: number, formData: FormData) {
             .set({ status: "batal", cancelReason: `Refund${c.reason ? `: ${c.reason}` : ""}`, updatedAt: new Date() })
             .where(eq(schema.bookings.id, b.id));
           await reverseBookingPoints(tx, b);
+          await reverseBookingCommission(tx, b);
           if (fees.refundAmount && fees.refundAmount > 0) {
             await tx.insert(schema.payments).values({
               bookingId: b.id,
