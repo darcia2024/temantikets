@@ -15,7 +15,7 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { waLink } from "@/lib/wa";
-import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
 export const revalidate = 600;
@@ -717,13 +717,21 @@ export default async function Home() {
                 <p className="text-sm font-semibold sm:shrink-0">
                   Khusus penerbangan:
                 </p>
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {VOA_AIRLINES.map((a) => (
                     <li
                       key={a}
-                      className="rounded-full bg-brand-50 px-3.5 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200"
+                      className="grid h-14 place-items-center rounded-xl bg-white px-3 ring-1 ring-ink/10 sm:w-32"
                     >
-                      {a}
+                      {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
+                      <img
+                        src={airlineLogo(a)}
+                        alt={a}
+                        width={240}
+                        height={80}
+                        loading="lazy"
+                        className="h-10 w-auto max-w-full object-contain"
+                      />
                     </li>
                   ))}
                 </ul>

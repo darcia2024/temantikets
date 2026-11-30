@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
-import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 
 type Tab = "tiket" | "voa" | "lacak";
 
@@ -452,6 +452,24 @@ export function SearchBox({
                 VOA hanya untuk penerbangan{" "}
                 <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
                 Belum punya tiket? Centang paket hemat, kami carikan sekalian.
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                  {VOA_AIRLINES.map((a) => (
+                    <span
+                      key={a}
+                      className="grid h-8 w-[76px] place-items-center rounded-lg bg-white px-1.5 ring-1 ring-ink/10"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
+                      <img
+                        src={airlineLogo(a)}
+                        alt={a}
+                        width={240}
+                        height={80}
+                        loading="lazy"
+                        className="h-6 w-auto max-w-full object-contain"
+                      />
+                    </span>
+                  ))}
+                </span>
               </span>
             </p>
           </div>

@@ -94,6 +94,15 @@ export const ROUTES = ["CGK-CAI", "CAI-CGK"] as const;
 /** VOA Mesir Express only accepts passengers flying on these airlines (owner's rule). */
 export const VOA_AIRLINES = ["Etihad", "Emirates", "EgyptAir", "flyadeal"];
 export const VOA_AIRLINES_TEXT = "Etihad, Emirates, EgyptAir, dan flyadeal";
+/** Airline logos by IATA code, served by the pics.avs.io airline-logo service (240x80 PNG). */
+const VOA_IATA: Record<string, string> = {
+  Etihad: "EY",
+  Emirates: "EK",
+  EgyptAir: "MS",
+  flyadeal: "F3",
+};
+export const airlineLogo = (name: string) =>
+  `https://pics.avs.io/240/80/${VOA_IATA[name]}.png`;
 export const isVoaAirline = (a: string | null | undefined) =>
   !!a && VOA_AIRLINES.some((x) => x.toLowerCase() === a.trim().toLowerCase());
 
