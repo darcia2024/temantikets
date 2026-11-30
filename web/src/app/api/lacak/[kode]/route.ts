@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { lacakOrder } from "@/lib/lacak";
 
 // Optional JSON API for other sites (customers use the /lacak page on this site):
-//   fetch("https://<APP_URL>/api/lacak/VOA-2611-AB3K").then(r => r.json())
+//   fetch("https://<APP_URL>/api/lacak/VOA-DES26-003").then(r => r.json())
 function corsHeaders(origin: string | null): HeadersInit {
   const allowed = (process.env.LACAK_ALLOWED_ORIGINS ?? "")
     .split(",")

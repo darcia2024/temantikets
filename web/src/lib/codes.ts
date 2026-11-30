@@ -1,22 +1,79 @@
 import { randomBytes } from "node:crypto";
+import { like, sql } from "drizzle-orm";
+import { schema, type Db } from "@/db";
 
-// No 0/O/1/I to avoid mistakes when customers type a code from WhatsApp.
-const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-function randomChars(n: number): string {
-  const bytes = randomBytes(n);
-  let out = "";
-  for (let i = 0; i < n; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
-  return out;
+/**
+ * Order codes people can read out loud:
+ *   TIKET-DES26-007   tiket pesawat, Desember 2026, order ke-7 bulan itu
+ *   VOA-DES26-003     VOA Mesir Express
+ *   REQ-DES26-012     request dari website
+ * Older random codes (TT-2611-9JRU, VOA-2611-6L54, RQ-2611-4M53) stay valid.
+ */
+export type CodeKind = "TIKET" | "VOA" | "REQ";
+
+const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MEI",
+  "JUN",
+  "JUL",
+  "AGU",
+  "SEP",
+  "OKT",
+  "NOV",
+  "DES",
+];
+
+/** "TIKET-DES26": kind + month (Jakarta time) + 2-digit year. */
+export function codePrefix(kind: CodeKind, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "2-digit",
+    month: "numeric",
+  }).formatToParts(now);
+  const month = Number(parts.find((p) => p.type === "month")?.value ?? "1");
+  const year = parts.find((p) => p.type === "year")?.value ?? "00";
+  return `${kind}-${MONTHS[month - 1]}${year}`;
 }
 
-function yymm(now = new Date()): string {
-  const y = String(now.getUTCFullYear()).slice(2);
-  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-  return y + m;
+const table = {
+  TIKET: schema.bookings,
+  VOA: schema.voaOrders,
+  REQ: schema.ticketRequests,
+} as const;
+
+/**
+ * Next number for this month. Call inside the transaction that inserts the order:
+ * the advisory lock makes two orders created at the same moment get different numbers.
+ */
+export async function nextCode(
+  tx: Tx | Db,
+  kind: CodeKind,
+  now = new Date(),
+): Promise<string> {
+  const prefix = codePrefix(kind, now);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${prefix}))`);
+  const t = table[kind];
+  const rows = await tx
+    .select({ code: t.code })
+    .from(t)
+    .where(like(t.code, `${prefix}-%`));
+  const last = rows.reduce(
+    (m, r) => Math.max(m, Number(r.code.slice(prefix.length + 1)) || 0),
+    0,
+  );
+  return `${prefix}-${String(last + 1).padStart(3, "0")}`;
 }
 
-export const newBookingCode = () => `TT-${yymm()}-${randomChars(4)}`;
-export const newVoaCode = () => `VOA-${yymm()}-${randomChars(4)}`;
-export const newRequestCode = () => `RQ-${yymm()}-${randomChars(4)}`;
+/** Codes customers may type in Lacak / receive on WhatsApp, old and new formats. */
+export const ORDER_CODE = {
+  tiket: /^(TIKET-[A-Z]{3}\d{2}-\d{3,}|TT-\d{4}-[A-Z0-9]{4})$/,
+  voa: /^(VOA-[A-Z]{3}\d{2}-\d{3,}|VOA-\d{4}-[A-Z0-9]{4})$/,
+  request: /^(REQ-[A-Z]{3}\d{2}-\d{3,}|RQ-\d{4}-[A-Z0-9]{4})$/,
+};
+
 export const newToken = () => randomBytes(18).toString("base64url");

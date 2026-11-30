@@ -29,7 +29,7 @@ html {
 .admin-app {
   overscroll-behavior-y: contain;
   /* Inter for the app: even-width numbers (tnum) so amounts line up,
-     l with a tail (cv05) so codes like TT-2611-1I7L are easy to read. */
+     l with a tail (cv05) so codes like TIKET-DES26-011 are easy to read. */
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "tnum", "cv05", "cv11";
   letter-spacing: -0.011em;

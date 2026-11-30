@@ -426,7 +426,7 @@ export function SearchBox({
                 <input
                   name="kode"
                   required
-                  placeholder="VOA-2611-AB3K / TT-2611-AB3K"
+                  placeholder="VOA-DES26-003 / TIKET-DES26-007"
                   autoCapitalize="characters"
                   aria-label="Kode order"
                   className="mt-0.5 block w-full bg-transparent font-semibold uppercase text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-ink/35"

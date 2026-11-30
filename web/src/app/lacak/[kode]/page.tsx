@@ -27,8 +27,8 @@ export default async function LacakPage({
         >
           <p className="text-sm leading-relaxed text-ink/65">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
-            <span className="font-mono font-medium">VOA-2611-AB3K</span> atau{" "}
-            <span className="font-mono font-medium">TT-2611-AB3K</span>. Tiket
+            <span className="font-mono font-medium">VOA-DES26-003</span> atau{" "}
+            <span className="font-mono font-medium">TIKET-DES26-007</span>. Tiket
             yang belum issued belum bisa dilacak.
           </p>
           <Link

@@ -496,7 +496,7 @@ export default async function Home() {
             <Chip
               className="-right-12 top-6"
               title="OK to Board terbit"
-              sub="VOA-2611-AB3K · 3 hari kerja"
+              sub="VOA-DES26-003 · 3 hari kerja"
             />
             <Chip
               className="-right-6 bottom-6"
@@ -804,7 +804,7 @@ export default async function Home() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-ink/45">Lacak order</p>
-                      <p className="font-semibold">VOA-2611-AB3K · 3 orang</p>
+                      <p className="font-semibold">VOA-DES26-003 · 3 orang</p>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
                       OTB terbit

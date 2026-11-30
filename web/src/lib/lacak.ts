@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
+import { ORDER_CODE } from "./codes";
 import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
 
 export type LacakResult = {
@@ -36,10 +37,12 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
 /** Public order status. Deliberately contains no names, phone numbers or passport data. */
 export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   const code = rawCode.trim().toUpperCase();
-  if (/^TT-\d{4}-[A-Z0-9]{4}$/.test(code)) return lacakTicket(code);
-  if (!/^VOA-\d{4}-[A-Z0-9]{4}$/.test(code)) return null;
+  if (ORDER_CODE.tiket.test(code)) return lacakTicket(code);
+  if (!ORDER_CODE.voa.test(code)) return null;
   const db = await getDb();
-  const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.code, code) });
+  const v = await db.query.voaOrders.findFirst({
+    where: eq(schema.voaOrders.code, code),
+  });
   if (!v) return null;
   const idx = VOA_PUBLIC_STEPS.indexOf(v.status);
   return {
@@ -66,11 +69,16 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
 
 async function lacakTicket(code: string): Promise<LacakResult | null> {
   const db = await getDb();
-  const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.code, code) });
+  const b = await db.query.bookings.findFirst({
+    where: eq(schema.bookings.code, code),
+  });
   const label = b && TICKET_LABEL[b.status];
   if (!b || !label) return null; // not issued yet (or cancelled)
   // "perubahan" sits after issued; show issued as done.
-  const idx = b.status === "perubahan" ? 0 : TICKET_STEPS.findIndex((s) => s.key === b.status);
+  const idx =
+    b.status === "perubahan"
+      ? 0
+      : TICKET_STEPS.findIndex((s) => s.key === b.status);
   return {
     kind: "tiket",
     code: b.code,
@@ -80,7 +88,9 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     steps: TICKET_STEPS.map((s, i) => ({
       key: s.key,
       label: s.label,
-      done: i < idx || (i === idx && (b.status === "selesai" || b.status === "perubahan")),
+      done:
+        i < idx ||
+        (i === idx && (b.status === "selesai" || b.status === "perubahan")),
       current: i === idx && b.status !== "selesai" && b.status !== "perubahan",
     })),
     arrivalAt: null,

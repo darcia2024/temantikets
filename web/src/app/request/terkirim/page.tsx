@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, Panel, PublicShell, Steps } from "@/components/public-shell";
 import { WaButton } from "@/components/ui";
+import { ORDER_CODE } from "@/lib/codes";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Request terkirim" };
@@ -10,7 +11,7 @@ export default async function SentPage({
 }: PageProps<"/request/terkirim">) {
   const sp = await searchParams;
   const code =
-    typeof sp.kode === "string" && /^RQ-\d{4}-[A-Z0-9]{4}$/.test(sp.kode)
+    typeof sp.kode === "string" && ORDER_CODE.request.test(sp.kode)
       ? sp.kode
       : null;
   const ownerWa = process.env.OWNER_WA || "6281311506025";

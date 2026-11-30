@@ -22,13 +22,13 @@ const kinds = [
     icon: "gate" as const,
     title: "VOA Mesir Express",
     body: "Dokumen, DP, OK to Board, sampai dijemput Mandub di gate.",
-    code: "VOA-2611-AB3K",
+    code: "VOA-DES26-003",
   },
   {
     icon: "plane" as const,
     title: "Tiket pesawat",
     body: "Setelah tiket issued: berangkat sampai perjalanan selesai.",
-    code: "TT-2611-AB3K",
+    code: "TIKET-DES26-007",
   },
 ];
 
@@ -45,7 +45,7 @@ export default function LacakForm() {
           <Field label="Kode" hint="Ada di pesan WhatsApp dari Temantiket.">
             <Input
               name="kode"
-              placeholder="VOA-2611-AB3K"
+              placeholder="VOA-DES26-003"
               required
               autoCapitalize="characters"
               className="font-mono uppercase tracking-wider"

@@ -10,7 +10,7 @@ import {
 import { getDb, schema } from "@/db";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui";
-import { newRequestCode } from "@/lib/codes";
+import { nextCode } from "@/lib/codes";
 import { int, str } from "@/lib/form";
 import { normalizeReferralCode } from "@/lib/member";
 import { normalizeWa } from "@/lib/phone";
@@ -39,22 +39,27 @@ async function submitRequest(formData: FormData) {
     redirect("/request?error=1");
   const priority = str(formData, "priority") ?? "termurah";
   const db = await getDb();
-  const code = newRequestCode();
-  await db.insert(schema.ticketRequests).values({
-    code,
-    name: name.slice(0, 120),
-    wa,
-    route,
-    departDate,
-    returnDate: str(formData, "returnDate"),
-    flexDays: Math.min(Math.max(int(formData, "flexDays", 0), 0), 14),
-    pax: Math.min(Math.max(int(formData, "pax", 1), 1), 99),
-    priority: ["termurah", "bagasi", "tercepat", "maskapai"].includes(priority)
-      ? priority
-      : "termurah",
-    wantsVoa: formData.get("wantsVoa") === "on",
-    notes: str(formData, "notes")?.slice(0, 1000) ?? null,
-    referralCode: normalizeReferralCode(str(formData, "ref")),
+  const code = await db.transaction(async (tx) => {
+    const code = await nextCode(tx, "REQ");
+    await tx.insert(schema.ticketRequests).values({
+      code,
+      name: name.slice(0, 120),
+      wa,
+      route,
+      departDate,
+      returnDate: str(formData, "returnDate"),
+      flexDays: Math.min(Math.max(int(formData, "flexDays", 0), 0), 14),
+      pax: Math.min(Math.max(int(formData, "pax", 1), 1), 99),
+      priority: ["termurah", "bagasi", "tercepat", "maskapai"].includes(
+        priority,
+      )
+        ? priority
+        : "termurah",
+      wantsVoa: formData.get("wantsVoa") === "on",
+      notes: str(formData, "notes")?.slice(0, 1000) ?? null,
+      referralCode: normalizeReferralCode(str(formData, "ref")),
+    });
+    return code;
   });
   redirect(`/request/terkirim?kode=${code}`);
 }

@@ -1,7 +1,7 @@
 // Sample data for local development. Usage: npm run db:seed (dev server must be stopped:
 // PGlite allows one process at a time).
 import { getDb, schema } from "../src/db";
-import { newBookingCode, newRequestCode, newToken, newVoaCode } from "../src/lib/codes";
+import { codePrefix, newToken } from "../src/lib/codes";
 
 const db = await getDb();
 const existing = await db.select({ id: schema.customers.id }).from(schema.customers).limit(1);
@@ -32,7 +32,7 @@ const [pAhmad, pSiti, pBudi1, pBudi2] = await db
   .returning();
 
 await db.insert(schema.ticketRequests).values({
-  code: newRequestCode(),
+  code: `${codePrefix("REQ")}-001`,
   name: "Rizki (contoh)",
   wa: "6281200000009",
   route: "CGK-CAI",
@@ -48,7 +48,7 @@ const [b1, b2] = await db
   .insert(schema.bookings)
   .values([
     {
-      code: newBookingCode(),
+      code: `${codePrefix("TIKET")}-001`,
       customerId: ahmad.id,
       route: "CAI-CGK",
       airline: "Saudia",
@@ -62,7 +62,7 @@ const [b1, b2] = await db
       sellPrice: 10500000,
     },
     {
-      code: newBookingCode(),
+      code: `${codePrefix("TIKET")}-002`,
       customerId: siti.id,
       route: "CGK-CAI",
       airline: "Emirates",
@@ -86,7 +86,7 @@ await db.insert(schema.bookingPassengers).values([
 const [v1] = await db
   .insert(schema.voaOrders)
   .values({
-    code: newVoaCode(),
+    code: `${codePrefix("VOA")}-001`,
     customerId: budi.id,
     pax: 2,
     rateUsd: 185,

@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { VOA_STATUS, type VoaStatus } from "@/db/schema";
 import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
-import { newVoaCode } from "@/lib/codes";
+import { nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { bool, int, str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
@@ -55,7 +55,12 @@ export async function createVoa(formData: FormData) {
     const v = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.voaOrders)
-        .values({ ...fields, code: newVoaCode(), customerId, bookingId })
+        .values({
+          ...fields,
+          code: await nextCode(tx, "VOA"),
+          customerId,
+          bookingId,
+        })
         .returning();
       if (passengerIds.length) {
         await tx

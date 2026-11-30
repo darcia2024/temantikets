@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
-import { newBookingCode, newToken } from "@/lib/codes";
+import { newToken, nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
@@ -91,7 +91,7 @@ export async function createBooking(formData: FormData) {
         .insert(schema.bookings)
         .values({
           ...fields,
-          code: newBookingCode(),
+          code: await nextCode(tx, "TIKET"),
           customerId,
           requestId,
           status: fields.pnr && fields.timeLimitAt ? "hold" : "penawaran",
