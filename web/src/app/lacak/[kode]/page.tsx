@@ -149,28 +149,26 @@ export default async function LacakPage({
     <PublicShell
       eyebrow={<span className="font-mono">{r.code}</span>}
       top={r.kind === "tiket" ? "Tiket pesawat." : "VOA Mesir Express."}
-      bottom={r.statusLabel}
       width="lg"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           {/* Progress summary */}
           <Panel>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs text-ink/45">Progres order</p>
-                <p className="text-3xl font-semibold tracking-tight">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs text-ink/45">Status saat ini</p>
+                <p className="mt-0.5 text-lg font-semibold leading-snug">
+                  {r.statusLabel}
+                </p>
+                <p className="mt-1 text-sm text-ink/55">
                   {r.cancelled
-                    ? "Dibatalkan"
-                    : finished
-                      ? "Selesai"
-                      : `${pct}%`}
+                    ? "Hubungi kami kalau ada pertanyaan."
+                    : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
                 </p>
               </div>
-              <p className="text-sm text-ink/55">
-                {r.cancelled
-                  ? "Hubungi kami kalau ada pertanyaan."
-                  : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
+              <p className="shrink-0 text-3xl font-semibold tracking-tight text-brand-700">
+                {r.cancelled ? "—" : finished ? "100%" : `${pct}%`}
               </p>
             </div>
             {!r.cancelled && (

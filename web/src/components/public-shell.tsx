@@ -80,13 +80,15 @@ export function PublicShell({
               </Link>
             </nav>
           </div>
-          <div className={`mx-auto ${max} px-4 pb-24 pt-6 sm:px-6 sm:pt-10`}>
+          <div
+            className={`mx-auto ${max} px-4 pb-8 pt-4 sm:px-6 sm:pb-24 sm:pt-10`}
+          >
             {eyebrow && (
               <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs ring-1 ring-white/20 backdrop-blur">
                 {eyebrow}
               </p>
             )}
-            <h1 className="max-w-2xl text-3xl font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
+            <h1 className="max-w-2xl text-[1.75rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
               {top}
               {bottom && (
                 <>
@@ -119,7 +121,7 @@ export function PublicShell({
       </div>
 
       <main
-        className={`relative z-10 mx-auto -mt-20 ${max} px-4 pb-20 sm:px-6`}
+        className={`relative z-10 mx-auto mt-3 ${max} px-4 pb-20 sm:-mt-20 sm:px-6`}
       >
         {sheet ? (
           <div className="rounded-[28px] bg-[#f3f6f9] p-4 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:p-6">
