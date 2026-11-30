@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -180,8 +181,23 @@ export default async function TodayPage() {
 
   return (
     <>
-      <header className="-mx-4 -mt-5 mb-4 rounded-b-3xl bg-gradient-to-br from-brand-500 to-sky-brand px-5 pb-6 pt-5 text-white">
-        <Logo tone="white" size={30} />
+      <header className="relative isolate -mx-2 -mt-3 mb-5 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] px-5 pb-7 pt-5 text-white">
+        <Image
+          src="/photos/all-gizah-pyramids.jpg"
+          alt=""
+          fill
+          sizes="672px"
+          className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
+        />
+        <div className="flex items-center justify-between">
+          <Logo tone="white" size={28} />
+          <Link
+            href="/admin/pantau"
+            className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium ring-1 ring-white/25 backdrop-blur hover:bg-white/20"
+          >
+            Pantau
+          </Link>
+        </div>
         <p className="mt-5 text-sm text-white/80">
           {new Intl.DateTimeFormat("id-ID", {
             timeZone: "Asia/Jakarta",

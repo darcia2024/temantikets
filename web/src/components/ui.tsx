@@ -34,9 +34,11 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
+  // Default padding only when the caller sets none (lists pass p-0), so the two never fight.
+  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-5";
   return (
     <section
-      className={`rounded-3xl bg-white p-5 ring-1 ring-ink/5 ${className}`}
+      className={`rounded-3xl bg-white ring-1 ring-ink/5 ${pad} ${className}`}
     >
       {children}
     </section>
