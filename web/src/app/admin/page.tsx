@@ -4,6 +4,7 @@ import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Logo } from "@/components/logo";
 import { PushToggle } from "@/components/push-toggle";
+import { DashboardPanels } from "./dashboard-panels";
 import { Badge, Card, SectionTitle } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
 import { voaStatusMeta } from "@/lib/status";
@@ -181,7 +182,7 @@ export default async function TodayPage() {
 
   return (
     <>
-      <header className="relative isolate -mx-2 -mt-3 mb-5 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] px-5 pb-7 pt-5 text-white">
+      <header className="relative isolate -mx-2 -mt-3 mb-5 overflow-hidden rounded-[28px] lg:hidden bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] px-5 pb-7 pt-5 text-white">
         <Image
           src="/photos/all-gizah-pyramids.jpg"
           alt=""
@@ -212,6 +213,21 @@ export default async function TodayPage() {
           Hari ini
         </h1>
       </header>
+      {/* Desktop: compact ERP heading + overview panels */}
+      <div className="mb-5 hidden items-end justify-between lg:flex">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-ink/50">
+            Ringkasan bisnis bulan ini dan yang perlu ditindak hari ini.
+          </p>
+        </div>
+        <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+      </div>
+      <DashboardPanels />
+      <h2 className="mb-3 hidden text-xs font-medium uppercase tracking-[0.15em] text-ink/45 lg:block">
+        Perlu tindakan hari ini
+      </h2>
+
       {/* At-a-glance numbers; each opens the place to act on it. */}
       <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
         {[
@@ -296,7 +312,9 @@ export default async function TodayPage() {
           </Link>
         ))}
       </div>
-      <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+      <div className="lg:hidden">
+        <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+      </div>
 
       {nothing && (
         <Card className="mt-4 text-center text-sm text-gray-500">

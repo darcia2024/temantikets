@@ -77,40 +77,124 @@ export default async function BookingsPage({
       {rows.length === 0 ? (
         <Empty>Tidak ada booking di sini.</Empty>
       ) : (
-        <div className="grid gap-2 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
-          {rows.map(({ b, customerName }) => {
-            const meta = bookingStatusMeta[b.status];
-            const urgent =
-              b.status === "hold" &&
-              b.timeLimitAt &&
-              b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
-            return (
-              <Link key={b.id} href={`/admin/tiket/${b.id}`} className="block">
-                <Card className={urgent ? "ring-2 ring-red-400" : ""}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">{customerName}</p>
-                      <p className="text-sm text-gray-600">
-                        {b.route} · {b.airline ?? "-"} · {fmtDepart(b)}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        {b.code} · {fmtMoney(b.sellPrice, b.currency)}
-                      </p>
-                    </div>
-                    <Badge tone={meta.tone}>{meta.label}</Badge>
-                  </div>
-                  {b.status === "hold" && b.timeLimitAt && (
-                    <p
-                      className={`mt-2 text-sm font-semibold ${urgent ? "text-red-700" : "text-amber-800"}`}
+        <>
+          {/* Desktop: dense table */}
+          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+            <table className="w-full text-sm">
+              <thead className="bg-[#f8fafc]">
+                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
+                  <th className="px-4 py-3 font-medium">Kode</th>
+                  <th className="px-4 py-3 font-medium">Customer</th>
+                  <th className="px-4 py-3 font-medium">Rute</th>
+                  <th className="px-4 py-3 font-medium">Maskapai</th>
+                  <th className="px-4 py-3 font-medium">Berangkat</th>
+                  <th className="px-4 py-3 font-medium">Time limit</th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    Harga jual
+                  </th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ b, customerName }) => {
+                  const meta = bookingStatusMeta[b.status];
+                  const urgent =
+                    b.status === "hold" &&
+                    b.timeLimitAt &&
+                    b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
+                  return (
+                    <tr
+                      key={b.id}
+                      className={`group border-b border-ink/5 last:border-0 hover:bg-brand-50/40 ${urgent ? "bg-red-50/60" : ""}`}
                     >
-                      Time limit: {fmtCountdown(b.timeLimitAt)}
-                    </p>
-                  )}
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/admin/tiket/${b.id}`}
+                          className="font-mono text-xs font-medium text-brand-700 group-hover:underline"
+                        >
+                          {b.code}
+                        </Link>
+                      </td>
+                      <td className="max-w-48 truncate px-4 py-3 font-medium">
+                        <Link href={`/admin/tiket/${b.id}`}>
+                          {customerName}
+                        </Link>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink/70">
+                        {b.route.replace("-", " → ")}
+                        {b.tripType === "return" && (
+                          <span className="ml-1 text-xs text-ink/40">PP</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-ink/70">
+                        {b.airline ?? "-"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink/70">
+                        {fmtDepart(b)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-4 py-3 ${urgent ? "font-semibold text-red-700" : "text-ink/60"}`}
+                      >
+                        {b.status === "hold" && b.timeLimitAt
+                          ? fmtCountdown(b.timeLimitAt)
+                          : "-"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                        {fmtMoney(b.sellPrice, b.currency)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/45">
+              {rows.length} booking
+            </p>
+          </div>
+
+          {/* Phone: cards */}
+          <div className="grid gap-2 lg:hidden">
+            {rows.map(({ b, customerName }) => {
+              const meta = bookingStatusMeta[b.status];
+              const urgent =
+                b.status === "hold" &&
+                b.timeLimitAt &&
+                b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
+              return (
+                <Link
+                  key={b.id}
+                  href={`/admin/tiket/${b.id}`}
+                  className="block"
+                >
+                  <Card className={urgent ? "ring-2 ring-red-400" : ""}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold">{customerName}</p>
+                        <p className="text-sm text-gray-600">
+                          {b.route} · {b.airline ?? "-"} · {fmtDepart(b)}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {b.code} · {fmtMoney(b.sellPrice, b.currency)}
+                        </p>
+                      </div>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </div>
+                    {b.status === "hold" && b.timeLimitAt && (
+                      <p
+                        className={`mt-2 text-sm font-semibold ${urgent ? "text-red-700" : "text-amber-800"}`}
+                      >
+                        Time limit: {fmtCountdown(b.timeLimitAt)}
+                      </p>
+                    )}
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </>
       )}
     </>
   );

@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { Flash } from "@/components/flash";
 import { btn, Card, Empty, Input, PageHeader } from "@/components/ui";
 import { displayWa } from "@/lib/phone";
+import { fmtDate } from "@/lib/time";
 
 export const metadata = { title: "Customer" };
 
@@ -56,21 +57,83 @@ export default async function CustomersPage({
             : "Belum ada customer. Tambah manual atau import kontak lama."}
         </Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
-          {rows.map((c) => (
-            <Link
-              key={c.id}
-              href={`/admin/customer/${c.id}`}
-              className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
-            >
-              <div>
-                <p className="font-medium">{c.name}</p>
-                <p className="text-sm text-gray-500">{displayWa(c.wa)}</p>
-              </div>
-              <span className="text-gray-300">›</span>
-            </Link>
-          ))}
-        </Card>
+        <>
+          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+            <table className="w-full text-sm">
+              <thead className="bg-[#f8fafc]">
+                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
+                  <th className="px-4 py-3 font-medium">Nama</th>
+                  <th className="px-4 py-3 font-medium">WhatsApp</th>
+                  <th className="px-4 py-3 font-medium">Sumber</th>
+                  <th className="px-4 py-3 font-medium">Kode ajakan</th>
+                  <th className="px-4 py-3 font-medium">Bergabung</th>
+                  <th className="px-4 py-3 font-medium" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr
+                    key={c.id}
+                    className="group border-b border-ink/5 last:border-0 hover:bg-brand-50/40"
+                  >
+                    <td className="px-4 py-3 font-medium">
+                      <Link
+                        href={`/admin/customer/${c.id}`}
+                        className="group-hover:underline"
+                      >
+                        {c.name}
+                      </Link>
+                      {c.agentStatus === "aktif" && (
+                        <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">
+                          Agen
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/70">
+                      {displayWa(c.wa)}
+                    </td>
+                    <td className="px-4 py-3 capitalize text-ink/60">
+                      {c.source}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-ink/55">
+                      {c.referralCode ?? "-"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/55">
+                      {fmtDate(c.createdAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        href={`/admin/customer/${c.id}`}
+                        className="text-xs font-medium text-brand-700 hover:underline"
+                      >
+                        Buka →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/45">
+              {rows.length} customer
+              {rows.length === 100 ? " (100 terbaru)" : ""}
+            </p>
+          </div>
+          <Card className="divide-y divide-gray-100 p-0 lg:hidden">
+            {rows.map((c) => (
+              <Link
+                key={c.id}
+                href={`/admin/customer/${c.id}`}
+                className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+              >
+                <div>
+                  <p className="font-medium">{c.name}</p>
+                  <p className="text-sm text-gray-500">{displayWa(c.wa)}</p>
+                </div>
+                <span className="text-gray-300">›</span>
+              </Link>
+            ))}
+          </Card>
+        </>
       )}
       <p className="mt-4 text-center text-sm">
         <Link href="/admin/import" className="text-brand-600 underline">

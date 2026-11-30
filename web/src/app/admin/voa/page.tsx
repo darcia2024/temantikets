@@ -73,29 +73,99 @@ export default async function VoaListPage({
       {rows.length === 0 ? (
         <Empty>Tidak ada order di sini.</Empty>
       ) : (
-        <div className="grid gap-2 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
-          {rows.map(({ v, customerName }) => (
-            <Link key={v.id} href={`/admin/voa/${v.id}`} className="block">
-              <Card>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{customerName}</p>
-                    <p className="text-sm text-gray-600">
-                      {v.pax} orang · {v.flightNo ?? "-"} · tiba{" "}
+        <>
+          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+            <table className="w-full text-sm">
+              <thead className="bg-[#f8fafc]">
+                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
+                  <th className="px-4 py-3 font-medium">Kode</th>
+                  <th className="px-4 py-3 font-medium">Customer</th>
+                  <th className="px-4 py-3 font-medium">Orang</th>
+                  <th className="px-4 py-3 font-medium">Penerbangan</th>
+                  <th className="px-4 py-3 font-medium">Tiba (Kairo)</th>
+                  <th className="px-4 py-3 font-medium">Dokumen</th>
+                  <th className="px-4 py-3 text-right font-medium">Total</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ v, customerName }) => (
+                  <tr
+                    key={v.id}
+                    className="group border-b border-ink/5 last:border-0 hover:bg-brand-50/40"
+                  >
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/admin/voa/${v.id}`}
+                        className="font-mono text-xs font-medium text-brand-700 group-hover:underline"
+                      >
+                        {v.code}
+                      </Link>
+                    </td>
+                    <td className="max-w-48 truncate px-4 py-3 font-medium">
+                      <Link href={`/admin/voa/${v.id}`}>{customerName}</Link>
+                    </td>
+                    <td className="px-4 py-3 text-ink/70">{v.pax}</td>
+                    <td className="px-4 py-3 text-ink/70">
+                      {v.flightNo ?? "-"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/70">
                       {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      {v.code} · {fmtMoney(v.totalUsd, "USD")}
-                    </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="flex gap-1 text-xs">
+                        <span
+                          className={`rounded px-1.5 py-0.5 ${v.docsPassport ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/40"}`}
+                        >
+                          Paspor
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 ${v.docsTicket ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/40"}`}
+                        >
+                          Tiket
+                        </span>
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                      {fmtMoney(v.totalUsd, "USD")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={voaStatusMeta[v.status].tone}>
+                        {voaStatusMeta[v.status].label}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/45">
+              {rows.length} order
+            </p>
+          </div>
+          <div className="grid gap-2 lg:hidden">
+            {rows.map(({ v, customerName }) => (
+              <Link key={v.id} href={`/admin/voa/${v.id}`} className="block">
+                <Card>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">{customerName}</p>
+                      <p className="text-sm text-gray-600">
+                        {v.pax} orang · {v.flightNo ?? "-"} · tiba{" "}
+                        {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {v.code} · {fmtMoney(v.totalUsd, "USD")}
+                      </p>
+                    </div>
+                    <Badge tone={voaStatusMeta[v.status].tone}>
+                      {voaStatusMeta[v.status].label}
+                    </Badge>
                   </div>
-                  <Badge tone={voaStatusMeta[v.status].tone}>
-                    {voaStatusMeta[v.status].label}
-                  </Badge>
-                </div>
-              </Card>
-            </Link>
-          ))}
-        </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </>
   );

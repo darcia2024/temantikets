@@ -140,6 +140,128 @@ function NavPanel({
   );
 }
 
+const TITLES: { prefix: string; title: string; parent?: string }[] = [
+  { prefix: "/admin/tiket/baru", title: "Booking baru", parent: "Tiket" },
+  { prefix: "/admin/tiket/", title: "Detail tiket", parent: "Tiket" },
+  { prefix: "/admin/voa/baru", title: "Order VOA baru", parent: "VOA" },
+  { prefix: "/admin/voa/", title: "Detail VOA", parent: "VOA" },
+  {
+    prefix: "/admin/customer/baru",
+    title: "Customer baru",
+    parent: "Customer",
+  },
+  { prefix: "/admin/customer/", title: "Detail customer", parent: "Customer" },
+  { prefix: "/admin/supplier/", title: "Detail supplier", parent: "Supplier" },
+  { prefix: "/admin/cari", title: "Pencarian" },
+];
+
+/** Desktop (lg+): ERP-style top bar with breadcrumb, global search and quick create. */
+export function DesktopBar({ today }: { today: string }) {
+  const path = usePathname();
+  const [addOpen, setAddOpen] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAddOpen(false);
+  }, [path]);
+  const sub = TITLES.find((t) => path.startsWith(t.prefix));
+  const section = [...main, ...more].find((it) => isActive(path, it.href));
+  const crumbs = sub
+    ? [sub.parent ?? section?.label, sub.title].filter(Boolean)
+    : [section?.label ?? "Admin"];
+  return (
+    <header className="sticky top-0 z-20 hidden border-b border-ink/[0.06] bg-[#f3f6f9]/85 backdrop-blur-xl lg:block">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-8">
+        <nav
+          aria-label="Lokasi"
+          className="flex min-w-0 items-center gap-2 text-sm"
+        >
+          <span className="text-ink/40">Temantiket</span>
+          {crumbs.map((c, i) => (
+            <span key={i} className="flex items-center gap-2">
+              <span className="text-ink/25">/</span>
+              <span
+                className={
+                  i === crumbs.length - 1
+                    ? "font-semibold text-ink"
+                    : "text-ink/50"
+                }
+              >
+                {c}
+              </span>
+            </span>
+          ))}
+        </nav>
+        <form
+          action="/admin/cari"
+          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/10 focus-within:ring-2 focus-within:ring-brand-500"
+        >
+          <NavIcon
+            d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
+            size={16}
+          />
+          <input
+            name="q"
+            placeholder="Cari customer, WA, kode order, PNR…"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/35"
+            aria-label="Cari"
+          />
+          <kbd className="hidden rounded bg-ink/[0.05] px-1.5 text-[10px] text-ink/40 xl:block">
+            Enter
+          </kbd>
+        </form>
+        <span className="hidden whitespace-nowrap text-xs text-ink/45 xl:block">
+          {today}
+        </span>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setAddOpen((v) => !v)}
+            aria-expanded={addOpen}
+            className="flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white hover:bg-brand-800"
+          >
+            <NavIcon d="M12 5v14M5 12h14" size={16} />
+            Baru
+          </button>
+          {addOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="Tutup"
+                className="fixed inset-0 z-0 cursor-default"
+                onClick={() => setAddOpen(false)}
+              />
+              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-2xl bg-white p-1.5 shadow-2xl shadow-ink/15 ring-1 ring-ink/5">
+                {[
+                  { href: "/admin/tiket/baru", l: "Booking tiket" },
+                  { href: "/admin/voa/baru", l: "Order VOA" },
+                  { href: "/admin/customer/baru", l: "Customer baru" },
+                ].map((a) => (
+                  <Link
+                    key={a.href}
+                    href={a.href}
+                    className="block rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-ink/[0.04]"
+                  >
+                    {a.l}
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2 border-l border-ink/10 pl-4">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-[linear-gradient(140deg,#0b3f66,#2a83b4)] text-xs font-semibold text-white">
+            TT
+          </span>
+          <span className="hidden text-sm xl:block">
+            <span className="block font-medium leading-tight">Owner</span>
+            <span className="block text-xs text-ink/45">Temantiket</span>
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 /** Desktop (lg+): fixed sidebar. */
 export function SideNav({ logo }: { logo: ReactNode }) {
   const path = usePathname();
