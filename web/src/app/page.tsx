@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Image from "next/image";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
@@ -19,6 +21,8 @@ import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
 export const revalidate = 600;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 async function lacak(formData: FormData) {
   "use server";
@@ -378,8 +382,41 @@ export default async function Home() {
   const priced = tiers.filter((t) => t.rateUsd != null);
   const cheapest = [...priced].sort((a, b) => a.rateUsd! - b.rateUsd!)[0];
 
+  // Structured data so Google understands the business and can show the FAQ.
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "TravelAgency",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      logo: `${SITE_URL}/icon.png`,
+      image: `${SITE_URL}/opengraph-image`,
+      telephone: `+${ownerWa}`,
+      foundingDate: "2019",
+      areaServed: ["Indonesia", "Egypt"],
+      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa on Arrival Mesir"],
+      priceRange: cheapest?.rateUsd ? `$${cheapest.rateUsd}+` : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+
   return (
     <div className="bg-canvas text-[15px] text-ink sm:text-base">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* ===== Hero frame ===== */}
       <div className="p-2 sm:p-3">
         <section className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
