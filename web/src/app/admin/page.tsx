@@ -190,7 +190,9 @@ export default async function TodayPage() {
           className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
         />
         <div className="flex items-center justify-between">
-          <Logo tone="white" size={28} />
+          <span className="lg:hidden">
+            <Logo tone="white" size={28} />
+          </span>
           <Link
             href="/admin/pantau"
             className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium ring-1 ring-white/25 backdrop-blur hover:bg-white/20"
@@ -218,190 +220,192 @@ export default async function TodayPage() {
         </Card>
       )}
 
-      {holds.length > 0 && (
-        <>
-          <SectionTitle>Time limit HOLD ({holds.length})</SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {holds.map(({ b, name }) => {
-              const left = b.timeLimitAt
-                ? b.timeLimitAt.getTime() - now.getTime()
-                : Infinity;
-              return (
+      <div className="lg:columns-2 lg:gap-x-6">
+        {holds.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>Time limit HOLD ({holds.length})</SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {holds.map(({ b, name }) => {
+                const left = b.timeLimitAt
+                  ? b.timeLimitAt.getTime() - now.getTime()
+                  : Infinity;
+                return (
+                  <Item
+                    key={b.id}
+                    href={`/admin/tiket/${b.id}`}
+                    title={name}
+                    sub={`${b.route} · ${b.airline ?? "-"} · ${fmtMoney(b.sellPrice, b.currency)}`}
+                    danger={left < 2 * 3600000}
+                    right={
+                      <span
+                        className={`shrink-0 text-right text-sm font-semibold ${left < 6 * 3600000 ? "text-red-700" : "text-amber-800"}`}
+                      >
+                        {fmtCountdown(b.timeLimitAt, now)}
+                      </span>
+                    }
+                  />
+                );
+              })}
+            </Card>
+          </section>
+        )}
+
+        {proofs.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>
+              Bukti transfer perlu dicek ({proofs.length})
+            </SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {proofs.map(({ p, bookingCode, voaCode }) => (
+                <Item
+                  key={p.id}
+                  href={
+                    p.bookingId
+                      ? `/admin/tiket/${p.bookingId}`
+                      : `/admin/voa/${p.voaId}`
+                  }
+                  title={`${bookingCode ?? voaCode} · ${fmtMoney(p.amount, p.currency)}`}
+                  sub={`${p.payerName ?? "Tanpa nama"} · ${fmtDateTime(p.createdAt)}`}
+                  right={<Badge tone="amber">Cek</Badge>}
+                />
+              ))}
+            </Card>
+          </section>
+        )}
+
+        {paidNotIssued.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>
+              Sudah bayar, belum issued ({paidNotIssued.length})
+            </SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {paidNotIssued.map(({ b, name }) => (
                 <Item
                   key={b.id}
                   href={`/admin/tiket/${b.id}`}
                   title={name}
-                  sub={`${b.route} · ${b.airline ?? "-"} · ${fmtMoney(b.sellPrice, b.currency)}`}
-                  danger={left < 2 * 3600000}
+                  sub={`${b.code} · ${b.route} · ${b.airline ?? "-"}`}
+                  right={<Badge tone="blue">Issue</Badge>}
+                />
+              ))}
+            </Card>
+          </section>
+        )}
+
+        {lowSuppliers.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>Deposit supplier menipis</SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {lowSuppliers.map((s) => (
+                <Item
+                  key={s.id}
+                  href={`/admin/supplier/${s.id}`}
+                  title={s.name}
+                  sub={`Batas ${fmtMoney(s.lowBalance, s.currency)}`}
+                  danger
                   right={
-                    <span
-                      className={`shrink-0 text-right text-sm font-semibold ${left < 6 * 3600000 ? "text-red-700" : "text-amber-800"}`}
-                    >
-                      {fmtCountdown(b.timeLimitAt, now)}
+                    <span className="shrink-0 text-sm font-semibold text-red-700">
+                      {fmtMoney(balances.get(s.id) ?? 0, s.currency)}
                     </span>
                   }
                 />
-              );
-            })}
-          </Card>
-        </>
-      )}
+              ))}
+            </Card>
+          </section>
+        )}
 
-      {proofs.length > 0 && (
-        <>
-          <SectionTitle>
-            Bukti transfer perlu dicek ({proofs.length})
-          </SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {proofs.map(({ p, bookingCode, voaCode }) => (
-              <Item
-                key={p.id}
-                href={
-                  p.bookingId
-                    ? `/admin/tiket/${p.bookingId}`
-                    : `/admin/voa/${p.voaId}`
-                }
-                title={`${bookingCode ?? voaCode} · ${fmtMoney(p.amount, p.currency)}`}
-                sub={`${p.payerName ?? "Tanpa nama"} · ${fmtDateTime(p.createdAt)}`}
-                right={<Badge tone="amber">Cek</Badge>}
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {paidNotIssued.length > 0 && (
-        <>
-          <SectionTitle>
-            Sudah bayar, belum issued ({paidNotIssued.length})
-          </SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {paidNotIssued.map(({ b, name }) => (
-              <Item
-                key={b.id}
-                href={`/admin/tiket/${b.id}`}
-                title={name}
-                sub={`${b.code} · ${b.route} · ${b.airline ?? "-"}`}
-                right={<Badge tone="blue">Issue</Badge>}
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {lowSuppliers.length > 0 && (
-        <>
-          <SectionTitle>Deposit supplier menipis</SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {lowSuppliers.map((s) => (
-              <Item
-                key={s.id}
-                href={`/admin/supplier/${s.id}`}
-                title={s.name}
-                sub={`Batas ${fmtMoney(s.lowBalance, s.currency)}`}
-                danger
-                right={
-                  <span className="shrink-0 text-sm font-semibold text-red-700">
-                    {fmtMoney(balances.get(s.id) ?? 0, s.currency)}
-                  </span>
-                }
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {openChanges.length > 0 && (
-        <>
-          <SectionTitle>
-            Reschedule / refund berjalan ({openChanges.length})
-          </SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {openChanges.map(({ c, code, name }) => (
-              <Item
-                key={c.id}
-                href={`/admin/tiket/${c.bookingId}`}
-                title={name}
-                sub={`${code} · ${c.kind}${c.reason ? ` · ${c.reason}` : ""}`}
-                right={
-                  <Badge tone={c.status === "diajukan" ? "amber" : "blue"}>
-                    {c.status}
-                  </Badge>
-                }
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {requests.length > 0 && (
-        <>
-          <SectionTitle>
-            Request baru dari website ({requests.length})
-          </SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {requests.map((r) => (
-              <Item
-                key={r.id}
-                href="/admin/request"
-                title={r.name}
-                sub={`${r.route} · ${r.pax} orang · ${r.code}`}
-                right={<Badge tone="amber">Baru</Badge>}
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {voas.length > 0 && (
-        <>
-          <SectionTitle>VOA perlu tindakan ({voas.length})</SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {voas.map(({ v, name }) => {
-              const tight =
-                v.arrivalAt &&
-                ((v.status === "dp" &&
-                  v.dpAt &&
-                  v.arrivalAt < addBusinessDays(v.dpAt, 4)) ||
-                  (["konfirmasi", "dokumen"].includes(v.status) &&
-                    v.arrivalAt < addBusinessDays(now, 4)));
-              return (
+        {openChanges.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>
+              Reschedule / refund berjalan ({openChanges.length})
+            </SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {openChanges.map(({ c, code, name }) => (
                 <Item
-                  key={v.id}
-                  href={`/admin/voa/${v.id}`}
+                  key={c.id}
+                  href={`/admin/tiket/${c.bookingId}`}
                   title={name}
-                  sub={`${voaAction[v.status]} · tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}`}
-                  danger={!!tight}
+                  sub={`${code} · ${c.kind}${c.reason ? ` · ${c.reason}` : ""}`}
                   right={
-                    <Badge tone={voaStatusMeta[v.status].tone}>
-                      {voaStatusMeta[v.status].label}
+                    <Badge tone={c.status === "diajukan" ? "amber" : "blue"}>
+                      {c.status}
                     </Badge>
                   }
                 />
-              );
-            })}
-          </Card>
-        </>
-      )}
+              ))}
+            </Card>
+          </section>
+        )}
 
-      {departures.length > 0 && (
-        <>
-          <SectionTitle>
-            Berangkat 3 hari ke depan ({departures.length})
-          </SectionTitle>
-          <Card className="divide-y divide-gray-100 overflow-hidden p-0">
-            {departures.map(({ b, name }) => (
-              <Item
-                key={b.id}
-                href={`/admin/tiket/${b.id}`}
-                title={name}
-                sub={`${b.route} · ${fmtDepart(b)}`}
-                right={<Badge tone="violet">Reminder</Badge>}
-              />
-            ))}
-          </Card>
-        </>
-      )}
+        {requests.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>
+              Request baru dari website ({requests.length})
+            </SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {requests.map((r) => (
+                <Item
+                  key={r.id}
+                  href="/admin/request"
+                  title={r.name}
+                  sub={`${r.route} · ${r.pax} orang · ${r.code}`}
+                  right={<Badge tone="amber">Baru</Badge>}
+                />
+              ))}
+            </Card>
+          </section>
+        )}
+
+        {voas.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>VOA perlu tindakan ({voas.length})</SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {voas.map(({ v, name }) => {
+                const tight =
+                  v.arrivalAt &&
+                  ((v.status === "dp" &&
+                    v.dpAt &&
+                    v.arrivalAt < addBusinessDays(v.dpAt, 4)) ||
+                    (["konfirmasi", "dokumen"].includes(v.status) &&
+                      v.arrivalAt < addBusinessDays(now, 4)));
+                return (
+                  <Item
+                    key={v.id}
+                    href={`/admin/voa/${v.id}`}
+                    title={name}
+                    sub={`${voaAction[v.status]} · tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}`}
+                    danger={!!tight}
+                    right={
+                      <Badge tone={voaStatusMeta[v.status].tone}>
+                        {voaStatusMeta[v.status].label}
+                      </Badge>
+                    }
+                  />
+                );
+              })}
+            </Card>
+          </section>
+        )}
+
+        {departures.length > 0 && (
+          <section className="break-inside-avoid">
+            <SectionTitle>
+              Berangkat 3 hari ke depan ({departures.length})
+            </SectionTitle>
+            <Card className="divide-y divide-gray-100 overflow-hidden p-0">
+              {departures.map(({ b, name }) => (
+                <Item
+                  key={b.id}
+                  href={`/admin/tiket/${b.id}`}
+                  title={name}
+                  sub={`${b.route} · ${fmtDepart(b)}`}
+                  right={<Badge tone="violet">Reminder</Badge>}
+                />
+              ))}
+            </Card>
+          </section>
+        )}
+      </div>
 
       {cashCount > 0 && (
         <Link

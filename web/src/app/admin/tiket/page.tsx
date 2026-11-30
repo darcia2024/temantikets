@@ -77,7 +77,7 @@ export default async function BookingsPage({
       {rows.length === 0 ? (
         <Empty>Tidak ada booking di sini.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
           {rows.map(({ b, customerName }) => {
             const meta = bookingStatusMeta[b.status];
             const urgent =

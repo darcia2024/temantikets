@@ -73,7 +73,7 @@ export default async function VoaListPage({
       {rows.length === 0 ? (
         <Empty>Tidak ada order di sini.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
           {rows.map(({ v, customerName }) => (
             <Link key={v.id} href={`/admin/voa/${v.id}`} className="block">
               <Card>
