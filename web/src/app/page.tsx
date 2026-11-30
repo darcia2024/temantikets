@@ -84,33 +84,12 @@ const photos = {
     by: "Ricardo Liberato (CC BY-SA 2.0)",
     url: "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg",
   },
-  azhar: {
-    src: "/photos/the-courtyard-of-al-azhar-mosque-cairo.jpg",
-    alt: "Halaman Masjid Al-Azhar, Kairo",
-    title: "The Courtyard of Al-Azhar Mosque",
-    by: "Vyacheslav Argenberg (CC BY 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:The_Courtyard_of_Al-Azhar_Mosque,_Cairo,_Egypt.jpg",
-  },
-  nile: {
-    src: "/photos/cairo-skyline-nile-river-egypt.jpg",
-    alt: "Gedung-gedung Kairo di tepi Sungai Nil",
-    title: "Cairo skyline, Nile River",
-    by: "Vyacheslav Argenberg (CC BY 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:Cairo_skyline,_Nile_River,_Egypt.jpg",
-  },
   cgk: {
     src: "/photos/soekarno-hatta-airport-aerial-view.jpg",
     alt: "Bandara Soekarno-Hatta dilihat dari udara",
     title: "Soekarno-Hatta Airport aerial view",
     by: "Gunawan Kartapranata (CC BY-SA 4.0)",
     url: "https://commons.wikimedia.org/wiki/File:Soekarno-Hatta_Airport_aerial_view.jpg",
-  },
-  felucca: {
-    src: "/photos/felucca-nile-trip-2.jpg",
-    alt: "Perahu felucca berlayar di Sungai Nil",
-    title: "Felucca Nile Trip",
-    by: "Myousry6666 (CC BY-SA 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:FELUCCA_NILE_TRIP_(2).jpg",
   },
   arrivals: {
     src: "/photos/cairo-international-airport-arrivals.jpg",
@@ -127,6 +106,32 @@ const photos = {
     url: "https://commons.wikimedia.org/wiki/File:Sunset_on_plane_(Unsplash).jpg",
   },
 };
+
+/** Real VOA customers at Cairo airport (Temantiket's own photos). Captions name the trip, never the person. */
+const voa = (file: string, tag: string, trip: string) => ({
+  src: `/photos/voa/${file}.jpg`,
+  alt: `Customer VOA Temantiket di Bandara Kairo: ${tag.toLowerCase()}, ${trip.toLowerCase()}`,
+  tag,
+  trip,
+});
+const voaPhotos = [
+  voa("keluarga-umrah-mesir", "Keluarga", "Umrah + Mesir"),
+  voa("mahasiswa-indonesia", "Mahasiswa", "Dari Indonesia"),
+  voa("rombongan-1", "Rombongan", "Satu rombongan"),
+  voa("keluarga-wisuda", "Keluarga", "Menghadiri wisuda"),
+  voa("solo-jenguk-anak", "Solo", "Menjenguk anak"),
+  voa("mahasiswa-saudi-1", "Mahasiswa", "Dari Saudi"),
+  voa("suami-istri-1", "Keluarga", "Trip suami istri"),
+  voa("keluarga-business-trip", "Keluarga", "Business trip"),
+  voa("rombongan-2", "Rombongan", "Satu rombongan"),
+  voa("solo-umrah", "Solo", "Pulang umrah"),
+  voa("mahasiswa-saudi-2", "Mahasiswa", "Dari Saudi"),
+  voa("suami-istri-2", "Keluarga", "Trip suami istri"),
+  voa("mahasiswa-saudi-3", "Mahasiswa", "Dari Saudi"),
+  voa("suami-istri-3", "Keluarga", "Trip suami istri"),
+  voa("tim-voa", "Tim", "Temantiket VOA Team"),
+];
+const byFile = (f: string) => voaPhotos.find((p) => p.src.includes(`/${f}.`))!;
 
 const ticketSteps = [
   {
@@ -607,7 +612,11 @@ export default async function Home() {
             className="relative mx-auto mt-14 flex h-56 max-w-md justify-center sm:h-64"
             aria-hidden
           >
-            {[photos.azhar, photos.nile, photos.felucca].map((p, i) => (
+            {[
+              byFile("mahasiswa-indonesia"),
+              byFile("keluarga-umrah-mesir"),
+              byFile("rombongan-1"),
+            ].map((p, i) => (
               <div
                 key={p.src}
                 className={`absolute top-0 h-48 w-40 overflow-hidden rounded-3xl bg-brand-100 shadow-xl ring-4 ring-white sm:h-56 sm:w-48 ${
@@ -640,7 +649,7 @@ export default async function Home() {
                   body: "Berangkat kuliah pertama kali atau balik ke Kairo setelah liburan. Sekalian VOA dan dijemput Mandub di gate.",
                   href: "/request",
                   cta: "Request tiket",
-                  img: photos.azhar,
+                  img: byFile("mahasiswa-saudi-3"),
                 },
                 {
                   label: "Keluarga",
@@ -648,7 +657,7 @@ export default async function Home() {
                   body: "Menjenguk anak di Kairo atau ikut wisuda. Orang tua bisa bayar sendiri lewat link bayar yang kami kirim.",
                   href: waTiket,
                   cta: "Tanya di WhatsApp",
-                  img: photos.nile,
+                  img: byFile("keluarga-wisuda"),
                 },
                 {
                   label: "Rombongan",
@@ -656,7 +665,7 @@ export default async function Home() {
                   body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Tarif VOA makin murah untuk rombongan.",
                   href: "#voa",
                   cta: "Lihat tarif VOA",
-                  img: photos.felucca,
+                  img: byFile("rombongan-2"),
                 },
               ]}
             />
@@ -787,6 +796,49 @@ export default async function Home() {
             </div>
           </section>
         </div>
+
+        {/* ===== Galeri: real VOA customers at Cairo airport ===== */}
+        <section className="pt-24" aria-labelledby="galeri-voa">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end">
+            <Heading
+              id="galeri-voa"
+              top="Sudah sampai di Kairo."
+              bottom="Bersama Temantiket VOA."
+            />
+            <p className="text-sm leading-relaxed text-ink/75">
+              Foto asli customer VOA kami di Bandara Internasional Kairo:
+              mahasiswa, keluarga, sampai rombongan.
+              <span className="lg:hidden"> Geser untuk lihat semua.</span>
+            </p>
+          </div>
+          {/* Phone/tablet: swipeable strip. Desktop: a 5-column grid (no sideways scrolling with a mouse). */}
+          <ul className="mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 [scrollbar-width:none] sm:gap-4 sm:scroll-px-6 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-5 lg:gap-x-4 lg:gap-y-8 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
+            {voaPhotos.map((p) => (
+              <li
+                key={p.src}
+                className="w-[68%] shrink-0 snap-start sm:w-[42%] lg:w-auto"
+              >
+                <figure>
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-brand-100 shadow-lg shadow-ink/10 ring-1 ring-ink/5">
+                    <Image
+                      src={p.src}
+                      alt={p.alt}
+                      fill
+                      sizes="(min-width:1024px) 220px, (min-width:640px) 42vw, 68vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <figcaption className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[13px] leading-snug">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-ink/[0.07]">
+                      {p.tag}
+                    </span>
+                    <span className="text-ink/75">{p.trip}</span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* ===== Layanan ===== */}
         <section
