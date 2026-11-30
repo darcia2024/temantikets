@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PublicFlash } from "@/components/public-flash";
+import { Check } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, btn, Card, Empty, Input, SectionTitle } from "@/components/ui";
 import { requireMember } from "@/lib/member";
@@ -178,20 +179,25 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
-        Halo, {me.name.split(/\s+/)[0]}
-      </h1>
-      <Link href="/akun/poin" className="mt-1 inline-block text-sm text-ink/60">
-        Poin kamu:{" "}
-        <span className="font-semibold text-brand-700">
-          {points.toLocaleString("id-ID")}
-        </span>{" "}
-        →
-      </Link>
-      <div className="mt-4">
-        <PublicFlash sp={sp} />
+      <PublicFlash sp={sp} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {[
+          { l: "Tiket aktif", v: activeBookings.length, href: "#tiket" },
+          { l: "VOA aktif", v: activeVoas.length, href: "#voa" },
+          { l: "Poin", v: points.toLocaleString("id-ID"), href: "/akun/poin" },
+        ].map((s) => (
+          <Link
+            key={s.l}
+            href={s.href}
+            className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 transition hover:ring-ink/15"
+          >
+            <p className="text-xs text-ink/50">{s.l}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight">{s.v}</p>
+          </Link>
+        ))}
       </div>
 
+      <div id="tiket" className="scroll-mt-4" />
       <SectionTitle>Tiket pesawat</SectionTitle>
       {activeBookings.length === 0 ? (
         <Empty>
@@ -259,6 +265,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         </div>
       )}
 
+      <div id="voa" className="scroll-mt-4" />
       <SectionTitle>VOA Mesir Express</SectionTitle>
       {activeVoas.length === 0 ? (
         <Empty>Belum ada order VOA aktif.</Empty>
@@ -287,12 +294,26 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     {voaStatusMeta[v.status].public}
                   </Badge>
                 </div>
-                <ul className="mt-3 space-y-1 text-sm">
-                  <li>{v.docsPassport ? "✅" : "⬜"} Paspor diterima</li>
-                  <li>
-                    {v.docsTicket ? "✅" : "⬜"} Tiket masuk & keluar Mesir
-                    diterima
-                  </li>
+                <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                  {[
+                    { ok: v.docsPassport, t: "Paspor diterima" },
+                    {
+                      ok: v.docsTicket,
+                      t: "Tiket masuk & keluar Mesir diterima",
+                    },
+                  ].map((d) => (
+                    <li
+                      key={d.t}
+                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-[#f3f6f9] text-ink/55"}`}
+                    >
+                      <span
+                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
+                      >
+                        {d.ok && <Check size={10} />}
+                      </span>
+                      {d.t}
+                    </li>
+                  ))}
                 </ul>
                 {bal.total != null && (
                   <p className="mt-2 text-sm text-ink/70">

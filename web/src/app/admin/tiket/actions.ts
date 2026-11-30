@@ -98,14 +98,12 @@ export async function createBooking(formData: FormData) {
         })
         .returning();
       if (passengerIds.length) {
-        await tx
-          .insert(schema.bookingPassengers)
-          .values(
-            passengerIds.map((passengerId) => ({
-              bookingId: row.id,
-              passengerId,
-            })),
-          );
+        await tx.insert(schema.bookingPassengers).values(
+          passengerIds.map((passengerId) => ({
+            bookingId: row.id,
+            passengerId,
+          })),
+        );
       }
       if (requestId) {
         await tx

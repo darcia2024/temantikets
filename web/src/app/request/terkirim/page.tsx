@@ -1,5 +1,6 @@
-import { Logo } from "@/components/logo";
-import { Card, WaButton } from "@/components/ui";
+import Link from "next/link";
+import { Check, Panel, PublicShell, Steps } from "@/components/public-shell";
+import { WaButton } from "@/components/ui";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Request terkirim" };
@@ -12,31 +13,29 @@ export default async function SentPage({
     typeof sp.kode === "string" && /^RQ-\d{4}-[A-Z0-9]{4}$/.test(sp.kode)
       ? sp.kode
       : null;
-  const ownerWa = process.env.OWNER_WA;
+  const ownerWa = process.env.OWNER_WA || "6281311506025";
   return (
-    <main className="bg-sky-hero min-h-dvh px-4 py-12">
-      <div className="mx-auto max-w-lg">
-        <div className="mb-6 flex justify-center">
-          <Logo size={34} />
-        </div>
-        <Card className="text-center">
-          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-brand-500 text-2xl text-white">
-            ✓
-          </div>
-          <h1 className="text-3xl font-semibold text-ink tracking-tight">
-            Request terkirim!
-          </h1>
+    <PublicShell
+      top="Request terkirim."
+      bottom="Kami segera carikan."
+      lead="Penawaran dikirim lewat WhatsApp. Biar lebih cepat, kabari kami sekarang."
+      width="md"
+    >
+      <Panel>
+        <div className="flex flex-col items-center text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+            <Check size={24} />
+          </span>
+          <p className="mt-4 text-lg font-semibold">Terima kasih!</p>
           {code && (
-            <p className="mt-1 text-sm text-gray-600">
-              Kode request:{" "}
-              <span className="font-mono font-semibold">{code}</span>
+            <p className="mt-2 text-sm text-ink/55">
+              Kode request
+              <span className="mt-1 block rounded-xl bg-[#f3f6f9] px-4 py-2 font-mono text-lg font-semibold tracking-wider text-ink">
+                {code}
+              </span>
             </p>
           )}
-          <p className="mt-3 text-sm text-gray-600">
-            Biar lebih cepat, kabari kami di WhatsApp. Penawaran dikirim lewat
-            chat.
-          </p>
-          {ownerWa && code && (
+          {code && (
             <div className="mt-5">
               <WaButton
                 href={waLink(
@@ -48,8 +47,31 @@ export default async function SentPage({
               </WaButton>
             </div>
           )}
-        </Card>
-      </div>
-    </main>
+        </div>
+      </Panel>
+      <Panel title="Yang terjadi berikutnya" className="mt-5">
+        <Steps
+          items={[
+            {
+              title: "Kami cek maskapai untuk tanggalmu",
+              body: "Biasanya di hari yang sama.",
+            },
+            {
+              title: "Penawaran dikirim lewat WhatsApp",
+              body: "Pilih yang paling pas, lalu kursi kami tahan.",
+            },
+            {
+              title: "Bayar lewat link bayar",
+              body: "Bisa diteruskan ke orang tua. E-ticket terbit setelah lunas.",
+            },
+          ]}
+        />
+      </Panel>
+      <p className="mt-6 text-center text-sm text-ink/50">
+        <Link href="/" className="underline">
+          Kembali ke beranda
+        </Link>
+      </p>
+    </PublicShell>
   );
 }

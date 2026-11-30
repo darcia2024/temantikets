@@ -1,17 +1,16 @@
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { Logo } from "@/components/logo";
+import { HelpCard, Icon, Panel, PublicShell } from "@/components/public-shell";
 import { BankInfo, ProofForm } from "@/components/proof-form";
 import { PublicFlash } from "@/components/public-flash";
-import { Badge, Card, Row, SectionTitle, WaButton } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
 import { orderBalance } from "@/lib/payments";
 import { publicGuard, submitProof } from "@/lib/proofs";
 import { getSettings } from "@/lib/settings";
 import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
 import { fmtDateTime, fmtDepart } from "@/lib/time";
-import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Pembayaran", robots: { index: false } };
 
@@ -83,137 +82,173 @@ export default async function PayPage({
   const status = o.kind === "booking" ? o.b.status : o.v.status;
   const cancelled = status === "batal";
   const paidOff = balance.due === 0;
-  const ownerWa = process.env.OWNER_WA;
   const code = o.kind === "booking" ? o.b.code : o.v.code;
 
+  const statusLabel =
+    o.kind === "booking"
+      ? bookingStatusMeta[o.b.status].label
+      : voaStatusMeta[o.v.status].public;
+  const statusTone =
+    o.kind === "booking"
+      ? bookingStatusMeta[o.b.status].tone
+      : voaStatusMeta[o.v.status].tone;
+  const pct =
+    balance.total && balance.total > 0
+      ? Math.min(100, Math.round((balance.paid / balance.total) * 100))
+      : paidOff
+        ? 100
+        : 0;
+
   return (
-    <main className="bg-sky-hero min-h-dvh px-4 py-8">
-      <div className="mx-auto max-w-md">
-        <Logo size={30} />
-        <h1 className="mt-6 text-3xl font-semibold leading-tight text-ink tracking-tight">
-          Pembayaran
-        </h1>
-        <p className="mt-1 text-sm text-ink/60">
-          {o.kind === "booking" ? "Tiket pesawat" : "VOA Mesir Express"} atas
-          nama {firstName}
-        </p>
-        <div className="mt-4">
-          <PublicFlash sp={sp} />
-        </div>
-
-        <Card>
-          <div className="flex items-center justify-between">
-            <p className="font-mono font-semibold">{code}</p>
-            <Badge
-              tone={
-                o.kind === "booking"
-                  ? bookingStatusMeta[o.b.status].tone
-                  : voaStatusMeta[o.v.status].tone
-              }
-            >
-              {o.kind === "booking"
-                ? bookingStatusMeta[o.b.status].label
-                : voaStatusMeta[o.v.status].public}
-            </Badge>
-          </div>
-          <dl className="mt-3 divide-y divide-gray-100">
-            {o.kind === "booking" ? (
-              <>
-                <Row label="Rute">{o.b.route}</Row>
-                <Row label="Maskapai">{o.b.airline ?? "-"}</Row>
-                <Row label="Berangkat">{fmtDepart(o.b)}</Row>
-                {o.b.status === "hold" && o.b.timeLimitAt && (
-                  <Row label="Batas bayar">{fmtDateTime(o.b.timeLimitAt)}</Row>
-                )}
-              </>
-            ) : (
-              <Row label="Jumlah">{o.v.pax} orang</Row>
-            )}
-            <Row label="Total">{fmtMoney(balance.total, balance.currency)}</Row>
-            <Row label="Sudah dibayar">
-              {fmtMoney(balance.paid, balance.currency)}
-            </Row>
-            <Row label="Sisa">
-              <span className={paidOff ? "text-emerald-700" : "text-brand-700"}>
-                {paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
-              </span>
-            </Row>
-          </dl>
-          {o.kind === "voa" &&
-            !paidOff &&
-            ["konfirmasi", "dokumen"].includes(o.v.status) &&
-            balance.total != null && (
-              <p className="mt-2 text-xs text-ink/60">
-                DP 50%: {fmtMoney(balance.total / 2, "USD")}. Sisanya dilunasi
-                setelah OK to Board terbit.
-              </p>
-            )}
-        </Card>
-
-        {proofs.length > 0 && (
-          <>
-            <SectionTitle>Bukti yang sudah dikirim</SectionTitle>
-            <Card className="divide-y divide-gray-100 p-0">
-              {proofs.map((p) => (
-                <div key={p.id} className="px-4 py-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span>{fmtMoney(p.amount, p.currency)}</span>
-                    <Badge
-                      tone={
-                        p.status === "diterima"
-                          ? "green"
-                          : p.status === "ditolak"
-                            ? "red"
-                            : "amber"
-                      }
-                    >
-                      {p.status === "menunggu"
-                        ? "Sedang dicek"
-                        : p.status === "diterima"
-                          ? "Diterima"
-                          : "Ditolak"}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-ink/55">
-                    {fmtDateTime(p.createdAt)}
-                  </p>
-                  {p.status === "ditolak" && p.rejectReason && (
-                    <p className="mt-1 text-xs text-red-700">
-                      {p.rejectReason}
-                    </p>
-                  )}
+    <PublicShell
+      eyebrow={<span className="font-mono">{code}</span>}
+      top="Pembayaran."
+      bottom={`${o.kind === "booking" ? "Tiket pesawat" : "VOA Mesir Express"} · ${firstName}`}
+      lead="Link ini boleh diteruskan ke orang tua atau keluarga yang membayar."
+      width="lg"
+    >
+      <PublicFlash sp={sp} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-5">
+          <Panel>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-ink/45">
+                  {paidOff ? "Status pembayaran" : "Sisa tagihan"}
+                </p>
+                <p
+                  className={`mt-1 text-4xl font-semibold tracking-tight ${paidOff ? "text-emerald-600" : "text-ink"}`}
+                >
+                  {paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
+                </p>
+              </div>
+              <Badge tone={statusTone}>{statusLabel}</Badge>
+            </div>
+            <div className="mt-5">
+              <div className="h-2 overflow-hidden rounded-full bg-ink/[0.06]">
+                <div
+                  className="h-full rounded-full bg-emerald-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="mt-2 flex justify-between text-xs text-ink/50">
+                <span>Dibayar {fmtMoney(balance.paid, balance.currency)}</span>
+                <span>Total {fmtMoney(balance.total, balance.currency)}</span>
+              </div>
+            </div>
+            <dl className="mt-5 grid gap-3 border-t border-ink/5 pt-5 sm:grid-cols-3">
+              {(o.kind === "booking"
+                ? [
+                    { l: "Rute", v: o.b.route.replace("-", " → ") },
+                    { l: "Maskapai", v: o.b.airline ?? "-" },
+                    { l: "Berangkat", v: fmtDepart(o.b) },
+                  ]
+                : [
+                    { l: "Layanan", v: "OK to Board + Mandub" },
+                    { l: "Jumlah", v: `${o.v.pax} orang` },
+                    { l: "Kode order", v: code },
+                  ]
+              ).map((d) => (
+                <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
+                  <dt className="text-xs text-ink/45">{d.l}</dt>
+                  <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>
               ))}
-            </Card>
-          </>
-        )}
-
-        {!cancelled && !paidOff && (
-          <>
-            <SectionTitle>Bayar</SectionTitle>
-            <Card className="space-y-4">
-              <BankInfo accounts={settings.bankAccounts} />
-              <ProofForm
-                action={send.bind(null, token)}
-                suggested={{ amount: balance.due, currency: balance.currency }}
-              />
-            </Card>
-          </>
-        )}
-
-        {ownerWa && (
-          <div className="mt-6 text-center">
-            <WaButton
-              href={waLink(
-                ownerWa,
-                `Assalamualaikum Temantiket, saya mau tanya pembayaran ${code}.`,
+            </dl>
+            {o.kind === "booking" &&
+              o.b.status === "hold" &&
+              o.b.timeLimitAt && (
+                <p className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-100">
+                  <Icon name="clock" size={18} />
+                  Bayar sebelum {fmtDateTime(o.b.timeLimitAt)} WIB supaya kursi
+                  tidak lepas.
+                </p>
               )}
+            {o.kind === "voa" &&
+              !paidOff &&
+              ["konfirmasi", "dokumen"].includes(o.v.status) &&
+              balance.total != null && (
+                <p className="mt-4 rounded-2xl bg-brand-50 p-3 text-sm text-ink/70 ring-1 ring-brand-100">
+                  DP 50%:{" "}
+                  <span className="font-semibold">
+                    {fmtMoney(balance.total / 2, "USD")}
+                  </span>
+                  . Sisanya dilunasi setelah OK to Board terbit.
+                </p>
+              )}
+          </Panel>
+
+          {proofs.length > 0 && (
+            <Panel icon="doc" title="Bukti yang sudah dikirim">
+              <ul className="divide-y divide-ink/5">
+                {proofs.map((p) => (
+                  <li key={p.id} className="py-3 text-sm first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {fmtMoney(p.amount, p.currency)}
+                      </span>
+                      <Badge
+                        tone={
+                          p.status === "diterima"
+                            ? "green"
+                            : p.status === "ditolak"
+                              ? "red"
+                              : "amber"
+                        }
+                      >
+                        {p.status === "menunggu"
+                          ? "Sedang dicek"
+                          : p.status === "diterima"
+                            ? "Diterima"
+                            : "Ditolak"}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-ink/50">
+                      {fmtDateTime(p.createdAt)}
+                    </p>
+                    {p.status === "ditolak" && p.rejectReason && (
+                      <p className="mt-1 text-xs text-red-700">
+                        {p.rejectReason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+
+        <aside className="space-y-5">
+          {!cancelled && !paidOff && (
+            <Panel
+              icon="wallet"
+              title="Bayar sekarang"
+              sub="Transfer, lalu kirim buktinya di sini."
             >
-              Tanya lewat WhatsApp
-            </WaButton>
-          </div>
-        )}
+              <div className="space-y-4">
+                <BankInfo accounts={settings.bankAccounts} />
+                <ProofForm
+                  action={send.bind(null, token)}
+                  suggested={{
+                    amount: balance.due,
+                    currency: balance.currency,
+                  }}
+                />
+              </div>
+            </Panel>
+          )}
+          <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/50">
+            <Icon name="shield" size={16} />
+            Nomor rekening hanya dari WhatsApp resmi Temantiket atau halaman
+            ini. Hati-hati dengan rekening lain.
+          </p>
+          <HelpCard
+            title="Ada pertanyaan soal tagihan?"
+            body="Sebutkan kode order supaya cepat kami cek."
+            waText={`Assalamualaikum Temantiket, saya mau tanya pembayaran ${code}.`}
+          />
+        </aside>
       </div>
-    </main>
+    </PublicShell>
   );
 }

@@ -1,6 +1,11 @@
 import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { Card } from "@/components/ui";
+import {
+  Check,
+  HelpCard,
+  Icon,
+  Panel,
+  PublicShell,
+} from "@/components/public-shell";
 import { lacakOrder } from "@/lib/lacak";
 import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 
@@ -11,85 +16,155 @@ export default async function LacakPage({
 }: PageProps<"/lacak/[kode]">) {
   const { kode } = await params;
   const r = await lacakOrder(decodeURIComponent(kode));
+
+  if (!r) {
+    return (
+      <PublicShell top="Lacak order." bottom="Kode tidak ditemukan." width="md">
+        <Panel
+          icon="search"
+          title="Cek lagi kodenya"
+          sub="Lacak berlaku untuk order VOA dan tiket yang sudah issued."
+        >
+          <p className="text-sm leading-relaxed text-ink/65">
+            Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
+            <span className="font-mono font-medium">VOA-2611-AB3K</span> atau{" "}
+            <span className="font-mono font-medium">TT-2611-AB3K</span>. Tiket
+            yang belum issued belum bisa dilacak.
+          </p>
+          <Link
+            href="/lacak"
+            className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800"
+          >
+            Coba kode lain
+          </Link>
+        </Panel>
+      </PublicShell>
+    );
+  }
+
+  const detail =
+    r.kind === "tiket"
+      ? [
+          { l: "Rute", v: r.route?.replace("-", " → ") ?? "-" },
+          { l: "Maskapai", v: r.airline ?? "-" },
+          {
+            l: "Berangkat",
+            v:
+              r.departAt && r.route
+                ? fmtDepart({ departAt: new Date(r.departAt), route: r.route })
+                : "-",
+          },
+        ]
+      : [
+          {
+            l: "Jadwal tiba",
+            v: r.arrivalAt
+              ? `${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)} (Kairo)`
+              : "Belum diisi",
+          },
+          { l: "Penerbangan", v: r.flightNo ?? "-" },
+          { l: "Penjemputan", v: r.mandub || "-" },
+        ];
+
   return (
-    <main className="bg-sky-hero min-h-dvh px-4 py-8">
-      <div className="mx-auto max-w-md">
-        <Logo size={30} />
-        <h1 className="mt-6 text-3xl font-semibold leading-tight text-ink tracking-tight">
-          Lacak Order
-        </h1>
-        <p className="mb-4 mt-1 text-sm text-ink/60">
-          {r?.kind === "tiket" ? "Tiket pesawat" : "VOA Mesir Express"}
-        </p>
-        {!r ? (
-          <Card>
-            <p className="text-sm">
-              Kode order tidak ditemukan. Lacak berlaku untuk order VOA Mesir
-              Express dan tiket yang sudah issued. Cek lagi kode dari WhatsApp
-              (contoh: VOA-2611-AB3K atau TT-2611-AB3K).
-            </p>
-            <Link
-              href="/lacak"
-              className="mt-3 inline-block text-sm text-brand-600 underline"
+    <PublicShell
+      eyebrow={<span className="font-mono">{r.code}</span>}
+      top={r.kind === "tiket" ? "Tiket pesawat." : "VOA Mesir Express."}
+      bottom={r.statusLabel}
+      width="lg"
+    >
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-ink/45">Status saat ini</p>
+              <p className="text-lg font-semibold">{r.statusLabel}</p>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                r.cancelled
+                  ? "bg-red-50 text-red-700"
+                  : "bg-emerald-50 text-emerald-700"
+              }`}
             >
-              Coba kode lain
-            </Link>
-          </Card>
-        ) : (
-          <Card>
-            <p className="font-mono text-sm text-gray-500">{r.code}</p>
-            <p className="mt-1 text-lg font-semibold">{r.statusLabel}</p>
-            {r.kind === "tiket" && (
-              <p className="text-sm text-gray-600">
-                {r.route?.replace("-", " → ")}
-                {r.airline ? ` · ${r.airline}` : ""}
-                {r.departAt && r.route
-                  ? ` · berangkat ${fmtDepart({ departAt: new Date(r.departAt), route: r.route })}`
-                  : ""}
-              </p>
-            )}
-            {r.arrivalAt && (
-              <p className="text-sm text-gray-600">
-                Jadwal tiba: {fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}
-                {r.flightNo ? ` · ${r.flightNo}` : ""}
-              </p>
-            )}
-            {!r.cancelled && (
-              <ol className="mt-5 space-y-3">
-                {r.steps.map((s) => (
-                  <li key={s.key} className="flex items-center gap-3 text-sm">
+              {r.cancelled ? "Dibatalkan" : "Aktif"}
+            </span>
+          </div>
+
+          {!r.cancelled && (
+            <ol className="mt-6">
+              {r.steps.map((s, i) => (
+                <li key={s.key} className="relative flex gap-4 pb-6 last:pb-0">
+                  {i < r.steps.length - 1 && (
                     <span
-                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                        s.done
-                          ? "bg-brand-500 text-white"
-                          : s.current
-                            ? "bg-sky-brand text-white ring-4 ring-sky-soft/60"
-                            : "bg-gray-200 text-gray-500"
-                      }`}
-                    >
-                      {s.done ? "✓" : ""}
-                    </span>
+                      className={`absolute left-[15px] top-9 h-[calc(100%-28px)] w-0.5 ${s.done ? "bg-emerald-400" : "bg-ink/10"}`}
+                    />
+                  )}
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
+                      s.done
+                        ? "bg-emerald-500 text-white"
+                        : s.current
+                          ? "bg-white ring-[3px] ring-brand-500"
+                          : "bg-ink/[0.05]"
+                    }`}
+                  >
+                    {s.done && <Check />}
+                    {s.current && (
+                      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-500" />
+                    )}
+                  </span>
+                  <span className="pt-1">
                     <span
-                      className={
-                        s.current
-                          ? "font-semibold"
-                          : s.done
-                            ? "text-gray-700"
-                            : "text-gray-400"
-                      }
+                      className={`block text-[15px] ${s.current ? "font-semibold" : s.done ? "font-medium" : "text-ink/40"}`}
                     >
                       {s.label}
                     </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <p className="mt-5 text-xs text-gray-400">
-              Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))}
-            </p>
-          </Card>
-        )}
+                    {s.current && (
+                      <span className="text-xs font-medium text-brand-700">
+                        Sedang berlangsung
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <dl className="mt-6 grid gap-3 border-t border-ink/5 pt-5 sm:grid-cols-3">
+            {detail.map((d) => (
+              <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
+                <dt className="text-xs text-ink/45">{d.l}</dt>
+                <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/40">
+            <Icon name="clock" size={14} />
+            Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))} WIB
+          </p>
+        </Panel>
+
+        <aside className="space-y-5">
+          <Panel
+            icon="user"
+            title="Punya akun?"
+            sub="Lihat e-ticket, OK to Board, dan tagihan."
+          >
+            <Link
+              href="/akun"
+              className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800"
+            >
+              Buka Akun saya
+            </Link>
+          </Panel>
+          <HelpCard
+            title="Ada pertanyaan?"
+            body="Sebutkan kode order supaya kami cepat cek."
+            waText={`Assalamualaikum Temantiket, saya mau tanya order ${r.code}.`}
+          />
+        </aside>
       </div>
-    </main>
+    </PublicShell>
   );
 }

@@ -43,14 +43,12 @@ export async function createSupplier(formData: FormData) {
         .values(fields)
         .returning();
       if (opening) {
-        await tx
-          .insert(schema.supplierLedger)
-          .values({
-            supplierId: row.id,
-            kind: "koreksi",
-            amount: opening,
-            note: "Saldo awal",
-          });
+        await tx.insert(schema.supplierLedger).values({
+          supplierId: row.id,
+          kind: "koreksi",
+          amount: opening,
+          note: "Saldo awal",
+        });
       }
       return row;
     });

@@ -1,10 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { Logo } from "@/components/logo";
+import {
+  HelpCard,
+  Icon,
+  Panel,
+  PublicShell,
+  Steps,
+} from "@/components/public-shell";
 import { PublicFlash } from "@/components/public-flash";
 import { SubmitButton } from "@/components/submit-button";
-import { Card, Field, Input, Textarea } from "@/components/ui";
+import { Field, Input, Textarea } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { audit } from "@/lib/action";
 import { fmtCommission } from "@/lib/agents";
@@ -102,53 +107,42 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
     },
   ];
   return (
-    <main className="min-h-dvh bg-[#f3f6f9] text-ink">
-      <div className="mx-auto max-w-lg px-4 py-8">
-        <Link href="/">
-          <Logo size={30} />
-        </Link>
-        <h1 className="mt-8 text-4xl font-semibold leading-[1.1] tracking-tight">
-          Jadi agen Temantiket.
-          <br />
-          <span className="text-ink/40">Dapat komisi tiap order.</span>
-        </h1>
-        <p className="mt-4 leading-relaxed text-ink/65">
-          Cocok untuk Masisir, pengurus kekeluargaan, atau siapa saja yang
-          sering ditanya soal tiket dan VOA. Kamu cukup bagikan link; kami yang
-          urus pemesanan, pembayaran, dan tiketnya.
-        </p>
-
-        <div className="mt-6 grid gap-2 sm:grid-cols-3">
-          {perks.map((p) => (
-            <div
-              key={p.l}
-              className="rounded-2xl bg-white p-4 ring-1 ring-ink/5"
+    <PublicShell
+      eyebrow={<>Program agen Temantiket</>}
+      top="Jadi agen."
+      bottom="Dapat komisi tiap order."
+      lead="Cocok untuk Masisir, pengurus kekeluargaan, atau siapa saja yang sering ditanya soal tiket dan VOA. Kamu cukup bagikan link; kami yang urus semuanya."
+      chips={[
+        "Harga customer tetap normal",
+        "Saldo bisa dicek di akun",
+        "Dicairkan ke rekeningmu",
+      ]}
+      width="lg"
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        {perks.map((p, i) => (
+          <div
+            key={p.l}
+            className={`rounded-3xl p-5 ring-1 ${i === 0 ? "bg-ink text-white ring-ink" : "bg-white ring-ink/5"}`}
+          >
+            <p
+              className={`text-xs ${i === 0 ? "text-white/60" : "text-ink/50"}`}
             >
-              <p className="text-xl font-semibold text-brand-700">{p.v}</p>
-              <p className="mt-1 text-xs leading-snug text-ink/55">{p.l}</p>
-            </div>
-          ))}
-        </div>
+              {p.l}
+            </p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight">{p.v}</p>
+          </div>
+        ))}
+      </div>
 
-        <ol className="mt-6 space-y-2 text-sm text-ink/70">
-          {[
-            "Daftar di bawah, kami cek lalu kirim link dan kode agenmu lewat WhatsApp.",
-            "Bagikan link itu. Customer yang pesan lewat link/kodemu tercatat sebagai customermu.",
-            "Komisi tiket masuk saat tiket issued, komisi VOA saat order lunas. Cek saldonya di akunmu.",
-            "Minta pencairan lewat WhatsApp, kami transfer ke rekeningmu.",
-          ].map((t, i) => (
-            <li key={t} className="flex gap-3">
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
-                {i + 1}
-              </span>
-              {t}
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-8">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div>
           <PublicFlash sp={sp} />
-          <Card>
+          <Panel
+            icon="user"
+            title="Daftar jadi agen"
+            sub="Kami cek dan kabari lewat WhatsApp."
+          >
             <form action={daftar} className="space-y-4">
               <input
                 type="text"
@@ -158,18 +152,23 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
                 className="hidden"
                 aria-hidden
               />
-              <Field label="Nama lengkap">
-                <Input name="name" required autoComplete="name" />
-              </Field>
-              <Field label="Nomor WhatsApp" hint="Nomor Indonesia atau Mesir.">
-                <Input
-                  name="wa"
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  autoComplete="tel"
-                />
-              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Nama lengkap">
+                  <Input name="name" required autoComplete="name" />
+                </Field>
+                <Field
+                  label="Nomor WhatsApp"
+                  hint="Nomor Indonesia atau Mesir."
+                >
+                  <Input
+                    name="wa"
+                    type="tel"
+                    inputMode="tel"
+                    required
+                    autoComplete="tel"
+                  />
+                </Field>
+              </div>
               <Field label="Domisili / kampus">
                 <Input name="city" placeholder="Kairo, Al-Azhar / Jakarta" />
               </Field>
@@ -191,14 +190,43 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
               </Field>
               <SubmitButton className="w-full">Daftar jadi agen</SubmitButton>
             </form>
-          </Card>
-          <p className="mt-4 text-xs leading-relaxed text-ink/50">
-            Harga untuk customer tetap sama dengan harga normal Temantiket.
+          </Panel>
+          <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/50">
+            <Icon name="shield" size={16} />
             Komisi dibayar Temantiket, bukan dari customer. Komisi tiket yang
             direfund ditarik kembali.
           </p>
         </div>
+        <aside className="space-y-5">
+          <Panel title="Cara kerjanya">
+            <Steps
+              items={[
+                {
+                  title: "Daftar & disetujui",
+                  body: "Kami kirim link dan kode agenmu lewat WhatsApp.",
+                },
+                {
+                  title: "Bagikan link",
+                  body: "Customer yang pesan lewat link/kodemu tercatat sebagai customermu.",
+                },
+                {
+                  title: "Komisi masuk otomatis",
+                  body: "Tiket saat issued, VOA saat lunas. Cek saldonya di akun.",
+                },
+                {
+                  title: "Cairkan",
+                  body: "Minta lewat WhatsApp, kami transfer ke rekeningmu.",
+                },
+              ]}
+            />
+          </Panel>
+          <HelpCard
+            title="Mau tanya dulu?"
+            body="Tanyakan apa saja soal program agen."
+            waText="Assalamualaikum Temantiket, saya mau tanya soal program agen."
+          />
+        </aside>
       </div>
-    </main>
+    </PublicShell>
   );
 }

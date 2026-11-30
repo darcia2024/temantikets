@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { Icon, Panel, PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
-import { Card, WaButton } from "@/components/ui";
+import { WaButton } from "@/components/ui";
 import { consumeLoginToken, peekLoginToken } from "@/lib/member";
 import { waLink } from "@/lib/wa";
 
@@ -20,56 +20,63 @@ export default async function MasukPage({
 }: PageProps<"/masuk/[token]">) {
   const { token } = await params;
   const customer = await peekLoginToken(token);
-  const ownerWa = process.env.OWNER_WA;
+  const ownerWa = process.env.OWNER_WA || "6281311506025";
+  if (!customer) {
+    return (
+      <PublicShell
+        top="Link tidak berlaku."
+        bottom="Minta link baru."
+        width="md"
+      >
+        <Panel
+          icon="clock"
+          title="Link sudah dipakai atau kedaluwarsa"
+          sub="Link masuk berlaku 7 hari dan hanya sekali pakai."
+        >
+          <WaButton
+            href={waLink(
+              ownerWa,
+              "Assalamualaikum Temantiket, saya minta link login akun ya.",
+            )}
+          >
+            Minta link baru via WhatsApp
+          </WaButton>
+        </Panel>
+      </PublicShell>
+    );
+  }
   return (
-    <main className="bg-sky-hero min-h-dvh px-4 py-12">
-      <div className="mx-auto max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <Logo size={34} />
-        </div>
-        <Card className="text-center">
-          {customer ? (
-            <>
-              <h1 className="text-3xl font-semibold text-ink tracking-tight">
-                Halo, {customer.name.split(/\s+/)[0]}
-              </h1>
-              <p className="mt-2 text-sm text-ink/70">
-                Masuk ke akun Temantiket untuk lihat tiket, OK to Board, poin,
-                dan kirim bukti transfer.
-              </p>
-              <form action={signIn.bind(null, token)} className="mt-5">
-                <SubmitButton className="w-full">Masuk</SubmitButton>
-              </form>
-              <p className="mt-3 text-xs text-ink/50">
-                Link ini hanya bisa dipakai sekali. Jangan teruskan ke orang
-                lain.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="text-3xl font-semibold text-ink tracking-tight">
-                Link tidak berlaku
-              </h1>
-              <p className="mt-2 text-sm text-ink/70">
-                Link login sudah dipakai atau kedaluwarsa (berlaku 7 hari).
-                Minta link baru lewat WhatsApp.
-              </p>
-              {ownerWa && (
-                <div className="mt-5">
-                  <WaButton
-                    href={waLink(
-                      ownerWa,
-                      "Assalamualaikum Temantiket, saya minta link login akun ya.",
-                    )}
-                  >
-                    Minta link baru
-                  </WaButton>
-                </div>
-              )}
-            </>
-          )}
-        </Card>
-      </div>
-    </main>
+    <PublicShell
+      top={`Halo, ${customer.name.split(/\s+/)[0]}.`}
+      bottom="Selamat datang di akunmu."
+      width="md"
+    >
+      <Panel>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {[
+            { icon: "doc" as const, t: "E-ticket & OK to Board" },
+            { icon: "wallet" as const, t: "Sisa tagihan & bukti transfer" },
+            { icon: "gift" as const, t: "Poin & kode ajakan" },
+          ].map((x) => (
+            <li
+              key={x.t}
+              className="flex items-center gap-3 rounded-2xl bg-[#f3f6f9] p-3 text-sm"
+            >
+              <span className="text-brand-700">
+                <Icon name={x.icon} />
+              </span>
+              {x.t}
+            </li>
+          ))}
+        </ul>
+        <form action={signIn.bind(null, token)} className="mt-6">
+          <SubmitButton className="w-full py-3">Masuk ke akun</SubmitButton>
+        </form>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink/45">
+          <Icon name="shield" size={14} />
+          Link ini hanya bisa dipakai sekali. Jangan teruskan ke orang lain.
+        </p>
+      </Panel>
+    </PublicShell>
   );
 }

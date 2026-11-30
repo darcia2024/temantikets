@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import { Icon, Panel, Steps } from "@/components/public-shell";
 import { PublicFlash } from "@/components/public-flash";
-import { Card, WaButton } from "@/components/ui";
+import { WaButton } from "@/components/ui";
 import { getMember } from "@/lib/member";
 import { waLink } from "@/lib/wa";
 
@@ -11,38 +12,69 @@ export default async function AkunMasuk({
 }: PageProps<"/akun/masuk">) {
   if (await getMember()) redirect("/akun");
   const sp = await searchParams;
-  const ownerWa = process.env.OWNER_WA;
+  const ownerWa = process.env.OWNER_WA || "6281311506025";
   return (
     <>
-      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
-        Akun Temantiket
-      </h1>
-      <p className="mb-4 mt-1 text-sm text-ink/60">
-        Tiket, OK to Board, penumpang tersimpan, dan poin di satu tempat.
-      </p>
       <PublicFlash sp={sp} />
-      <Card className="space-y-3 text-sm text-ink/75">
-        <p className="font-semibold text-ink">Cara masuk</p>
-        <ol className="list-inside list-decimal space-y-1">
-          <li>
-            Chat Temantiket di WhatsApp dari nomor yang kamu pakai saat pesan.
+      <Panel
+        icon="user"
+        title="Cara masuk"
+        sub="Tanpa password, lewat link dari WhatsApp."
+      >
+        <Steps
+          items={[
+            {
+              title: "Chat Temantiket di WhatsApp",
+              body: "Pakai nomor yang kamu pakai saat pesan.",
+            },
+            {
+              title: "Kami kirim link login khusus untukmu",
+              body: "Berlaku 7 hari, sekali pakai.",
+            },
+            {
+              title: "Buka link itu, tekan Masuk",
+              body: "Langsung masuk ke akunmu.",
+            },
+          ]}
+        />
+        <div className="mt-6">
+          <WaButton
+            href={waLink(
+              ownerWa,
+              "Assalamualaikum Temantiket, saya minta link login akun ya.",
+            )}
+          >
+            Minta link login
+          </WaButton>
+        </div>
+      </Panel>
+      <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            icon: "doc" as const,
+            t: "E-ticket & OK to Board",
+            b: "Selalu ada saat dibutuhkan di bandara.",
+          },
+          {
+            icon: "wallet" as const,
+            t: "Tagihan & link bayar",
+            b: "Bisa diteruskan ke orang tua.",
+          },
+          {
+            icon: "gift" as const,
+            t: "Poin & ajak teman",
+            b: "Potongan untuk pesanan berikutnya.",
+          },
+        ].map((x) => (
+          <li key={x.t} className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <Icon name={x.icon} />
+            </span>
+            <p className="mt-3 font-semibold">{x.t}</p>
+            <p className="mt-1 text-sm text-ink/55">{x.b}</p>
           </li>
-          <li>Kami kirim link login khusus untukmu.</li>
-          <li>Buka link itu, tekan Masuk. Tidak perlu password.</li>
-        </ol>
-        {ownerWa && (
-          <div className="pt-2">
-            <WaButton
-              href={waLink(
-                ownerWa,
-                "Assalamualaikum Temantiket, saya minta link login akun ya.",
-              )}
-            >
-              Minta link login
-            </WaButton>
-          </div>
-        )}
-      </Card>
+        ))}
+      </ul>
     </>
   );
 }
