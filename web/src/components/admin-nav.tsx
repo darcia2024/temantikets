@@ -3,66 +3,89 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { WorldClock } from "./world-clock";
 
 type NavItem = { href: string; label: string; icon: string };
 
-const main: NavItem[] = [
+// Menu grouped like an airline ERP: operations first, then sales, money and system.
+const groups: { title: string; items: NavItem[] }[] = [
   {
-    href: "/admin",
-    label: "Hari ini",
-    icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+    title: "Operasi",
+    items: [
+      {
+        href: "/admin",
+        label: "Ops Center",
+        icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+      },
+      {
+        href: "/admin/tiket",
+        label: "Tiket & PNR",
+        icon: "M2 9V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Zm11-4v14",
+      },
+      {
+        href: "/admin/voa",
+        label: "VOA & Arrival",
+        icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
+      },
+      {
+        href: "/admin/pantau",
+        label: "Pantau",
+        icon: "M3 3v18h18M7 15l4-4 3 3 5-6",
+      },
+    ],
   },
   {
-    href: "/admin/tiket",
-    label: "Tiket",
-    icon: "M2 9V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Zm11-4v14",
+    title: "Komersial",
+    items: [
+      {
+        href: "/admin/customer",
+        label: "Customer",
+        icon: "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8",
+      },
+      {
+        href: "/admin/request",
+        label: "Request",
+        icon: "M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+      },
+      {
+        href: "/admin/agen",
+        label: "Agen",
+        icon: "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+      },
+    ],
   },
   {
-    href: "/admin/voa",
-    label: "VOA",
-    icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
+    title: "Keuangan",
+    items: [
+      {
+        href: "/admin/kas",
+        label: "Kas",
+        icon: "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7Zm0 0V6a2 2 0 0 1 2-2h10M16 13.5h.01",
+      },
+      {
+        href: "/admin/supplier",
+        label: "Supplier & deposit",
+        icon: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6",
+      },
+      {
+        href: "/admin/laporan",
+        label: "Laporan",
+        icon: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6m-6 4h4",
+      },
+    ],
   },
   {
-    href: "/admin/customer",
-    label: "Customer",
-    icon: "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8",
+    title: "Sistem",
+    items: [
+      {
+        href: "/admin/lainnya",
+        label: "Pengaturan",
+        icon: "M4 6h16M4 12h16M4 18h16",
+      },
+    ],
   },
 ];
-
-const more: NavItem[] = [
-  {
-    href: "/admin/pantau",
-    label: "Pantau",
-    icon: "M3 3v18h18M7 15l4-4 3 3 5-6",
-  },
-  {
-    href: "/admin/agen",
-    label: "Agen",
-    icon: "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
-  },
-  {
-    href: "/admin/kas",
-    label: "Kas",
-    icon: "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7Zm0 0V6a2 2 0 0 1 2-2h10M16 13.5h.01",
-  },
-  {
-    href: "/admin/laporan",
-    label: "Laporan",
-    icon: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6m-6 4h4",
-  },
-  {
-    href: "/admin/request",
-    label: "Request",
-    icon: "M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
-  },
-  {
-    href: "/admin/supplier",
-    label: "Supplier",
-    icon: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6",
-  },
-  { href: "/admin/lainnya", label: "Lainnya", icon: "M4 6h16M4 12h16M4 18h16" },
-];
-
+const allItems = groups.flatMap((g) => g.items);
 function NavIcon({ d, size = 20 }: { d: string; size?: number }) {
   return (
     <svg
@@ -102,36 +125,54 @@ function NavPanel({
           href={it.href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition active:scale-[0.98] ${
+          className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition active:scale-[0.98] ${
             active
-              ? "bg-white text-ink shadow-sm"
-              : "text-white/70 hover:bg-white/10 hover:text-white"
+              ? "bg-white/[0.08] text-white"
+              : "text-white/60 hover:bg-white/[0.05] hover:text-white"
           }`}
         >
-          <NavIcon d={it.icon} />
+          {active && (
+            <span
+              className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-sky-brand"
+              aria-hidden
+            />
+          )}
+          <span className={active ? "text-sky-brand" : ""}>
+            <NavIcon d={it.icon} size={18} />
+          </span>
           {it.label}
         </Link>
       </li>
     );
   };
   return (
-    <div className="flex h-full flex-col overflow-y-auto rounded-[24px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-4 text-white">
-      <Link href="/admin" onClick={onNavigate} className="px-2 pb-6 pt-2">
+    <div className="flex h-full flex-col overflow-y-auto rounded-[20px] bg-[#0a1628] p-3 text-white ring-1 ring-white/5">
+      <Link href="/admin" onClick={onNavigate} className="px-3 pb-1 pt-3">
         {logo}
       </Link>
-      <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.15em] text-white/40">
-        Utama
+      <p className="px-3 pb-4 font-mono text-[10px] tracking-[0.2em] text-white/35">
+        OPS CONSOLE · CGK⇄CAI
       </p>
-      <ul className="space-y-1">{main.map(link)}</ul>
-      <p className="px-3 pb-2 pt-6 text-[11px] font-medium uppercase tracking-[0.15em] text-white/40">
-        Kelola
-      </p>
-      <ul className="space-y-1">{more.map(link)}</ul>
-      <div className="mt-auto pt-6">
+      {groups.map((g) => (
+        <div key={g.title} className="border-t border-white/[0.06] pb-3 pt-3">
+          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
+            {g.title}
+          </p>
+          <ul className="space-y-0.5">{g.items.map(link)}</ul>
+        </div>
+      ))}
+      <div className="mt-auto space-y-2 border-t border-white/[0.06] px-3 pt-3">
+        <p className="flex items-center gap-2 text-[11px] text-white/50">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+          </span>
+          Sistem online
+        </p>
         <Link
           href="/"
           target="_blank"
-          className="block rounded-xl px-3 py-2 text-xs text-white/50 hover:text-white"
+          className="block text-[11px] text-white/40 hover:text-white"
         >
           Buka website ↗
         </Link>
@@ -164,7 +205,7 @@ export function DesktopBar({ today }: { today: string }) {
     setAddOpen(false);
   }, [path]);
   const sub = TITLES.find((t) => path.startsWith(t.prefix));
-  const section = [...main, ...more].find((it) => isActive(path, it.href));
+  const section = allItems.find((it) => isActive(path, it.href));
   const crumbs = sub
     ? [sub.parent ?? section?.label, sub.title].filter(Boolean)
     : [section?.label ?? "Admin"];
@@ -175,7 +216,9 @@ export function DesktopBar({ today }: { today: string }) {
           aria-label="Lokasi"
           className="flex min-w-0 items-center gap-2 text-sm"
         >
-          <span className="text-ink/40">Temantiket</span>
+          <span className="font-mono text-xs tracking-[0.15em] text-ink/40">
+            TMT-OPS
+          </span>
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-2">
               <span className="text-ink/25">/</span>
@@ -193,7 +236,7 @@ export function DesktopBar({ today }: { today: string }) {
         </nav>
         <form
           action="/admin/cari"
-          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/10 focus-within:ring-2 focus-within:ring-brand-500"
+          className="ml-auto flex w-full max-w-xs items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/10 focus-within:ring-2 focus-within:ring-brand-500"
         >
           <NavIcon
             d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
@@ -209,9 +252,8 @@ export function DesktopBar({ today }: { today: string }) {
             Enter
           </kbd>
         </form>
-        <span className="hidden whitespace-nowrap text-xs text-ink/45 xl:block">
-          {today}
-        </span>
+        <span className="sr-only">{today}</span>
+        <WorldClock />
         <div className="relative">
           <button
             type="button"
@@ -300,7 +342,7 @@ export function MobileBar({
     };
   }, [open]);
 
-  const current = [...main, ...more].find((it) => isActive(path, it.href));
+  const current = allItems.find((it) => isActive(path, it.href));
 
   return (
     <>

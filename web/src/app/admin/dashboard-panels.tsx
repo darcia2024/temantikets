@@ -9,6 +9,7 @@ import {
 import { monthRange, shiftMonth } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
+import { OpsBoards } from "./ops-boards";
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 const rpShort = (n: number) =>
@@ -126,6 +127,8 @@ export async function DashboardPanels() {
           d={delta(now.voaPax, before.voaPax)}
         />
       </div>
+
+      <OpsBoards />
 
       <div className="grid grid-cols-3 gap-4">
         {/* Money chart */}

@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { Tone } from "@/lib/status";
 
+// Ops-console status chips: square corners, coloured dot, small caps.
 const toneClass: Record<Tone, string> = {
-  gray: "bg-gray-100 text-gray-700",
-  blue: "bg-sky-100 text-sky-800",
-  amber: "bg-amber-100 text-amber-900",
-  green: "bg-emerald-100 text-emerald-800",
-  red: "bg-red-100 text-red-800",
-  violet: "bg-violet-100 text-violet-800",
+  gray: "bg-gray-50 text-gray-600 ring-gray-200 before:bg-gray-400",
+  blue: "bg-sky-50 text-sky-800 ring-sky-200 before:bg-sky-500",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200 before:bg-amber-500",
+  green:
+    "bg-emerald-50 text-emerald-800 ring-emerald-200 before:bg-emerald-500",
+  red: "bg-red-50 text-red-800 ring-red-200 before:bg-red-500",
+  violet: "bg-violet-50 text-violet-800 ring-violet-200 before:bg-violet-500",
 };
 
 export function Badge({
@@ -20,7 +22,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ring-1 before:h-1.5 before:w-1.5 before:rounded-full ${toneClass[tone]}`}
     >
       {children}
     </span>
