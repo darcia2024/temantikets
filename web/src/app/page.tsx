@@ -165,6 +165,13 @@ const faqs = [
   },
 ];
 
+const navLinks = [
+  { href: "#tiket", label: "Tiket pesawat" },
+  { href: "#voa", label: "VOA Express" },
+  { href: "#lacak", label: "Lacak order" },
+  { href: "#faq", label: "FAQ" },
+];
+
 /* ---------- small pieces ---------- */
 
 function Icon({
@@ -383,34 +390,62 @@ export default async function Home() {
   return (
     <div className="bg-white text-[15px] text-ink sm:text-base">
       {/* Nav */}
-      <header className="sticky top-0 z-30 border-b border-brand-100 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/" aria-label="Temantiket, beranda">
-            <Logo size={44} />
+      <header className="sticky top-0 z-30 border-b border-ink/5 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" aria-label="Temantiket, beranda" className="shrink-0">
+            <Logo size={36} />
           </Link>
-          <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
-            <a href="#tiket" className="hover:text-brand-600">
-              Tiket pesawat
-            </a>
-            <a href="#voa" className="hover:text-brand-600">
-              VOA Express
-            </a>
-            <a href="#lacak" className="hover:text-brand-600">
-              Lacak order
-            </a>
-            <a href="#faq" className="hover:text-brand-600">
-              FAQ
-            </a>
-            <Link href="/akun" className="hover:text-brand-600">
+
+          <nav aria-label="Menu utama" className="hidden items-center rounded-full bg-ink/[0.03] p-1 ring-1 ring-ink/5 lg:flex">
+            {navLinks.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                className="rounded-full px-4 py-2 text-sm text-ink/70 transition hover:bg-white hover:text-ink hover:shadow-sm"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Link href="/akun" className="hidden items-center gap-2 text-sm text-ink/70 transition hover:text-ink sm:flex">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" strokeLinecap="round" />
+              </svg>
               Akun saya
             </Link>
-          </nav>
-          <Link
-            href="/request"
-            className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98]"
-          >
-            Pesan tiket
-          </Link>
+            <Link
+              href="/request"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98] sm:pl-5 sm:pr-4"
+            >
+              Pesan tiket
+              <svg className="hidden transition group-hover:translate-x-0.5 sm:block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M5 12h14m-5-5 5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+
+            {/* Phone menu */}
+            <details className="group relative lg:hidden">
+              <summary
+                aria-label="Buka menu"
+                className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-ink ring-1 ring-ink/10 transition hover:bg-ink/[0.03] [&::-webkit-details-marker]:hidden"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path className="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+                  <path className="hidden group-open:block" d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+                </svg>
+              </summary>
+              <div className="absolute right-0 top-12 w-56 rounded-2xl bg-white p-2 shadow-xl shadow-ink/10 ring-1 ring-ink/5">
+                {[...navLinks, { href: "/akun", label: "Akun saya" }].map((l) => (
+                  <a key={l.href} href={l.href} className="block rounded-xl px-4 py-2.5 text-sm text-ink/80 hover:bg-ink/[0.04] hover:text-ink">
+                    {l.label}
+                  </a>
+                ))}
+              </div>
+            </details>
+          </div>
         </div>
       </header>
 
@@ -418,7 +453,7 @@ export default async function Home() {
         {/* Photo mosaic */}
         <section
           aria-label="Galeri Kairo dan Jakarta"
-          className="mx-auto max-w-7xl px-4 sm:px-6"
+          className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6"
         >
           <div className="grid h-[420px] grid-cols-2 grid-rows-3 gap-2 sm:h-[520px] sm:gap-3 lg:h-[560px] lg:grid-cols-4 lg:grid-rows-2">
             <Photo
