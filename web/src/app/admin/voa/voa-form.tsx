@@ -2,7 +2,7 @@ import type { schema } from "@/db";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import type { VoaTier } from "@/lib/settings";
-import { AIRLINES } from "@/lib/status";
+import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 import { TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 
 type Voa = typeof schema.voaOrders.$inferSelect;
@@ -53,14 +53,14 @@ export function VoaFields({
         />
       </Field>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Maskapai">
+        <Field label="Maskapai" hint={`Hanya ${VOA_AIRLINES_TEXT}.`}>
           <Input
             name="airline"
             list="voa-airlines"
             defaultValue={v?.airline ?? ""}
           />
           <datalist id="voa-airlines">
-            {AIRLINES.map((a) => (
+            {VOA_AIRLINES.map((a) => (
               <option key={a} value={a} />
             ))}
           </datalist>

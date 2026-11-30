@@ -382,7 +382,8 @@ export async function seedDemo(): Promise<{
           totalUsd: total,
           status: v0.status,
           arrivalAt,
-          airline: pick(AIRLINES).name,
+          // VOA only accepts Etihad, Emirates, EgyptAir and flyadeal.
+          airline: pick(["Etihad", "Emirates", "EgyptAir", "flyadeal"]),
           flightNo: `MS ${960 + i}`,
           terminal: "T2",
           docsPassport: v0.status !== "konfirmasi",
@@ -447,15 +448,13 @@ export async function seedDemo(): Promise<{
           .where(eq(schema.agentLedger.id, l.id));
     }
     // One payout already made.
-    await tx
-      .insert(schema.agentLedger)
-      .values({
-        agentId: activeAgents[0].id,
-        kind: "cair",
-        currency: "IDR",
-        amount: -200_000,
-        note: "Pencairan komisi (contoh)",
-      });
+    await tx.insert(schema.agentLedger).values({
+      agentId: activeAgents[0].id,
+      kind: "cair",
+      currency: "IDR",
+      amount: -200_000,
+      note: "Pencairan komisi (contoh)",
+    });
 
     // --- Website requests (4 new) ---
     for (let i = 0; i < 4; i++) {
@@ -510,16 +509,14 @@ export async function seedDemo(): Promise<{
           shareToken: newToken(),
         })
         .returning();
-      await tx
-        .insert(schema.paymentProofs)
-        .values({
-          bookingId: b.id,
-          fileId: f.id,
-          currency: "IDR",
-          amount: b.sellPrice ?? 1,
-          payerName: "Ayah (contoh)",
-          source: "link",
-        });
+      await tx.insert(schema.paymentProofs).values({
+        bookingId: b.id,
+        fileId: f.id,
+        currency: "IDR",
+        amount: b.sellPrice ?? 1,
+        payerName: "Ayah (contoh)",
+        source: "link",
+      });
     }
 
     // --- Missions ---
@@ -531,13 +528,11 @@ export async function seedDemo(): Promise<{
         points: 500,
       })
       .returning();
-    await tx
-      .insert(schema.agentMissions)
-      .values({
-        title: "Rombongan VOA 5 orang" + TAG,
-        description: "Satu order VOA minimal 5 orang",
-        points: 1000,
-      });
+    await tx.insert(schema.agentMissions).values({
+      title: "Rombongan VOA 5 orang" + TAG,
+      description: "Satu order VOA minimal 5 orang",
+      points: 1000,
+    });
     await awardMission(tx, m1.id, activeAgents[0].id);
 
     return {

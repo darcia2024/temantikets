@@ -28,13 +28,37 @@ export const bookingNext: Record<BookingStatus, BookingStatus[]> = {
 };
 
 export const voaStatusMeta: Record<VoaStatus, Meta & { public: string }> = {
-  konfirmasi: { label: "Konfirmasi", tone: "gray", public: "Order dikonfirmasi" },
-  dokumen: { label: "Dokumen lengkap", tone: "blue", public: "Dokumen diterima" },
-  dp: { label: "DP masuk", tone: "amber", public: "DP diterima, OK to Board diproses" },
-  otb_terbit: { label: "OTB terbit", tone: "blue", public: "OK to Board terbit" },
+  konfirmasi: {
+    label: "Konfirmasi",
+    tone: "gray",
+    public: "Order dikonfirmasi",
+  },
+  dokumen: {
+    label: "Dokumen lengkap",
+    tone: "blue",
+    public: "Dokumen diterima",
+  },
+  dp: {
+    label: "DP masuk",
+    tone: "amber",
+    public: "DP diterima, OK to Board diproses",
+  },
+  otb_terbit: {
+    label: "OTB terbit",
+    tone: "blue",
+    public: "OK to Board terbit",
+  },
   lunas: { label: "Lunas", tone: "green", public: "Lunas, siap berangkat" },
-  dijemput: { label: "Dijemput", tone: "violet", public: "Dijemput Mandub di Bandara Kairo" },
-  selesai: { label: "Selesai", tone: "gray", public: "Selesai, selamat datang di Kairo" },
+  dijemput: {
+    label: "Dijemput",
+    tone: "violet",
+    public: "Dijemput Mandub di Bandara Kairo",
+  },
+  selesai: {
+    label: "Selesai",
+    tone: "gray",
+    public: "Selesai, selamat datang di Kairo",
+  },
   batal: { label: "Batal", tone: "red", public: "Order dibatalkan" },
 };
 
@@ -49,7 +73,15 @@ export const voaNext: Record<VoaStatus, VoaStatus[]> = {
   batal: [],
 };
 
-export const VOA_PUBLIC_STEPS: VoaStatus[] = ["konfirmasi", "dokumen", "dp", "otb_terbit", "lunas", "dijemput", "selesai"];
+export const VOA_PUBLIC_STEPS: VoaStatus[] = [
+  "konfirmasi",
+  "dokumen",
+  "dp",
+  "otb_terbit",
+  "lunas",
+  "dijemput",
+  "selesai",
+];
 
 export const mandubStatusMeta: Record<MandubStatus, Meta> = {
   belum: { label: "Belum tiba", tone: "gray" },
@@ -59,4 +91,20 @@ export const mandubStatusMeta: Record<MandubStatus, Meta> = {
 };
 
 export const ROUTES = ["CGK-CAI", "CAI-CGK"] as const;
-export const AIRLINES = ["Saudia", "Emirates", "Qatar Airways", "Etihad", "Turkish Airlines", "EgyptAir", "Oman Air", "flyadeal", "Lainnya"];
+/** VOA Mesir Express only accepts passengers flying on these airlines (owner's rule). */
+export const VOA_AIRLINES = ["Etihad", "Emirates", "EgyptAir", "flyadeal"];
+export const VOA_AIRLINES_TEXT = "Etihad, Emirates, EgyptAir, dan flyadeal";
+export const isVoaAirline = (a: string | null | undefined) =>
+  !!a && VOA_AIRLINES.some((x) => x.toLowerCase() === a.trim().toLowerCase());
+
+export const AIRLINES = [
+  "Saudia",
+  "Emirates",
+  "Qatar Airways",
+  "Etihad",
+  "Turkish Airlines",
+  "EgyptAir",
+  "Oman Air",
+  "flyadeal",
+  "Lainnya",
+];

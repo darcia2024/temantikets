@@ -15,6 +15,7 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { waLink } from "@/lib/wa";
+import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
 export const revalidate = 600;
@@ -175,6 +176,10 @@ const faqs = [
   {
     q: "Apa itu OK to Board?",
     a: "Persetujuan yang diminta maskapai sebelum penumpang VOA boleh terbang ke Mesir. Tanpa itu kamu bisa ditolak saat check-in.",
+  },
+  {
+    q: "Maskapai apa saja yang bisa pakai VOA Mesir Express?",
+    a: `Hanya penerbangan ${VOA_AIRLINES_TEXT}. Untuk maskapai lain kami belum bisa mengurus OK to Board dan VOA-nya. Kalau tiketmu belum dibeli, kami bisa carikan tiket dengan salah satu maskapai ini sekalian (paket hemat).`,
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
@@ -705,6 +710,26 @@ export default async function Home() {
                     {t}
                   </span>
                 ))}
+              </div>
+
+              {/* Owner's rule: VOA only for these airlines. */}
+              <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white p-4 text-ink sm:flex-row sm:items-center sm:gap-5 sm:px-5">
+                <p className="text-sm font-semibold sm:shrink-0">
+                  Khusus penerbangan:
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                  {VOA_AIRLINES.map((a) => (
+                    <li
+                      key={a}
+                      className="rounded-full bg-brand-50 px-3.5 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200"
+                    >
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs leading-relaxed text-ink/65 sm:ml-auto sm:max-w-56 sm:text-right">
+                  Maskapai lain belum bisa kami urus VOA-nya.
+                </p>
               </div>
 
               <div className="mt-8 grid gap-4 rounded-[24px] bg-white/[0.07] p-3 ring-1 ring-white/10 lg:grid-cols-2 lg:p-4">

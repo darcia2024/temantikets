@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
+import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 
 type Tab = "tiket" | "voa" | "lacak";
 
@@ -139,6 +140,7 @@ export function SearchBox({
   const [withVoa, setWithVoa] = useState(false);
   const [voaPax, setVoaPax] = useState(1);
   const [arrive, setArrive] = useState("");
+  const [voaAirline, setVoaAirline] = useState("");
   const [bundle, setBundle] = useState(false);
   const ref = useRefCode();
   const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
@@ -156,6 +158,7 @@ export function SearchBox({
     "Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express:",
     `Jumlah orang: ${voaPax}`,
     `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
+    `Maskapai: ${voaAirline || "belum ada tiket / belum pilih"}`,
     ...(bundle ? ["Paket hemat: tiket juga beli di Temantiket"] : []),
     ...(rate != null && tier
       ? [
@@ -229,7 +232,9 @@ export function SearchBox({
                   : []),
                 ...refLine,
                 "",
-                "Mohon info pilihan maskapai dan harganya.",
+                withVoa
+                  ? `Mohon info pilihan maskapai yang bisa VOA (${VOA_AIRLINES_TEXT}) dan harganya.`
+                  : "Mohon info pilihan maskapai dan harganya.",
               ];
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
             }}
@@ -333,6 +338,11 @@ export function SearchBox({
                         hemat ${bundleDiscountUsd}/orang
                       </span>
                     )}
+                    {withVoa && (
+                      <span className="mt-0.5 block text-xs text-ink/65">
+                        Tiket dicarikan dari {VOA_AIRLINES_TEXT}.
+                      </span>
+                    )}
                   </span>
                 </label>
               ) : (
@@ -347,7 +357,22 @@ export function SearchBox({
 
         {tab === "voa" && (
           <div>
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto]">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_auto]">
+              <Box label="Maskapai">
+                <select
+                  value={voaAirline}
+                  onChange={(e) => setVoaAirline(e.target.value)}
+                  aria-label="Maskapai penerbangan ke Kairo"
+                  className={`${dateInput} cursor-pointer`}
+                >
+                  <option value="">Pilih</option>
+                  {VOA_AIRLINES.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </Box>
               <Box label="Tiba di Kairo (perkiraan)">
                 <input
                   type="date"
@@ -416,6 +441,19 @@ export function SearchBox({
                 OK to Board 3-4 hari kerja, DP 50%, Mandub di gate Kairo.
               </p>
             </div>
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink/80">
+              <span className="mt-0.5 shrink-0 text-brand-700">
+                <Svg
+                  d="M12 8v4m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"
+                  size={16}
+                />
+              </span>
+              <span>
+                VOA hanya untuk penerbangan{" "}
+                <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
+                Belum punya tiket? Centang paket hemat, kami carikan sekalian.
+              </span>
+            </p>
           </div>
         )}
 

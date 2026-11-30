@@ -13,7 +13,13 @@ import { parseAmount } from "@/lib/money";
 import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
 import { getSettings, voaTierFor } from "@/lib/settings";
-import { voaNext, voaStatusMeta } from "@/lib/status";
+import {
+  isVoaAirline,
+  VOA_AIRLINES,
+  VOA_AIRLINES_TEXT,
+  voaNext,
+  voaStatusMeta,
+} from "@/lib/status";
 import { localToUtc, TZ_CAIRO } from "@/lib/time";
 
 async function voaFields(formData: FormData) {
@@ -27,12 +33,19 @@ async function voaFields(formData: FormData) {
   const rawArrival = str(formData, "arrivalAt");
   const arrivalAt = localToUtc(rawArrival, TZ_CAIRO);
   if (rawArrival && !arrivalAt) fail("Format jadwal tiba tidak valid.");
+  const airlineIn = str(formData, "airline");
+  if (airlineIn && !isVoaAirline(airlineIn))
+    fail(`VOA hanya untuk penerbangan ${VOA_AIRLINES_TEXT}.`);
+  // Store the canonical spelling ("egyptair" -> "EgyptAir").
+  const airline =
+    VOA_AIRLINES.find((a) => a.toLowerCase() === airlineIn?.toLowerCase()) ??
+    null;
   return {
     pax,
     rateUsd,
     totalUsd: rateUsd != null ? rateUsd * pax : null,
     arrivalAt,
-    airline: str(formData, "airline"),
+    airline,
     flightNo: str(formData, "flightNo")?.toUpperCase() ?? null,
     terminal: str(formData, "terminal"),
     notes: str(formData, "notes"),
