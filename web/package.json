@@ -12,7 +12,7 @@
     "db:seed": "tsx scripts/seed.mts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate:neon": "node --env-file-if-exists=.env.neon --import tsx scripts/migrate.mts",
+    "db:migrate:neon": "node --env-file-if-exists=.env.neon-sg --import tsx scripts/migrate.mts",
     "db:copy": "tsx scripts/copy-db.mts"
   },
   "dependencies": {
