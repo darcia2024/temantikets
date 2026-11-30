@@ -396,7 +396,10 @@ export default async function Home() {
             <Logo size={36} />
           </Link>
 
-          <nav aria-label="Menu utama" className="hidden items-center rounded-full bg-ink/[0.03] p-1 ring-1 ring-ink/5 lg:flex">
+          <nav
+            aria-label="Menu utama"
+            className="hidden items-center rounded-full bg-ink/[0.03] p-1 ring-1 ring-ink/5 lg:flex"
+          >
             {navLinks.map((l) => (
               <a
                 key={l.href}
@@ -409,8 +412,19 @@ export default async function Home() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/akun" className="hidden items-center gap-2 text-sm text-ink/70 transition hover:text-ink sm:flex">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <Link
+              href="/akun"
+              className="hidden items-center gap-2 text-sm text-ink/70 transition hover:text-ink sm:flex"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden
+              >
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21a8 8 0 0 1 16 0" strokeLinecap="round" />
               </svg>
@@ -421,8 +435,21 @@ export default async function Home() {
               className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98] sm:pl-5 sm:pr-4"
             >
               Pesan tiket
-              <svg className="hidden transition group-hover:translate-x-0.5 sm:block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                <path d="M5 12h14m-5-5 5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              <svg
+                className="hidden transition group-hover:translate-x-0.5 sm:block"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path
+                  d="M5 12h14m-5-5 5 5-5 5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </Link>
 
@@ -432,17 +459,39 @@ export default async function Home() {
                 aria-label="Buka menu"
                 className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-ink ring-1 ring-ink/10 transition hover:bg-ink/[0.03] [&::-webkit-details-marker]:hidden"
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path className="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-                  <path className="hidden group-open:block" d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path
+                    className="group-open:hidden"
+                    d="M4 7h16M4 12h16M4 17h16"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    className="hidden group-open:block"
+                    d="m6 6 12 12M18 6 6 18"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </summary>
               <div className="absolute right-0 top-12 w-56 rounded-2xl bg-white p-2 shadow-xl shadow-ink/10 ring-1 ring-ink/5">
-                {[...navLinks, { href: "/akun", label: "Akun saya" }].map((l) => (
-                  <a key={l.href} href={l.href} className="block rounded-xl px-4 py-2.5 text-sm text-ink/80 hover:bg-ink/[0.04] hover:text-ink">
-                    {l.label}
-                  </a>
-                ))}
+                {[...navLinks, { href: "/akun", label: "Akun saya" }].map(
+                  (l) => (
+                    <a
+                      key={l.href}
+                      href={l.href}
+                      className="block rounded-xl px-4 py-2.5 text-sm text-ink/80 hover:bg-ink/[0.04] hover:text-ink"
+                    >
+                      {l.label}
+                    </a>
+                  ),
+                )}
               </div>
             </details>
           </div>
@@ -450,62 +499,72 @@ export default async function Home() {
       </header>
 
       <main>
-        {/* Photo mosaic */}
-        <section
-          aria-label="Galeri Kairo dan Jakarta"
-          className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6"
-        >
-          <div className="grid h-[420px] grid-cols-2 grid-rows-3 gap-2 sm:h-[520px] sm:gap-3 lg:h-[560px] lg:grid-cols-4 lg:grid-rows-2">
-            <Photo
-              p={photos.pyramids}
-              priority
-              sizes="(min-width:1024px) 50vw, 100vw"
-              className="col-span-2 row-span-2 lg:col-start-2 lg:row-span-2 lg:row-start-1"
-            />
-            <Photo
-              p={photos.azhar}
-              sizes="(min-width:1024px) 25vw, 50vw"
-              className="hidden lg:col-start-1 lg:row-start-1 lg:block"
-            />
-            <Photo
-              p={photos.nile}
-              sizes="(min-width:1024px) 25vw, 50vw"
-              className="lg:col-start-1 lg:row-start-2"
-            />
-            <Photo
-              p={photos.cgk}
-              sizes="(min-width:1024px) 25vw, 50vw"
-              className="lg:col-start-4 lg:row-start-1"
-            />
-            <Photo
-              p={photos.felucca}
-              sizes="(min-width:1024px) 25vw, 50vw"
-              className="hidden lg:col-start-4 lg:row-start-2 lg:block"
-            />
+        {/* Hero: one full-width photo with the title on it */}
+        <section className="relative isolate flex min-h-[560px] items-end overflow-hidden bg-ink sm:min-h-[620px] lg:h-[calc(100svh-72px)] lg:max-h-[760px]">
+          <Image
+            src={photos.pyramids.src}
+            alt={photos.pyramids.alt}
+            fill
+            priority
+            sizes="100vw"
+            className="-z-10 object-cover object-[60%_center]"
+          />
+          {/* Scrim so the white text stays readable on the bright sky and sand */}
+          <div
+            className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/35 to-ink/5"
+            aria-hidden
+          />
+          <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-32 sm:px-6 sm:pb-14 lg:pb-20">
+            <p className="text-sm font-medium text-white/80">
+              Spesialis CGK ⇄ CAI · melayani Masisir sejak 2019
+            </p>
+            <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-6xl">
+              Jakarta ⇄ Kairo, tanpa ribet.
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Tiket pesawat dari berbagai maskapai, plus VOA Mesir Express: OK
+              to Board sebelum berangkat dan Mandub yang menjemput di gate
+              Bandara Kairo.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/request"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-brand-50 active:scale-[0.98]"
+              >
+                Pesan tiket
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path
+                    d="M5 12h14m-5-5 5 5-5 5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Link>
+              <a
+                href={waVoa}
+                className="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/60 transition hover:bg-white/10 active:scale-[0.98]"
+              >
+                Pesan VOA Mesir Express
+              </a>
+            </div>
           </div>
         </section>
 
         <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-24 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
           {/* Left column */}
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="rounded-lg bg-white px-3 py-1 font-medium ring-1 ring-brand-100">
-                Spesialis CGK ⇄ CAI
-              </span>
-              <span className="text-ink/55">Melayani Masisir sejak 2019</span>
-            </div>
-            <h1 className="mt-4 text-[2rem] font-bold leading-tight tracking-tight sm:text-[2.6rem]">
-              Jakarta ⇄ Kairo bareng Temantiket
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink/80">
-              Tiket pesawat dari berbagai maskapai untuk mahasiswa Indonesia di
-              Mesir dan keluarganya, plus VOA Mesir Express: OK to Board sebelum
-              berangkat dan Mandub yang menjemput di gate Bandara Kairo.
-            </p>
-            <p className="mt-3 max-w-2xl leading-relaxed text-ink/70">
-              Semua lewat WhatsApp seperti biasa. Bedanya, sekarang tiket, OK to
-              Board, tagihan, dan status ordermu juga tersimpan rapi di akun
-              Temantiket.
+            <p className="max-w-2xl leading-relaxed text-ink/75">
+              Semua tetap lewat WhatsApp seperti biasa. Bedanya, sekarang tiket,
+              OK to Board, tagihan, dan status ordermu juga tersimpan rapi di
+              akun Temantiket.
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-white p-5 ring-1 ring-brand-100 sm:grid-cols-4">
@@ -547,7 +606,9 @@ export default async function Home() {
                 <Included items={ticketIncluded} />
               </div>
 
-              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Alur pemesanan</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">
+                Alur pemesanan
+              </h3>
               <div className="mt-4">
                 <Timeline steps={ticketSteps} />
               </div>
@@ -596,7 +657,9 @@ export default async function Home() {
                 <Stat icon="users" label="Rombongan" value="Lebih murah" />
               </div>
 
-              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Tarif per orang</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">
+                Tarif per orang
+              </h3>
               <div className="mt-4 overflow-hidden rounded-2xl bg-white ring-1 ring-brand-100">
                 <table className="w-full text-left">
                   <thead className="bg-brand-50 text-sm text-ink/60">
@@ -629,7 +692,9 @@ export default async function Home() {
                 <Included items={voaIncluded} />
               </div>
 
-              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Perjalananmu</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">
+                Perjalananmu
+              </h3>
               <div className="mt-4">
                 <Timeline steps={voaSteps} />
               </div>
@@ -682,18 +747,14 @@ export default async function Home() {
               <H2 id="bayar">Cara bayar</H2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-100">
-                  <p className="text-2xl font-bold text-brand-700">
-                    IDR
-                  </p>
+                  <p className="text-2xl font-bold text-brand-700">IDR</p>
                   <p className="mt-2 text-ink/75">
                     Transfer bank. Upload bukti di link bayar yang kami kirim,
                     bisa juga dari HP orang tua.
                   </p>
                 </div>
                 <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-100">
-                  <p className="text-2xl font-bold text-brand-700">
-                    EGP
-                  </p>
+                  <p className="text-2xl font-bold text-brand-700">EGP</p>
                   <p className="mt-2 text-ink/75">
                     Tunai di Kairo. Setiap pembayaran dapat kwitansi digital.
                   </p>
@@ -771,9 +832,7 @@ function BookingCard({
       <span className="absolute -top-3 left-6 rounded-md bg-ink px-3 py-1.5 text-center text-xs font-bold leading-tight text-white">
         PALING DICARI
       </span>
-      <p className="text-[1.7rem] font-bold leading-tight">
-        VOA Mesir Express
-      </p>
+      <p className="text-[1.7rem] font-bold leading-tight">VOA Mesir Express</p>
       <p className="mt-1 text-ink/65">OK to Board + dijemput di gate Kairo</p>
       {featured && (
         <p className="mt-5 flex items-end gap-2">
