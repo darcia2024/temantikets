@@ -230,7 +230,7 @@ function Stat({
       </span>
       <div>
         <p className="text-xs text-ink/55">{label}</p>
-        <p className="font-semibold">{value}</p>
+        <p className="font-medium">{value}</p>
       </div>
     </div>
   );
@@ -278,7 +278,7 @@ function Timeline({
           <details open={i === 0} className="group rounded-xl px-1 py-3">
             <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
               <span>
-                <span className="block text-xs font-semibold text-brand-600">
+                <span className="block text-xs font-medium text-brand-600">
                   {s.when}
                 </span>
                 <span className="block text-lg font-semibold leading-snug">
@@ -312,7 +312,7 @@ function H2({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <h2
       id={id}
-      className="scroll-mt-24 font-heading text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+      className="scroll-mt-24 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
     >
       {children}
     </h2>
@@ -381,12 +381,12 @@ export default async function Home() {
   );
 
   return (
-    <div className="bg-canvas font-heading text-[15px] text-ink sm:text-base">
+    <div className="bg-white text-[15px] text-ink sm:text-base">
       {/* Nav */}
-      <header className="sticky top-0 z-30 bg-canvas/95">
+      <header className="sticky top-0 z-30 border-b border-brand-100 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" aria-label="Temantiket, beranda">
-            <Logo size={34} />
+            <Logo size={44} />
           </Link>
           <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex">
             <a href="#tiket" className="hover:text-brand-600">
@@ -407,7 +407,7 @@ export default async function Home() {
           </nav>
           <Link
             href="/request"
-            className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]"
+            className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98]"
           >
             Pesan tiket
           </Link>
@@ -459,7 +459,7 @@ export default async function Home() {
               </span>
               <span className="text-ink/55">Melayani Masisir sejak 2019</span>
             </div>
-            <h1 className="mt-4 font-heading text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.6rem]">
+            <h1 className="mt-4 text-[2rem] font-bold leading-tight tracking-tight sm:text-[2.6rem]">
               Jakarta ⇄ Kairo bareng Temantiket
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink/80">
@@ -473,7 +473,7 @@ export default async function Home() {
               Temantiket.
             </p>
 
-            <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-brand-50 p-5 sm:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-white p-5 ring-1 ring-brand-100 sm:grid-cols-4">
               <Stat icon="route" label="Rute" value="CGK ⇄ CAI" />
               <Stat icon="plane" label="Maskapai" value="Multi-maskapai" />
               <Stat icon="doc" label="Tiket" value="PDF via WA" />
@@ -505,27 +505,27 @@ export default async function Home() {
                 />
               </div>
 
-              <h3 className="mt-10 font-heading text-xl font-semibold sm:text-2xl">
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">
                 Yang sudah termasuk
               </h3>
               <div className="mt-4">
                 <Included items={ticketIncluded} />
               </div>
 
-              <h3 className="mt-10 font-heading text-xl font-semibold sm:text-2xl">Alur pemesanan</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Alur pemesanan</h3>
               <div className="mt-4">
                 <Timeline steps={ticketSteps} />
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/request"
-                  className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-700"
+                  className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-brand-700"
                 >
                   Isi form request tiket
                 </Link>
                 <a
                   href={waTiket}
-                  className="rounded-full bg-white px-6 py-3 text-sm font-semibold ring-2 ring-ink transition hover:bg-brand-50"
+                  className="rounded-full bg-white px-6 py-3 text-sm font-medium ring-2 ring-ink transition hover:bg-brand-50"
                 >
                   Tanya dulu di WhatsApp
                 </a>
@@ -554,14 +554,14 @@ export default async function Home() {
                 keluar.
               </p>
 
-              <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-brand-50 p-5 sm:grid-cols-4">
+              <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-white p-5 ring-1 ring-brand-100 sm:grid-cols-4">
                 <Stat icon="clock" label="OK to Board" value="3-4 hari kerja" />
                 <Stat icon="wallet" label="Pembayaran" value="DP 50%" />
                 <Stat icon="gate" label="Penjemputan" value="Di gate CAI" />
                 <Stat icon="users" label="Rombongan" value="Lebih murah" />
               </div>
 
-              <h3 className="mt-10 font-heading text-xl font-semibold sm:text-2xl">Tarif per orang</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Tarif per orang</h3>
               <div className="mt-4 overflow-hidden rounded-2xl bg-white ring-1 ring-brand-100">
                 <table className="w-full text-left">
                   <thead className="bg-brand-50 text-sm text-ink/60">
@@ -578,7 +578,7 @@ export default async function Home() {
                       <tr key={t.label} className="border-t border-brand-100">
                         <td className="px-5 py-4 font-semibold">{t.label}</td>
                         <td className="px-5 py-4 text-ink/70">{paxLabel(t)}</td>
-                        <td className="px-5 py-4 text-right font-heading text-xl font-semibold text-brand-700">
+                        <td className="px-5 py-4 text-right text-xl font-bold text-brand-700">
                           {t.rateUsd != null ? `$${t.rateUsd}` : "Nego"}
                         </td>
                       </tr>
@@ -587,14 +587,14 @@ export default async function Home() {
                 </table>
               </div>
 
-              <h3 className="mt-10 font-heading text-xl font-semibold sm:text-2xl">
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">
                 Yang sudah termasuk
               </h3>
               <div className="mt-4">
                 <Included items={voaIncluded} />
               </div>
 
-              <h3 className="mt-10 font-heading text-xl font-semibold sm:text-2xl">Perjalananmu</h3>
+              <h3 className="mt-10 text-xl font-semibold sm:text-2xl">Perjalananmu</h3>
               <div className="mt-4">
                 <Timeline steps={voaSteps} />
               </div>
@@ -604,7 +604,7 @@ export default async function Home() {
             <section className="mt-20 rounded-3xl bg-brand-700 p-6 text-white sm:p-10">
               <h2
                 id="lacak"
-                className="scroll-mt-24 font-heading text-2xl font-semibold sm:text-3xl"
+                className="scroll-mt-24 text-2xl font-bold sm:text-3xl"
               >
                 Lacak order VOA
               </h2>
@@ -629,14 +629,14 @@ export default async function Home() {
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-ink px-6 py-3 font-semibold transition hover:bg-black active:scale-[0.98]"
+                  className="rounded-full bg-ink px-6 py-3 font-medium transition hover:bg-black active:scale-[0.98]"
                 >
                   Lacak
                 </button>
               </form>
               <p className="mt-4 text-sm text-white/80">
                 Punya akun?{" "}
-                <Link href="/akun" className="font-semibold underline">
+                <Link href="/akun" className="font-medium underline">
                   Lihat semua order di Akun saya
                 </Link>
               </p>
@@ -647,7 +647,7 @@ export default async function Home() {
               <H2 id="bayar">Cara bayar</H2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-100">
-                  <p className="font-heading text-2xl font-semibold text-brand-700">
+                  <p className="text-2xl font-bold text-brand-700">
                     IDR
                   </p>
                   <p className="mt-2 text-ink/75">
@@ -656,7 +656,7 @@ export default async function Home() {
                   </p>
                 </div>
                 <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-100">
-                  <p className="font-heading text-2xl font-semibold text-brand-700">
+                  <p className="text-2xl font-bold text-brand-700">
                     EGP
                   </p>
                   <p className="mt-2 text-ink/75">
@@ -679,7 +679,7 @@ export default async function Home() {
               <div className="mt-6 divide-y divide-brand-100 rounded-2xl bg-white px-5 ring-1 ring-brand-100">
                 {faqs.map((f) => (
                   <details key={f.q} className="group py-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                       {f.q}
                       <svg
                         className="shrink-0 text-ink/40 transition group-open:rotate-180"
@@ -736,13 +736,13 @@ function BookingCard({
       <span className="absolute -top-3 left-6 rounded-md bg-ink px-3 py-1.5 text-center text-xs font-bold leading-tight text-white">
         PALING DICARI
       </span>
-      <p className="font-heading text-[1.7rem] font-semibold leading-tight">
+      <p className="text-[1.7rem] font-bold leading-tight">
         VOA Mesir Express
       </p>
       <p className="mt-1 text-ink/65">OK to Board + dijemput di gate Kairo</p>
       {featured && (
         <p className="mt-5 flex items-end gap-2">
-          <span className="font-heading text-[2.75rem] font-semibold leading-none tracking-tight text-ink">
+          <span className="text-[2.75rem] font-bold leading-none tracking-tight text-ink">
             ${featured.rateUsd}
           </span>
           <span className="pb-1 text-sm text-ink/55">
@@ -778,33 +778,33 @@ function BookingCard({
           <span className="mx-auto block w-fit text-brand-700">
             <Icon name="doc" />
           </span>
-          <p className="mt-1 text-sm font-semibold">OTB</p>
+          <p className="mt-1 text-sm font-medium">OTB</p>
           <p className="text-xs text-ink/55">Diurus</p>
         </div>
         <div>
           <span className="mx-auto block w-fit text-brand-700">
             <Icon name="gate" />
           </span>
-          <p className="mt-1 text-sm font-semibold">Mandub</p>
+          <p className="mt-1 text-sm font-medium">Mandub</p>
           <p className="text-xs text-ink/55">Di gate</p>
         </div>
         <div>
           <span className="mx-auto block w-fit text-brand-700">
             <Icon name="route" />
           </span>
-          <p className="mt-1 text-sm font-semibold">Lacak</p>
+          <p className="mt-1 text-sm font-medium">Lacak</p>
           <p className="text-xs text-ink/55">Online</p>
         </div>
       </div>
       <a
         href={waVoa}
-        className="mt-5 block rounded-full bg-ink py-3.5 text-center font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]"
+        className="mt-5 block rounded-full bg-ink py-3.5 text-center font-medium text-white transition hover:bg-brand-700 active:scale-[0.98]"
       >
         Pesan VOA via WhatsApp
       </a>
       <Link
         href="/request"
-        className="mt-3 block rounded-full py-3 text-center font-semibold text-brand-700 ring-2 ring-brand-500 transition hover:bg-brand-50"
+        className="mt-3 block rounded-full py-3 text-center font-medium text-brand-700 ring-2 ring-brand-500 transition hover:bg-brand-50"
       >
         Request tiket pesawat
       </Link>
@@ -814,7 +814,7 @@ function BookingCard({
 
 function OtherServices({ cheapest }: { cheapest?: VoaTier }) {
   return (
-    <section className="bg-brand-50 py-20">
+    <section className="border-t border-brand-100 bg-white py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <H2>Mau ke mana?</H2>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -856,12 +856,12 @@ function OtherServices({ cheapest }: { cheapest?: VoaTier }) {
                 className="aspect-[16/10] !rounded-none"
               />
               <div className="p-5">
-                <h3 className="font-heading text-lg font-semibold">{c.title}</h3>
+                <h3 className="text-lg font-semibold">{c.title}</h3>
                 <p className="text-sm text-ink/60">{c.sub}</p>
-                <p className="mt-3 font-semibold text-brand-700">{c.price}</p>
+                <p className="mt-3 font-bold text-brand-700">{c.price}</p>
                 <Link
                   href={c.href}
-                  className="mt-4 block rounded-full bg-ink py-2.5 text-center text-sm font-semibold text-white transition hover:bg-brand-700"
+                  className="mt-4 block rounded-full bg-ink py-2.5 text-center text-sm font-medium text-white transition hover:bg-brand-700"
                 >
                   {c.cta}
                 </Link>
@@ -880,14 +880,14 @@ function Footer({ waTiket }: { waTiket: string }) {
       <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
         <div className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold">Ada rencana ke Kairo atau pulang?</p>
+            <p className="font-medium">Ada rencana ke Kairo atau pulang?</p>
             <p className="text-sm text-white/65">
               Kirim tanggalnya, kami carikan pilihan maskapai.
             </p>
           </div>
           <a
             href={waTiket}
-            className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold text-ink transition hover:bg-brand-100"
+            className="rounded-full bg-white px-6 py-3 text-center text-sm font-medium text-ink transition hover:bg-brand-100"
           >
             Chat WhatsApp
           </a>
@@ -895,7 +895,7 @@ function Footer({ waTiket }: { waTiket: string }) {
 
         <div className="mt-12 grid grid-cols-2 gap-8 text-sm sm:grid-cols-4">
           <div>
-            <p className="font-semibold">Layanan</p>
+            <p className="font-medium">Layanan</p>
             <ul className="mt-3 space-y-2 text-white/70">
               <li>
                 <a href="#tiket" className="hover:text-white">
@@ -915,7 +915,7 @@ function Footer({ waTiket }: { waTiket: string }) {
             </ul>
           </div>
           <div>
-            <p className="font-semibold">Order kamu</p>
+            <p className="font-medium">Order kamu</p>
             <ul className="mt-3 space-y-2 text-white/70">
               <li>
                 <Link href="/akun" className="hover:text-white">
@@ -935,7 +935,7 @@ function Footer({ waTiket }: { waTiket: string }) {
             </ul>
           </div>
           <div>
-            <p className="font-semibold">Bantuan</p>
+            <p className="font-medium">Bantuan</p>
             <ul className="mt-3 space-y-2 text-white/70">
               <li>
                 <a href="#faq" className="hover:text-white">
@@ -950,7 +950,7 @@ function Footer({ waTiket }: { waTiket: string }) {
             </ul>
           </div>
           <div>
-            <p className="font-semibold">Ikuti</p>
+            <p className="font-medium">Ikuti</p>
             <ul className="mt-3 space-y-2 text-white/70">
               <li>
                 <a

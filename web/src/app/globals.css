@@ -3,9 +3,7 @@
 /* Temantiket brand, taken from instagram.com/temantiket.co and voatemantiket.site */
 @theme inline {
   --font-sans: var(--font-jakarta);
-  --font-display: var(--font-barlow);
-  --font-heading: var(--font-poppins);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow);  --font-mono: var(--font-geist-mono);
 
   /* Sky blue palette (owner's choice: lighter than the royal blue on IG posts) */
   --color-brand-50: #eef9fe;
