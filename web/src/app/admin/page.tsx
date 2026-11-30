@@ -190,7 +190,7 @@ export default async function TodayPage() {
           className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
         />
         <div className="flex items-center justify-between">
-          <span className="lg:hidden">
+          <span className="hidden">
             <Logo tone="white" size={28} />
           </span>
           <Link

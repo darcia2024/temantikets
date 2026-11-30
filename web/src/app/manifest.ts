@@ -8,8 +8,19 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/admin",
     scope: "/",
     display: "standalone",
-    background_color: "#f4f9fd",
-    theme_color: "#1fa8e0",
+    orientation: "portrait",
+    background_color: "#f3f6f9",
+    theme_color: "#f3f6f9",
+    // Long-press the app icon for these shortcuts.
+    shortcuts: [
+      {
+        name: "Booking tiket baru",
+        short_name: "Booking",
+        url: "/admin/tiket/baru",
+      },
+      { name: "Order VOA baru", short_name: "VOA", url: "/admin/voa/baru" },
+      { name: "Pantau", short_name: "Pantau", url: "/admin/pantau" },
+    ],
     icons: [
       {
         src: "/icon-192.png",

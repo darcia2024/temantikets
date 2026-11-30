@@ -34,9 +34,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1fa8e0",
+  themeColor: "#f3f6f9",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // use the full screen on notched phones; bars pad with safe-area insets
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
