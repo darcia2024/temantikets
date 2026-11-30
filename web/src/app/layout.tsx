@@ -1,22 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Barlow_Condensed,
-  Geist_Mono,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-// Body font matches voatemantiket.site; the condensed italic display font
-// echoes the bold headlines on the Instagram posts.
+// Public pages: Plus Jakarta Sans (matches voatemantiket.site).
+// Back-office app: Inter, made for screens; clear at small sizes, even-width numbers.
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
 });
-const barlow = Barlow_Condensed({
-  variable: "--font-barlow",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["700", "800"],
-  style: ["normal", "italic"],
 });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -44,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${jakarta.variable} ${barlow.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">{children}</body>
     </html>

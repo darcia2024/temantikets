@@ -3,7 +3,7 @@
 /* Temantiket brand, taken from instagram.com/temantiket.co and voatemantiket.site */
 @theme inline {
   --font-sans: var(--font-jakarta);
-  --font-display: var(--font-barlow);
+  --font-app: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 
   /* Sky blue palette (owner's choice: lighter than the royal blue on IG posts) */
@@ -28,6 +28,17 @@ html {
 /* Back-office: behave like an installed app. */
 .admin-app {
   overscroll-behavior-y: contain;
+  /* Inter for the app: even-width numbers (tnum) so amounts line up,
+     l with a tail (cv05) so codes like TT-2611-1I7L are easy to read. */
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "tnum", "cv05", "cv11";
+  letter-spacing: -0.011em;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.admin-app h1,
+.admin-app h2 {
+  letter-spacing: -0.022em;
 }
 .admin-app a,
 .admin-app button {
