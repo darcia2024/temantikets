@@ -467,20 +467,29 @@ export default async function Home() {
               ))}
             </dl>
           </div>
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-y border-ink/[0.07] py-5 text-sm text-ink/60">
-            {[
-              "Mahasiswa Al-Azhar",
-              "Maba",
-              "Keluarga",
-              "Rombongan",
-              "Pulang kampung",
-              "Kembali ke Kairo",
-            ].map((t) => (
-              <span key={t} className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500/60" />
-                {t}
-              </span>
-            ))}
+          {/* Phone: tidy wrapping chips. Desktop: one spread-out row with dots. */}
+          <div className="mt-10 border-y border-ink/[0.07] py-5">
+            <p className="mb-3 text-center text-xs font-medium uppercase tracking-[0.14em] text-ink/60 sm:hidden">
+              Cocok untuk
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 text-[13px] text-ink/75 sm:justify-between sm:gap-x-8 sm:gap-y-3 sm:text-sm">
+              {[
+                "Mahasiswa Al-Azhar",
+                "Maba",
+                "Keluarga",
+                "Rombongan",
+                "Pulang kampung",
+                "Kembali ke Kairo",
+              ].map((t) => (
+                <span
+                  key={t}
+                  className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/[0.07] sm:bg-transparent sm:p-0 sm:ring-0"
+                >
+                  <span className="hidden h-1.5 w-1.5 rounded-full bg-brand-500/60 sm:block" />
+                  {t}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -722,12 +731,13 @@ export default async function Home() {
 
                 {/* Right: tracking mockup */}
                 <div className="rounded-2xl bg-white p-5 text-ink sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
                       <p className="text-xs text-ink/60">Lacak order</p>
-                      <p className="font-semibold">VOA-DES26-003 · 3 orang</p>
+                      <p className="font-semibold">VOA-DES26-003</p>
+                      <p className="text-xs text-ink/65">3 orang</p>
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
                       OTB terbit
                     </span>
                   </div>
