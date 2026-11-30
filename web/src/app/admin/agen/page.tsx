@@ -18,7 +18,17 @@ import { agentBalances, fmtCommission } from "@/lib/agents";
 import { displayWa } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { appUrl, waLink } from "@/lib/wa";
-import { approveAgent, recordAgentPayout, setAgentStatus } from "./actions";
+import { missionBoard, missionExpired } from "@/lib/missions";
+import { fmtDate } from "@/lib/time";
+import {
+  approveAgent,
+  createMission,
+  giveMissionPoints,
+  giveMissionPointsToAll,
+  recordAgentPayout,
+  setAgentStatus,
+  toggleMission,
+} from "./actions";
 
 export const metadata = { title: "Agen" };
 
@@ -27,7 +37,7 @@ export default async function AgentsPage({
 }: PageProps<"/admin/agen">) {
   const sp = await searchParams;
   const db = await getDb();
-  const [agents, referred, balances, settings] = await Promise.all([
+  const [agents, referred, balances, settings, missions] = await Promise.all([
     db
       .select()
       .from(schema.customers)
@@ -40,6 +50,7 @@ export default async function AgentsPage({
       .groupBy(schema.customers.referredById),
     agentBalances(),
     getSettings(),
+    missionBoard({ includeInactive: true }),
   ]);
   const referredBy = new Map(referred.map((r) => [r.id, r.n]));
   const pending = agents.filter((a) => a.agentStatus === "menunggu");
@@ -103,6 +114,141 @@ export default async function AgentsPage({
               </div>
             </Card>
           ))}
+        </div>
+      )}
+
+      {/* ---------- Missions ---------- */}
+      <div id="misi" className="scroll-mt-20" />
+      <SectionTitle>
+        Misi agen ({missions.filter((m) => m.active).length} aktif)
+      </SectionTitle>
+      <details className="mb-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+        <summary className="cursor-pointer font-medium">
+          + Buat misi baru
+        </summary>
+        <form action={createMission} className="mt-4 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-[1fr_140px_170px]">
+            <Field label="Judul misi">
+              <Input
+                name="title"
+                required
+                placeholder="Bawa 3 customer baru bulan ini"
+                maxLength={80}
+              />
+            </Field>
+            <Field label="Hadiah (poin)">
+              <Input
+                name="points"
+                type="number"
+                min={1}
+                required
+                placeholder="500"
+              />
+            </Field>
+            <Field label="Berlaku sampai (opsional)">
+              <Input name="endsOn" type="date" />
+            </Field>
+          </div>
+          <Field label="Keterangan (opsional)">
+            <Input
+              name="description"
+              placeholder="Syarat: customer sudah issued / lunas"
+              maxLength={300}
+            />
+          </Field>
+          <SubmitButton>Simpan misi</SubmitButton>
+        </form>
+      </details>
+      {missions.length === 0 ? (
+        <Empty>
+          Belum ada misi. Buat misi supaya agen semangat cari customer.
+        </Empty>
+      ) : (
+        <div className="space-y-3">
+          {missions.map((m) => {
+            const expired = missionExpired(m.endsOn);
+            const doneCount = active.filter((a) => m.doneBy.has(a.id)).length;
+            return (
+              <Card
+                key={m.id}
+                className={`space-y-4 ${m.active ? "" : "opacity-60"}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{m.title}</p>
+                    {m.description && (
+                      <p className="text-sm text-ink/55">{m.description}</p>
+                    )}
+                    <p className="mt-1 text-xs text-ink/45">
+                      {m.endsOn
+                        ? `Berlaku sampai ${fmtDate(m.endsOn)}`
+                        : "Tanpa batas waktu"}{" "}
+                      · {doneCount}/{active.length} agen sudah dapat
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200">
+                      +{m.points.toLocaleString("id-ID")} poin
+                    </span>
+                    {expired ? (
+                      <Badge tone="gray">Lewat</Badge>
+                    ) : m.active ? (
+                      <Badge tone="amber">Aktif</Badge>
+                    ) : (
+                      <Badge tone="gray">Off</Badge>
+                    )}
+                  </div>
+                </div>
+                {m.active && active.length > 0 && (
+                  <div className="divide-y divide-ink/5 rounded-2xl ring-1 ring-ink/5">
+                    {active.map((a) => {
+                      const at = m.doneBy.get(a.id);
+                      return (
+                        <div
+                          key={a.id}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                        >
+                          <span className="min-w-0 truncate font-medium">
+                            {a.name}
+                          </span>
+                          {at ? (
+                            <span className="text-xs font-medium text-ink/50">
+                              ✓ Sudah dapat · {fmtDate(at)}
+                            </span>
+                          ) : (
+                            <form
+                              action={giveMissionPoints.bind(null, m.id, a.id)}
+                            >
+                              <SubmitButton className="!px-4 !py-1.5">
+                                +{m.points.toLocaleString("id-ID")} poin
+                              </SubmitButton>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {m.active && doneCount < active.length && (
+                    <form action={giveMissionPointsToAll.bind(null, m.id)}>
+                      <SubmitButton
+                        variant="secondary"
+                        confirm={`Beri ${m.points} poin ke semua agen aktif yang belum dapat?`}
+                      >
+                        Beri ke semua agen aktif
+                      </SubmitButton>
+                    </form>
+                  )}
+                  <form action={toggleMission.bind(null, m.id)}>
+                    <SubmitButton variant="secondary">
+                      {m.active ? "Matikan misi" : "Aktifkan lagi"}
+                    </SubmitButton>
+                  </form>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
 

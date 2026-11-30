@@ -183,6 +183,30 @@ describe("agents", () => {
   });
 });
 
+describe("agent missions", () => {
+  it("give a mission's points once per agent, even when tapped twice", async () => {
+    const { awardMission, missionBoard } = await import("@/lib/missions");
+    const db = await getDb();
+    const [agent] = await db.insert(schema.customers).values({ name: "Agen Misi", wa: "6281200009101", agentStatus: "aktif" }).returning();
+    const [other] = await db.insert(schema.customers).values({ name: "Agen Lain", wa: "6281200009102", agentStatus: "aktif" }).returning();
+    const [m] = await db.insert(schema.agentMissions).values({ title: "Bawa 3 customer baru", points: 300 }).returning();
+
+    expect(await awardMission(db, m.id, agent.id)).toBe(true);
+    expect(await awardMission(db, m.id, agent.id)).toBe(false); // double tap
+    expect(await pointBalance(agent.id)).toBe(300);
+    expect(await pointBalance(other.id)).toBe(0);
+
+    const board = await missionBoard();
+    const row = board.find((x) => x.id === m.id)!;
+    expect(row.doneBy.has(agent.id)).toBe(true);
+    expect(row.doneBy.has(other.id)).toBe(false);
+
+    await db.update(schema.agentMissions).set({ active: false });
+    expect((await missionBoard()).some((x) => x.id === m.id)).toBe(false);
+    expect((await missionBoard({ includeInactive: true })).some((x) => x.id === m.id)).toBe(true);
+  });
+});
+
 describe("member login", () => {
   it("links work once, expire, and can be revoked", async () => {
     const url = await member.createLoginLink(newbieId);

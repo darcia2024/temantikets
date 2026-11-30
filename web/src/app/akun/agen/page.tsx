@@ -20,6 +20,8 @@ import {
   fmtCommission,
 } from "@/lib/agents";
 import { ensureReferralCode, requireMember } from "@/lib/member";
+import { missionBoard, missionExpired } from "@/lib/missions";
+import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { fmtDate } from "@/lib/time";
 import { appUrl, waLink } from "@/lib/wa";
@@ -92,6 +94,10 @@ export default async function AgenAkunPage() {
   const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
+  const [missions, points] = await Promise.all([
+    missionBoard(),
+    pointBalance(me.id),
+  ]);
   const [balance, history, code, myCustomers, earnings] = await Promise.all([
     agentBalance(me.id),
     agentHistory(me.id, 20),
@@ -269,6 +275,78 @@ export default async function AgenAkunPage() {
             sub={`${buyers} sudah order`}
           />
         </div>
+      </div>
+
+      {/* Missions */}
+      <div className="mt-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-2 font-semibold">
+              <Icon name="star" size={18} />
+              Misi agen
+            </p>
+            <p className="text-sm text-ink/55">
+              Selesaikan misi, Temantiket kirim poinnya ke akunmu.
+            </p>
+          </div>
+          <Link
+            href="/akun/poin"
+            className="rounded-2xl bg-brand-50 px-4 py-2 text-right ring-1 ring-brand-100"
+          >
+            <span className="block text-[11px] text-ink/50">Poin kamu</span>
+            <span className="block text-lg font-semibold tracking-tight text-brand-800">
+              {points.toLocaleString("id-ID")}
+              <span className="ml-1 text-xs font-normal text-ink/50">
+                ≈ {fmtCommission(points * settings.points.pointValueIdr, "IDR")}
+              </span>
+            </span>
+          </Link>
+        </div>
+        {missions.length === 0 ? (
+          <p className="mt-4 rounded-2xl bg-[#f3f6f9] p-4 text-sm text-ink/55">
+            Belum ada misi aktif. Nanti misi baru muncul di sini.
+          </p>
+        ) : (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {missions.map((m) => {
+              const at = m.doneBy.get(me.id);
+              const expired = !at && missionExpired(m.endsOn);
+              return (
+                <li
+                  key={m.id}
+                  className={`flex flex-col rounded-2xl p-4 ring-1 ${at ? "bg-ink text-white ring-ink" : expired ? "bg-[#f3f6f9] opacity-60 ring-ink/5" : "bg-white ring-brand-200"}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold leading-snug">{m.title}</p>
+                    <span
+                      className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${at ? "bg-white/15 text-white" : "bg-brand-500 text-white"}`}
+                    >
+                      +{m.points.toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                  {m.description && (
+                    <p
+                      className={`mt-1.5 text-sm ${at ? "text-white/70" : "text-ink/55"}`}
+                    >
+                      {m.description}
+                    </p>
+                  )}
+                  <p
+                    className={`mt-auto pt-3 text-xs font-medium ${at ? "text-sky-brand" : "text-ink/45"}`}
+                  >
+                    {at
+                      ? `✓ Selesai · poin masuk ${fmtDate(at)}`
+                      : expired
+                        ? "Waktu habis"
+                        : m.endsOn
+                          ? `Berlaku sampai ${fmtDate(m.endsOn)}`
+                          : "Sedang berjalan"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       {/* Chart + share */}

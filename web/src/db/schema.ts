@@ -470,8 +470,27 @@ export const POINT_KIND = [
   "tukar",
   "koreksi",
   "batal",
+  "misi",
 ] as const;
 export type PointKind = (typeof POINT_KIND)[number];
+
+// Missions for agents (e.g. "Bawa 3 customer baru bulan ini"). The owner awards the points with one tap.
+export const agentMissions = pgTable(
+  "agent_missions",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    description: text("description"),
+    points: integer("points").notNull(),
+    active: boolean("active").notNull().default(true),
+    endsOn: date("ends_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agent_missions_active_idx").on(t.active),
+    check("agent_missions_points_check", sql`points > 0`),
+  ],
+);
 
 // Loyalty points. Signed: positive earns, negative spends or reverses.
 export const pointLedger = pgTable(
@@ -493,6 +512,10 @@ export const pointLedger = pgTable(
     refereeId: fk("referee_id").references(() => customers.id, {
       onDelete: "set null",
     }),
+    // For mission rewards: which mission was completed.
+    missionId: fk("mission_id").references(() => agentMissions.id, {
+      onDelete: "set null",
+    }),
     note: text("note"),
     createdAt: createdAt(),
   },
@@ -511,6 +534,11 @@ export const pointLedger = pgTable(
     uniqueIndex("point_ledger_referee_key")
       .on(t.refereeId)
       .where(sql`kind = 'referral'`),
+    // Each mission pays an agent once.
+    uniqueIndex("point_ledger_mission_key")
+      .on(t.missionId, t.customerId)
+      .where(sql`kind = 'misi'`),
+    index("point_ledger_mission_id_idx").on(t.missionId),
     check("point_ledger_kind_check", inList("kind", POINT_KIND)),
     check("point_ledger_points_check", sql`points <> 0`),
   ],

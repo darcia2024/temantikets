@@ -50,6 +50,13 @@
       "when": 1796066987413,
       "tag": "0006_itinerary",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796068785251,
+      "tag": "0007_agent_missions",
+      "breakpoints": true
     }
   ]
 }
