@@ -32,7 +32,7 @@ export function WorldClock() {
     >
       {ZONES.map((z) => (
         <div key={z.label} className="px-3 py-1.5 text-center leading-none">
-          <span className="block text-[9px] font-semibold tracking-[0.15em] text-ink/40">
+          <span className="block text-[9px] font-semibold tracking-[0.15em] text-ink/60">
             {z.label}
           </span>
           <span className="mt-0.5 block font-mono text-sm font-semibold tabular-nums">

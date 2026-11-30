@@ -98,7 +98,7 @@ export default async function MorePage({
       <div id="data-contoh" className="scroll-mt-20" />
       <SectionTitle>Data contoh</SectionTitle>
       <Card className="space-y-3 text-sm">
-        <p className="text-ink/65">
+        <p className="text-ink/75">
           Isi aplikasi dengan data contoh untuk melihat semua halaman terisi:
           ±25 customer, 3 agen, 20 tiket, 10 VOA, pembayaran 6 bulan, komisi,
           misi, request, dan bukti transfer. Semua bertanda{" "}
@@ -126,7 +126,7 @@ export default async function MorePage({
             </form>
           )}
         </div>
-        <p className="text-xs text-ink/45">
+        <p className="text-xs text-ink/60">
           Hapus data contoh sebelum mulai mencatat order asli, supaya laporan
           dan KPI bersih.
         </p>

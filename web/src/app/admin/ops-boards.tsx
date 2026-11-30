@@ -12,7 +12,7 @@ const toneClass: Record<Tone, string> = {
   blue: "bg-white/10 text-white ring-white/25",
   violet: "bg-sky-brand/10 text-sky-brand ring-sky-brand/30",
   green: "bg-transparent text-white ring-white/60",
-  gray: "bg-transparent text-white/40 ring-white/10",
+  gray: "bg-transparent text-white/70 ring-white/10",
 };
 
 const HOUR = 3_600_000;
@@ -78,15 +78,15 @@ function Board({
             <p className="font-mono text-sm font-bold tracking-[0.18em] text-amber-300">
               {title}
             </p>
-            <p className="text-[11px] text-white/45">{sub}</p>
+            <p className="text-[11px] text-white/75">{sub}</p>
           </div>
         </div>
-        <span className="font-mono text-[10px] tracking-[0.15em] text-white/35">
+        <span className="font-mono text-[10px] tracking-[0.15em] text-white/70">
           7 HARI
         </span>
       </div>
       {empty ? (
-        <p className="px-4 py-8 text-center font-mono text-xs tracking-wide text-white/35">
+        <p className="px-4 py-8 text-center font-mono text-xs tracking-wide text-white/70">
           — TIDAK ADA JADWAL —
         </p>
       ) : (
@@ -97,7 +97,7 @@ function Board({
 }
 
 const th =
-  "px-3 py-2 text-left font-mono text-[10px] font-semibold tracking-[0.15em] text-white/40";
+  "px-3 py-2 text-left font-mono text-[10px] font-semibold tracking-[0.15em] text-white/70";
 const td = "px-3 py-2.5";
 
 /** Airport-style departure and arrival boards for the coming week. */
@@ -219,7 +219,7 @@ export async function OpsBoards() {
                       <span className="text-base font-bold text-amber-300">
                         {w.time}
                       </span>
-                      <span className="block text-[10px] text-white/40">
+                      <span className="block text-[10px] text-white/70">
                         {w.date}
                       </span>
                     </Link>
@@ -229,7 +229,7 @@ export async function OpsBoards() {
                       {seg?.flightNo ??
                         (b.airline ?? "—").toUpperCase().slice(0, 10)}
                     </span>
-                    <span className="block max-w-28 truncate font-sans text-[11px] text-white/45">
+                    <span className="block max-w-28 truncate font-sans text-[11px] text-white/75">
                       {name}
                     </span>
                   </td>
@@ -279,18 +279,18 @@ export async function OpsBoards() {
                       <span className="text-base font-bold text-amber-300">
                         {w.time}
                       </span>
-                      <span className="block text-[10px] text-white/40">
+                      <span className="block text-[10px] text-white/70">
                         {w.date}
                       </span>
                     </Link>
                   </td>
                   <td className={td}>
                     <span className="font-semibold">{v.flightNo ?? "—"}</span>
-                    <span className="block max-w-28 truncate font-sans text-[11px] text-white/45">
+                    <span className="block max-w-28 truncate font-sans text-[11px] text-white/75">
                       {name}
                     </span>
                   </td>
-                  <td className={`${td} text-[11px] text-white/60`}>
+                  <td className={`${td} text-[11px] text-white/85`}>
                     {v.code}
                   </td>
                   <td className={td}>{v.pax}</td>

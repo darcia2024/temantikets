@@ -201,7 +201,7 @@ export default async function TodayPage() {
             Pantau
           </Link>
         </div>
-        <p className="mt-5 text-sm text-white/80">
+        <p className="mt-5 text-sm text-white/90">
           {new Intl.DateTimeFormat("id-ID", {
             timeZone: "Asia/Jakarta",
             weekday: "long",
@@ -217,14 +217,14 @@ export default async function TodayPage() {
       <div className="mb-5 hidden items-end justify-between lg:flex">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-ink/50">
+          <p className="text-sm text-ink/65">
             Ringkasan bisnis bulan ini dan yang perlu ditindak hari ini.
           </p>
         </div>
         <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
       </div>
       <DashboardPanels />
-      <h2 className="mb-3 hidden text-xs font-medium uppercase tracking-[0.15em] text-ink/45 lg:block">
+      <h2 className="mb-3 hidden text-xs font-medium uppercase tracking-[0.15em] text-ink/60 lg:block">
         Perlu tindakan hari ini
       </h2>
 
@@ -281,7 +281,7 @@ export default async function TodayPage() {
                 : "bg-white ring-ink/5"
             }`}
           >
-            <p className="text-[11px] leading-tight text-ink/55 sm:text-xs">
+            <p className="text-[11px] leading-tight text-ink/65 sm:text-xs">
               {s.l}
             </p>
             <p

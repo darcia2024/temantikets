@@ -10,7 +10,7 @@ const toneClass: Record<Tone, string> = {
   blue: "bg-brand-50 text-brand-800 ring-brand-200 before:bg-brand-500", // in progress
   violet: "bg-brand-100 text-ink ring-brand-200 before:bg-ink", // changing / with Mandub
   green: "bg-white text-ink ring-ink/70 before:bg-ink", // done
-  gray: "bg-white text-ink/50 ring-ink/15 before:bg-ink/30", // neutral
+  gray: "bg-white text-ink/65 ring-ink/15 before:bg-ink/30", // neutral
 };
 
 export function Badge({
@@ -141,7 +141,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-ink/70">
+      <span className="mb-1.5 block text-sm font-medium text-ink/80">
         {label}
       </span>
       {children}
@@ -151,7 +151,7 @@ export function Field({
 }
 
 const inputClass =
-  "block w-full rounded-xl border-0 bg-white px-4 py-3 text-ink ring-1 ring-ink/10 placeholder:text-ink/35 focus:ring-2 focus:ring-brand-500 focus:outline-none";
+  "block w-full rounded-xl border-0 bg-white px-4 py-3 text-ink ring-1 ring-ink/10 placeholder:text-ink/50 focus:ring-2 focus:ring-brand-500 focus:outline-none";
 
 export function Input(props: ComponentProps<"input">) {
   return (
@@ -177,7 +177,7 @@ export function Textarea(props: ComponentProps<"textarea">) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-3xl border border-dashed border-ink/15 p-6 text-center text-sm text-ink/50">
+    <p className="rounded-3xl border border-dashed border-ink/15 p-6 text-center text-sm text-ink/65">
       {children}
     </p>
   );
@@ -200,7 +200,7 @@ export function Row({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2.5 mt-7 text-xs font-medium uppercase tracking-[0.15em] text-ink/45">
+    <h2 className="mb-2.5 mt-7 text-xs font-medium uppercase tracking-[0.15em] text-ink/60">
       {children}
     </h2>
   );

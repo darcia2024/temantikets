@@ -70,7 +70,7 @@ export function SiteNav({
             key={l.href}
             href={l.href}
             aria-current={active(l.href) ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${active(l.href) ? "bg-white text-ink" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${active(l.href) ? "bg-white text-ink" : "text-white/90 hover:bg-white/10 hover:text-white"}`}
           >
             {l.label}
           </Link>
@@ -126,7 +126,7 @@ export function SiteNav({
                       className="flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-medium hover:bg-ink/[0.03]"
                     >
                       {l.label}
-                      <span className="text-ink/25">
+                      <span className="text-ink/45">
                         <Svg d="m9 6 6 6-6 6" size={16} />
                       </span>
                     </Link>

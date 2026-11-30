@@ -42,7 +42,7 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
             ]}
           />
           <form action={logout}>
-            <button className="rounded-full px-3 py-2 text-xs font-medium text-white/60 hover:text-white">
+            <button className="rounded-full px-3 py-2 text-xs font-medium text-white/85 hover:text-white">
               Keluar
             </button>
           </form>

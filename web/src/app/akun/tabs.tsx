@@ -26,7 +26,7 @@ export function AkunTabs({
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
               active
                 ? "bg-white text-ink shadow-sm"
-                : "text-white/75 hover:bg-white/10 hover:text-white"
+                : "text-white/90 hover:bg-white/10 hover:text-white"
             }`}
           >
             {t.label}

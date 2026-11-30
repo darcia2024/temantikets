@@ -99,7 +99,7 @@ export default async function SearchPage({
                     className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
                   >
                     <span className="font-medium">{c.name}</span>
-                    <span className="text-ink/50">{displayWa(c.wa)}</span>
+                    <span className="text-ink/65">{displayWa(c.wa)}</span>
                   </Link>
                 ))}
               </Card>
@@ -116,7 +116,7 @@ export default async function SearchPage({
                     className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
                   >
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-ink/50">
+                      <span className="font-mono text-xs text-ink/65">
                         {b.code}
                       </span>
                       <span className="block truncate font-medium">
@@ -124,7 +124,7 @@ export default async function SearchPage({
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
-                      <span className="hidden text-ink/60 sm:inline">
+                      <span className="hidden text-ink/75 sm:inline">
                         {fmtMoney(b.sellPrice, b.currency)}
                       </span>
                       <Badge tone={bookingStatusMeta[b.status].tone}>
@@ -147,7 +147,7 @@ export default async function SearchPage({
                     className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
                   >
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-ink/50">
+                      <span className="font-mono text-xs text-ink/65">
                         {v.code}
                       </span>
                       <span className="block truncate font-medium">

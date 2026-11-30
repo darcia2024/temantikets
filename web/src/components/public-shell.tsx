@@ -67,12 +67,12 @@ export function PublicShell({
               {bottom && (
                 <>
                   <br />
-                  <span className="text-white/80">{bottom}</span>
+                  <span className="text-white/90">{bottom}</span>
                 </>
               )}
             </h1>
             {lead && (
-              <p className="mt-4 max-w-xl leading-relaxed text-white/75">
+              <p className="mt-4 max-w-xl leading-relaxed text-white/90">
                 {lead}
               </p>
             )}
@@ -81,7 +81,7 @@ export function PublicShell({
                 {chips.map((c) => (
                   <li
                     key={c}
-                    className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/85 ring-1 ring-white/15"
+                    className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/95 ring-1 ring-white/15"
                   >
                     <Check />
                     {c}
@@ -154,7 +154,7 @@ export function Panel({
           )}
           <div>
             <h2 className="font-semibold leading-tight">{title}</h2>
-            {sub && <p className="text-sm text-ink/50">{sub}</p>}
+            {sub && <p className="text-sm text-ink/65">{sub}</p>}
           </div>
         </div>
       )}
@@ -233,7 +233,7 @@ export function Steps({
             <span className="block font-medium leading-snug">{s.title}</span>
             {s.body && (
               <span
-                className={`mt-1 block text-sm leading-relaxed ${light ? "text-white/65" : "text-ink/55"}`}
+                className={`mt-1 block text-sm leading-relaxed ${light ? "text-white/85" : "text-ink/65"}`}
               >
                 {s.body}
               </span>
@@ -261,7 +261,7 @@ export function HelpCard({
         <Icon name="chat" />
       </span>
       <p className="mt-4 font-semibold">{title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-white/65">{body}</p>
+      <p className="mt-1 text-sm leading-relaxed text-white/85">{body}</p>
       <a
         href={waLink(OWNER_WA(), waText)}
         target="_blank"

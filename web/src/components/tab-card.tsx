@@ -31,7 +31,7 @@ export function TabCard({ items }: { items: TabItem[] }) {
         </div>
         <div className="flex flex-col justify-center">
           <p className="text-lg font-semibold">{it.title}</p>
-          <p className="mt-2 text-sm leading-relaxed text-ink/60">{it.body}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink/75">{it.body}</p>
           <a
             href={it.href}
             className="group mt-4 inline-flex w-fit items-center gap-2 text-sm font-medium"
@@ -71,7 +71,7 @@ export function TabCard({ items }: { items: TabItem[] }) {
             className={`rounded-xl px-2 py-2.5 text-xs font-medium transition sm:text-sm ${
               n === i
                 ? "bg-ink text-white shadow-sm"
-                : "text-ink/60 hover:text-ink"
+                : "text-ink/75 hover:text-ink"
             }`}
           >
             {x.label}

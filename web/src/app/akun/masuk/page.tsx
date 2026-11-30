@@ -71,7 +71,7 @@ export default async function AkunMasuk({
               <Icon name={x.icon} />
             </span>
             <p className="mt-3 font-semibold">{x.t}</p>
-            <p className="mt-1 text-sm text-ink/55">{x.b}</p>
+            <p className="mt-1 text-sm text-ink/65">{x.b}</p>
           </li>
         ))}
       </ul>

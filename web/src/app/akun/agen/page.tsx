@@ -54,9 +54,9 @@ function Stat({
 }) {
   return (
     <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-      <p className="text-xs text-ink/50">{label}</p>
+      <p className="text-xs text-ink/65">{label}</p>
       <p className="mt-1.5 text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-ink/45">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ export default async function AgenAkunPage() {
   const me = await requireMember();
   if (me.agentStatus !== "aktif") {
     return (
-      <Card className="space-y-3 text-sm text-ink/75">
+      <Card className="space-y-3 text-sm text-ink/80">
         <p className="text-lg font-semibold text-ink">Dashboard agen</p>
         {me.agentStatus === "menunggu" ? (
           <p>
@@ -234,14 +234,14 @@ export default async function AgenAkunPage() {
       {/* Top: balance + key numbers */}
       <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr] [&>*]:min-w-0">
         <div className="relative isolate overflow-hidden rounded-3xl bg-ocean-card p-5 text-white sm:p-6 lg:row-span-1">
-          <p className="text-xs text-white/60">
+          <p className="text-xs text-white/85">
             Saldo komisi (belum dicairkan)
           </p>
           <p className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             {fmtCommission(balance.IDR, "IDR")}
           </p>
           {balance.USD !== 0 && (
-            <p className="text-lg font-semibold text-white/85">
+            <p className="text-lg font-semibold text-white/95">
               + {fmtCommission(balance.USD, "USD")}
             </p>
           )}
@@ -285,7 +285,7 @@ export default async function AgenAkunPage() {
               <Icon name="star" size={18} />
               Misi agen
             </p>
-            <p className="text-sm text-ink/55">
+            <p className="text-sm text-ink/65">
               Selesaikan misi, Temantiket kirim poinnya ke akunmu.
             </p>
           </div>
@@ -293,17 +293,17 @@ export default async function AgenAkunPage() {
             href="/akun/poin"
             className="rounded-2xl bg-brand-50 px-4 py-2 text-right ring-1 ring-brand-100"
           >
-            <span className="block text-[11px] text-ink/50">Poin kamu</span>
+            <span className="block text-[11px] text-ink/65">Poin kamu</span>
             <span className="block text-lg font-semibold tracking-tight text-brand-800">
               {points.toLocaleString("id-ID")}
-              <span className="ml-1 text-xs font-normal text-ink/50">
+              <span className="ml-1 text-xs font-normal text-ink/65">
                 ≈ {fmtCommission(points * settings.points.pointValueIdr, "IDR")}
               </span>
             </span>
           </Link>
         </div>
         {missions.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-canvas p-4 text-sm text-ink/55">
+          <p className="mt-4 rounded-2xl bg-canvas p-4 text-sm text-ink/65">
             Belum ada misi aktif. Nanti misi baru muncul di sini.
           </p>
         ) : (
@@ -326,13 +326,13 @@ export default async function AgenAkunPage() {
                   </div>
                   {m.description && (
                     <p
-                      className={`mt-1.5 text-sm ${at ? "text-white/70" : "text-ink/55"}`}
+                      className={`mt-1.5 text-sm ${at ? "text-white/90" : "text-ink/65"}`}
                     >
                       {m.description}
                     </p>
                   )}
                   <p
-                    className={`mt-auto pt-3 text-xs font-medium ${at ? "text-sky-brand" : "text-ink/45"}`}
+                    className={`mt-auto pt-3 text-xs font-medium ${at ? "text-sky-brand" : "text-ink/60"}`}
                   >
                     {at
                       ? `✓ Selesai · poin masuk ${fmtDate(at)}`
@@ -354,7 +354,7 @@ export default async function AgenAkunPage() {
         <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-semibold">Komisi 6 bulan terakhir</p>
-            <p className="text-xs text-ink/45">
+            <p className="text-xs text-ink/60">
               dalam Rupiah
               {earnings.some((e) => e.currency === "USD")
                 ? ", VOA dihitung pakai kurs hari ini"
@@ -371,7 +371,7 @@ export default async function AgenAkunPage() {
                 key={b.key}
                 className="flex h-full flex-1 flex-col items-center justify-end gap-2"
               >
-                <span className="text-[10px] font-medium text-ink/50">
+                <span className="text-[10px] font-medium text-ink/65">
                   {b.idr
                     ? `${Math.round(b.idr / 1000).toLocaleString("id-ID")}rb`
                     : ""}
@@ -383,7 +383,7 @@ export default async function AgenAkunPage() {
                     opacity: b.idr ? 1 : 0.15,
                   }}
                 />
-                <span className="text-xs text-ink/50">{b.label}</span>
+                <span className="text-xs text-ink/65">{b.label}</span>
               </div>
             ))}
           </div>
@@ -392,11 +392,11 @@ export default async function AgenAkunPage() {
         <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
           <p className="font-semibold">Link & kode agen</p>
           <div className="mt-4 rounded-2xl bg-canvas p-4">
-            <p className="text-xs text-ink/50">Kode agen</p>
+            <p className="text-xs text-ink/65">Kode agen</p>
             <p className="font-mono text-2xl font-bold tracking-widest">
               {code}
             </p>
-            <p className="mt-1 break-all text-xs text-ink/50">{link}</p>
+            <p className="mt-1 break-all text-xs text-ink/65">{link}</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={link} label="Salin link" />
@@ -409,7 +409,7 @@ export default async function AgenAkunPage() {
               Bagikan ke WA
             </a>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-ink/50">
+          <p className="mt-4 text-xs leading-relaxed text-ink/65">
             Customer yang membuka link ini lalu chat atau pesan, tercatat
             sebagai customermu.
           </p>
@@ -436,14 +436,14 @@ export default async function AgenAkunPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{c.name}</p>
-                      <p className="text-xs text-ink/50">
+                      <p className="text-xs text-ink/65">
                         {n
                           ? `${o!.tiket} tiket · ${o!.voa} VOA · terakhir ${fmtDate(o!.last)}`
                           : `Bergabung ${fmtDate(c.createdAt)}`}
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${n ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/50"}`}
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${n ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/65"}`}
                     >
                       {n ? `${n} order` : "Belum order"}
                     </span>
@@ -471,7 +471,7 @@ export default async function AgenAkunPage() {
                     <p className="font-medium">
                       {agentKindLabel[h.kind] ?? h.kind}
                     </p>
-                    <p className="truncate text-xs text-ink/50">
+                    <p className="truncate text-xs text-ink/65">
                       {h.note ?? ""} ·{" "}
                       {fmtDate(h.createdAt.toISOString().slice(0, 10))}
                     </p>
@@ -498,7 +498,7 @@ export default async function AgenAkunPage() {
             className="flex flex-col rounded-3xl bg-white p-5 ring-1 ring-ink/5"
           >
             <p className="font-semibold">{t.title}</p>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/60 [overflow-wrap:anywhere]">
+            <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/75 [overflow-wrap:anywhere]">
               {t.text}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -517,7 +517,7 @@ export default async function AgenAkunPage() {
       </div>
 
       {/* Rules */}
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-3xl bg-white p-5 text-sm text-ink/65 ring-1 ring-ink/5">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-3xl bg-white p-5 text-sm text-ink/75 ring-1 ring-ink/5">
         <span className="flex items-center gap-2 font-medium text-ink">
           <Icon name="gift" size={18} />
           Komisi
@@ -529,7 +529,7 @@ export default async function AgenAkunPage() {
           Sekali jalan {fmtCommission(r.ticketOnewayIdr, "IDR")}/penumpang
         </span>
         <span>VOA {fmtCommission(r.voaPerPaxUsd, "USD")}/orang</span>
-        <span className="text-xs text-ink/45">
+        <span className="text-xs text-ink/60">
           Tiket: saat issued · VOA: saat lunas · refund menarik komisi
         </span>
       </div>

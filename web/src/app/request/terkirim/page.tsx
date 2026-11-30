@@ -29,7 +29,7 @@ export default async function SentPage({
           </span>
           <p className="mt-4 text-lg font-semibold">Terima kasih!</p>
           {code && (
-            <p className="mt-2 text-sm text-ink/55">
+            <p className="mt-2 text-sm text-ink/65">
               Kode request
               <span className="mt-1 block rounded-xl bg-canvas px-4 py-2 font-mono text-lg font-semibold tracking-wider text-ink">
                 {code}
@@ -68,7 +68,7 @@ export default async function SentPage({
           ]}
         />
       </Panel>
-      <p className="mt-6 text-center text-sm text-ink/50">
+      <p className="mt-6 text-center text-sm text-ink/65">
         <Link href="/" className="underline">
           Kembali ke beranda
         </Link>

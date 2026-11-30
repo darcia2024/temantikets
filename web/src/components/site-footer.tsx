@@ -61,7 +61,7 @@ export function SiteFooter({
           <div className="grid gap-10 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
             <div>
               <Logo tone="white" size={30} />
-              <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
+              <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/85">
                 Tiket CGK ⇄ CAI dan VOA Mesir Express untuk Masisir dan
                 keluarga, sejak 2019. Mudah, cepat, amanah.
               </p>
@@ -83,7 +83,7 @@ export function SiteFooter({
                   </svg>
                 </span>
                 <span>
-                  <span className="block text-xs text-white/50">
+                  <span className="block text-xs text-white/80">
                     Chat WhatsApp
                   </span>
                   <span className="block font-medium tabular-nums">
@@ -106,14 +106,14 @@ export function SiteFooter({
                             href={x.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-white/70 transition hover:text-white"
+                            className="text-white/90 transition hover:text-white"
                           >
                             {x.t}
                           </a>
                         ) : (
                           <Link
                             href={x.href}
-                            className="text-white/70 transition hover:text-white"
+                            className="text-white/90 transition hover:text-white"
                           >
                             {x.t}
                           </Link>
@@ -126,7 +126,7 @@ export function SiteFooter({
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col gap-3 border-t border-white/10 py-6 text-xs text-white/45 sm:flex-row sm:items-start sm:justify-between">
+          <div className="mt-12 flex flex-col gap-3 border-t border-white/10 py-6 text-xs text-white/75 sm:flex-row sm:items-start sm:justify-between">
             <p className="shrink-0">
               © {new Date().getFullYear()} Temantiket · mudah, cepat, amanah
             </p>

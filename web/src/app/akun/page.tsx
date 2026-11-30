@@ -32,7 +32,7 @@ function Files({ files, label }: { files: FileRow[]; label: string }) {
   if (files.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">
         {label}
       </p>
       <ul className="mt-1 space-y-1">
@@ -191,7 +191,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             href={s.href}
             className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 transition hover:ring-ink/15"
           >
-            <p className="text-xs text-ink/50">{s.l}</p>
+            <p className="text-xs text-ink/65">{s.l}</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{s.v}</p>
           </Link>
         ))}
@@ -223,7 +223,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     <p className="font-semibold">
                       {b.route.replace("-", " → ")} · {b.airline ?? "-"}
                     </p>
-                    <p className="text-sm text-ink/60">
+                    <p className="text-sm text-ink/75">
                       {b.code} · {fmtDepart(b)}
                     </p>
                   </div>
@@ -243,7 +243,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   </p>
                 )}
                 {bal.total != null && (
-                  <p className="mt-1 text-sm text-ink/70">
+                  <p className="mt-1 text-sm text-ink/80">
                     Total {fmtMoney(bal.total, bal.currency)} ·{" "}
                     {bal.due === 0
                       ? "Lunas"
@@ -289,7 +289,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">{v.code}</p>
-                    <p className="text-sm text-ink/60">
+                    <p className="text-sm text-ink/75">
                       {v.pax} orang
                       {v.arrivalAt
                         ? ` · tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} (Kairo)`
@@ -310,7 +310,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   ].map((d) => (
                     <li
                       key={d.t}
-                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/55"}`}
+                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/65"}`}
                     >
                       <span
                         className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
@@ -322,7 +322,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   ))}
                 </ul>
                 {bal.total != null && (
-                  <p className="mt-2 text-sm text-ink/70">
+                  <p className="mt-2 text-sm text-ink/80">
                     Total {fmtMoney(bal.total, "USD")} ·{" "}
                     {bal.due === 0
                       ? "Lunas"
@@ -372,7 +372,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     <SubmitButton variant="secondary" className="w-full">
                       Kirim
                     </SubmitButton>
-                    <p className="text-xs text-ink/55">
+                    <p className="text-xs text-ink/65">
                       Maksimal 5 file, masing-masing 10 MB.
                     </p>
                   </form>
@@ -400,9 +400,9 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               >
                 <div>
                   <p className="font-medium">{h.title}</p>
-                  <p className="text-xs text-ink/55">{h.code}</p>
+                  <p className="text-xs text-ink/65">{h.code}</p>
                 </div>
-                <span className="text-xs text-ink/60">{h.label}</span>
+                <span className="text-xs text-ink/75">{h.label}</span>
               </div>
             ))}
           </Card>

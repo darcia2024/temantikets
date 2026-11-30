@@ -61,7 +61,7 @@ export default async function CustomersPage({
           <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
             <table className="w-full text-sm">
               <thead className="bg-brand-50/50">
-                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
+                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
                   <th className="px-4 py-3 font-medium">Nama</th>
                   <th className="px-4 py-3 font-medium">WhatsApp</th>
                   <th className="px-4 py-3 font-medium">Sumber</th>
@@ -89,16 +89,16 @@ export default async function CustomersPage({
                         </span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink/70">
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/80">
                       {displayWa(c.wa)}
                     </td>
-                    <td className="px-4 py-3 capitalize text-ink/60">
+                    <td className="px-4 py-3 capitalize text-ink/75">
                       {c.source}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink/55">
+                    <td className="px-4 py-3 font-mono text-xs text-ink/65">
                       {c.referralCode ?? "-"}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink/55">
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/65">
                       {fmtDate(c.createdAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -113,7 +113,7 @@ export default async function CustomersPage({
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/45">
+            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/60">
               {rows.length} customer
               {rows.length === 100 ? " (100 terbaru)" : ""}
             </p>

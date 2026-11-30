@@ -21,14 +21,14 @@ const rpShort = (n: number) =>
 
 function Delta({ v }: { v: number | null }) {
   if (v == null)
-    return <span className="text-xs text-ink/35">— vs bulan lalu</span>;
+    return <span className="text-xs text-ink/50">— vs bulan lalu</span>;
   const up = v >= 0;
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${up ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
     >
       {up ? "▲" : "▼"} {Math.abs(v)}%
-      <span className="font-normal text-ink/40"> vs bln lalu</span>
+      <span className="font-normal text-ink/60"> vs bln lalu</span>
     </span>
   );
 }
@@ -51,7 +51,7 @@ function Kpi({
       className={`rounded-2xl p-5 ring-1 ${accent ? "bg-ocean-card text-white ring-transparent" : "bg-white ring-ink/5"}`}
     >
       <p
-        className={`text-xs font-medium uppercase tracking-[0.08em] ${accent ? "text-white/60" : "text-ink/45"}`}
+        className={`text-xs font-medium uppercase tracking-[0.08em] ${accent ? "text-white/85" : "text-ink/60"}`}
       >
         {label}
       </p>
@@ -61,7 +61,7 @@ function Kpi({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {accent ? (
           d == null ? (
-            <span className="text-xs text-white/50">— vs bulan lalu</span>
+            <span className="text-xs text-white/80">— vs bulan lalu</span>
           ) : (
             <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium">
               {d >= 0 ? "▲" : "▼"} {Math.abs(d)}% vs bln lalu
@@ -72,7 +72,7 @@ function Kpi({
         )}
         {sub && (
           <span
-            className={`text-xs ${accent ? "text-white/60" : "text-ink/45"}`}
+            className={`text-xs ${accent ? "text-white/85" : "text-ink/60"}`}
           >
             {sub}
           </span>
@@ -136,7 +136,7 @@ export async function DashboardPanels() {
           <div className="flex items-start justify-between">
             <div>
               <p className="font-semibold">Uang masuk</p>
-              <p className="text-xs text-ink/45">
+              <p className="text-xs text-ink/60">
                 6 bulan terakhir, semua mata uang dalam Rupiah
               </p>
             </div>
@@ -157,7 +157,7 @@ export async function DashboardPanels() {
                   className="group flex h-full flex-col items-center justify-end gap-1.5"
                 >
                   <span
-                    className={`text-[11px] font-medium ${current ? "text-brand-700" : "text-ink/45"}`}
+                    className={`text-[11px] font-medium ${current ? "text-brand-700" : "text-ink/60"}`}
                   >
                     {c.total ? rpShort(c.total) : ""}
                   </span>
@@ -170,7 +170,7 @@ export async function DashboardPanels() {
               );
             })}
           </div>
-          <div className="mt-2 grid grid-cols-6 gap-4 text-center text-xs text-ink/45">
+          <div className="mt-2 grid grid-cols-6 gap-4 text-center text-xs text-ink/60">
             {chart.map((c) => (
               <span key={c.key}>{c.label}</span>
             ))}
@@ -189,7 +189,7 @@ export async function DashboardPanels() {
             </Link>
           </div>
           {agents.length === 0 ? (
-            <p className="mt-6 text-sm text-ink/45">
+            <p className="mt-6 text-sm text-ink/60">
               Belum ada komisi agen bulan ini.
             </p>
           ) : (
@@ -197,7 +197,7 @@ export async function DashboardPanels() {
               {agents.map((a, i) => (
                 <li key={a.id} className="flex items-center gap-3">
                   <span
-                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${i === 0 ? "bg-amber-100 text-amber-800" : "bg-ink/[0.05] text-ink/60"}`}
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${i === 0 ? "bg-amber-100 text-amber-800" : "bg-ink/[0.05] text-ink/75"}`}
                   >
                     {i + 1}
                   </span>
@@ -211,7 +211,7 @@ export async function DashboardPanels() {
                     <span className="block font-semibold">
                       {rpShort(a.idr)}
                     </span>
-                    <span className="text-ink/45">{a.orders} order</span>
+                    <span className="text-ink/60">{a.orders} order</span>
                   </span>
                 </li>
               ))}
@@ -232,11 +232,11 @@ export async function DashboardPanels() {
           </Link>
         </div>
         {activity.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-ink/45">Belum ada aktivitas.</p>
+          <p className="px-5 py-6 text-sm text-ink/60">Belum ada aktivitas.</p>
         ) : (
           <table className="mt-2 w-full text-sm">
             <thead>
-              <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/40">
+              <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
                 <th className="px-5 py-2 font-medium">Waktu</th>
                 <th className="px-5 py-2 font-medium">Oleh</th>
                 <th className="px-5 py-2 font-medium">Data</th>
@@ -249,7 +249,7 @@ export async function DashboardPanels() {
                   key={a.id}
                   className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.02]"
                 >
-                  <td className="whitespace-nowrap px-5 py-2.5 text-ink/55">
+                  <td className="whitespace-nowrap px-5 py-2.5 text-ink/65">
                     {fmtDateTime(a.at)}
                   </td>
                   <td className="px-5 py-2.5">
@@ -266,7 +266,7 @@ export async function DashboardPanels() {
                       a.what
                     )}
                   </td>
-                  <td className="px-5 py-2.5 text-ink/60">{a.action}</td>
+                  <td className="px-5 py-2.5 text-ink/75">{a.action}</td>
                 </tr>
               ))}
             </tbody>

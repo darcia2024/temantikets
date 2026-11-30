@@ -72,7 +72,7 @@ export default async function MasukPage({
         <form action={signIn.bind(null, token)} className="mt-6">
           <SubmitButton className="w-full py-3">Masuk ke akun</SubmitButton>
         </form>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink/45">
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink/60">
           <Icon name="shield" size={14} />
           Link ini hanya bisa dipakai sekali. Jangan teruskan ke orang lain.
         </p>

@@ -131,7 +131,7 @@ export function BookingFields({
         <p className="text-sm font-semibold">
           Itinerary (tampil di akun customer)
         </p>
-        <p className="mb-3 text-xs text-ink/55">
+        <p className="mb-3 text-xs text-ink/65">
           Satu baris per penerbangan, termasuk transit dan penerbangan pulang.
           Jam ditulis sesuai waktu lokal bandaranya.
         </p>

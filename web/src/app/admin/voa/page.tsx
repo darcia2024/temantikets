@@ -77,7 +77,7 @@ export default async function VoaListPage({
           <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
             <table className="w-full text-sm">
               <thead className="bg-brand-50/50">
-                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
+                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
                   <th className="px-4 py-3 font-medium">Kode</th>
                   <th className="px-4 py-3 font-medium">Customer</th>
                   <th className="px-4 py-3 font-medium">Orang</th>
@@ -105,22 +105,22 @@ export default async function VoaListPage({
                     <td className="max-w-48 truncate px-4 py-3 font-medium">
                       <Link href={`/admin/voa/${v.id}`}>{customerName}</Link>
                     </td>
-                    <td className="px-4 py-3 text-ink/70">{v.pax}</td>
-                    <td className="px-4 py-3 text-ink/70">
+                    <td className="px-4 py-3 text-ink/80">{v.pax}</td>
+                    <td className="px-4 py-3 text-ink/80">
                       {v.flightNo ?? "-"}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink/70">
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/80">
                       {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
                     </td>
                     <td className="px-4 py-3">
                       <span className="flex gap-1 text-xs">
                         <span
-                          className={`rounded px-1.5 py-0.5 ${v.docsPassport ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/40"}`}
+                          className={`rounded px-1.5 py-0.5 ${v.docsPassport ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/60"}`}
                         >
                           Paspor
                         </span>
                         <span
-                          className={`rounded px-1.5 py-0.5 ${v.docsTicket ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/40"}`}
+                          className={`rounded px-1.5 py-0.5 ${v.docsTicket ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/60"}`}
                         >
                           Tiket
                         </span>
@@ -138,7 +138,7 @@ export default async function VoaListPage({
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/45">
+            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/60">
               {rows.length} order
             </p>
           </div>

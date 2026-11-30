@@ -51,7 +51,7 @@ function Box({
     <div
       className={`min-w-0 rounded-xl border border-ink/10 bg-white px-3 py-2.5 sm:px-4 transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100 ${className}`}
     >
-      <span className="block text-xs text-ink/50">{label}</span>
+      <span className="block text-xs text-ink/65">{label}</span>
       {children}
     </div>
   );
@@ -67,7 +67,7 @@ function Pax({
   label?: string;
 }) {
   const btn =
-    "grid h-7 w-7 shrink-0 place-items-center rounded-full ring-1 ring-ink/15 text-ink/70 transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-30";
+    "grid h-7 w-7 shrink-0 place-items-center rounded-full ring-1 ring-ink/15 text-ink/80 transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-30";
   return (
     <Box label={label}>
       <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -193,7 +193,7 @@ export function SearchBox({
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-4 text-sm font-medium transition sm:gap-2 sm:px-6 ${
-              tab === t.id ? "text-brand-700" : "text-ink/60 hover:text-ink"
+              tab === t.id ? "text-brand-700" : "text-ink/75 hover:text-ink"
             }`}
           >
             <span className="hidden sm:block">
@@ -248,7 +248,7 @@ export function SearchBox({
                   className={`rounded-full px-4 py-1.5 text-sm transition ${
                     roundTrip === o.v
                       ? "bg-brand-50 font-medium text-brand-700 ring-1 ring-brand-200"
-                      : "text-ink/60 hover:bg-ink/[0.03]"
+                      : "text-ink/75 hover:bg-ink/[0.03]"
                   }`}
                 >
                   {o.l}
@@ -262,7 +262,7 @@ export function SearchBox({
                     <span className="mt-0.5 block truncate font-semibold">
                       {CITY[code].city}
                     </span>
-                    <span className="block truncate text-xs text-ink/50">
+                    <span className="block truncate text-xs text-ink/65">
                       {CITY[code].airport}
                     </span>
                   </Box>
@@ -304,7 +304,7 @@ export function SearchBox({
                     <button
                       type="button"
                       onClick={() => setRoundTrip(true)}
-                      className="mt-0.5 block text-left text-sm text-ink/45 hover:text-brand-700"
+                      className="mt-0.5 block text-left text-sm text-ink/60 hover:text-brand-700"
                     >
                       + Tambah
                     </button>
@@ -338,7 +338,7 @@ export function SearchBox({
               ) : (
                 <span />
               )}
-              <p className="text-sm text-ink/55">
+              <p className="text-sm text-ink/65">
                 Membuka WhatsApp Temantiket dengan detail perjalananmu.
               </p>
             </div>
@@ -361,19 +361,19 @@ export function SearchBox({
               <Pax value={voaPax} onChange={setVoaPax} label="Jumlah orang" />
               <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-2.5">
                 <div>
-                  <span className="block text-xs text-ink/55">
+                  <span className="block text-xs text-ink/65">
                     {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
                     {bundle && rate != null && " · hemat"}
                   </span>
                   <span className="block text-xl font-bold text-brand-700">
                     {bundle && rate != null && tier?.rateUsd != null && (
-                      <span className="mr-1.5 text-sm font-medium text-ink/40 line-through">
+                      <span className="mr-1.5 text-sm font-medium text-ink/60 line-through">
                         ${tier.rateUsd}
                       </span>
                     )}
                     {rate != null ? `$${rate}` : "Nego"}
                     {rate != null && (
-                      <span className="text-sm font-medium text-ink/55">
+                      <span className="text-sm font-medium text-ink/65">
                         {" "}
                         / orang
                       </span>
@@ -381,7 +381,7 @@ export function SearchBox({
                   </span>
                 </div>
                 {rate != null && voaPax > 1 && (
-                  <span className="text-right text-xs text-ink/55">
+                  <span className="text-right text-xs text-ink/65">
                     Total
                     <span className="block text-base font-semibold text-ink">
                       ${rate * voaPax}
@@ -412,7 +412,7 @@ export function SearchBox({
               ) : (
                 <span />
               )}
-              <p className="text-sm text-ink/55">
+              <p className="text-sm text-ink/65">
                 OK to Board 3-4 hari kerja, DP 50%, Mandub di gate Kairo.
               </p>
             </div>
@@ -429,7 +429,7 @@ export function SearchBox({
                   placeholder="VOA-DES26-003 / TIKET-DES26-007"
                   autoCapitalize="characters"
                   aria-label="Kode order"
-                  className="mt-0.5 block w-full bg-transparent font-semibold uppercase text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-ink/35"
+                  className="mt-0.5 block w-full bg-transparent font-semibold uppercase text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-ink/50"
                 />
               </Box>
               <button type="submit" className={submit}>
@@ -437,7 +437,7 @@ export function SearchBox({
                 Lacak
               </button>
             </div>
-            <p className="mt-4 text-sm text-ink/55">
+            <p className="mt-4 text-sm text-ink/65">
               Untuk yang sudah pesan VOA Mesir Express atau tiketnya sudah
               issued. Punya akun?{" "}
               <a href="/akun" className="font-medium text-brand-700 underline">

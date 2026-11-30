@@ -95,7 +95,7 @@ export default async function LacakPage({
           title="Cek lagi kodenya"
           sub="Lacak berlaku untuk order VOA dan tiket yang sudah issued."
         >
-          <p className="text-sm leading-relaxed text-ink/65">
+          <p className="text-sm leading-relaxed text-ink/75">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
             <span className="font-mono font-medium">VOA-DES26-003</span> atau{" "}
             <span className="font-mono font-medium">TIKET-DES26-007</span>.
@@ -157,11 +157,11 @@ export default async function LacakPage({
           <Panel>
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs text-ink/45">Status saat ini</p>
+                <p className="text-xs text-ink/60">Status saat ini</p>
                 <p className="mt-0.5 text-lg font-semibold leading-snug">
                   {r.statusLabel}
                 </p>
-                <p className="mt-1 text-sm text-ink/55">
+                <p className="mt-1 text-sm text-ink/65">
                   {r.cancelled
                     ? "Hubungi kami kalau ada pertanyaan."
                     : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
@@ -208,7 +208,7 @@ export default async function LacakPage({
                             ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25"
                             : s.current
                               ? "bg-brand-600 text-white shadow-lg shadow-brand-600/30 ring-4 ring-brand-100"
-                              : "bg-canvas text-ink/30 ring-1 ring-ink/5"
+                              : "bg-canvas text-ink/45 ring-1 ring-ink/5"
                         }`}
                       >
                         {s.done ? (
@@ -229,7 +229,7 @@ export default async function LacakPage({
                               </span>
                             </div>
                             {info.now && (
-                              <p className="mt-2 text-sm leading-relaxed text-ink/70">
+                              <p className="mt-2 text-sm leading-relaxed text-ink/80">
                                 {info.now}
                               </p>
                             )}
@@ -250,7 +250,7 @@ export default async function LacakPage({
                         ) : (
                           <div className="pt-2">
                             <p
-                              className={`text-[15px] ${s.done ? "font-medium" : "text-ink/40"}`}
+                              className={`text-[15px] ${s.done ? "font-medium" : "text-ink/60"}`}
                             >
                               {s.label}
                             </p>
@@ -260,7 +260,7 @@ export default async function LacakPage({
                               </p>
                             )}
                             {!s.done && next && (
-                              <p className="mt-0.5 text-xs text-ink/45">
+                              <p className="mt-0.5 text-xs text-ink/60">
                                 {next}
                               </p>
                             )}
@@ -278,12 +278,12 @@ export default async function LacakPage({
             <dl className="grid gap-3 sm:grid-cols-3">
               {detail.map((d) => (
                 <div key={d.l} className="rounded-2xl bg-canvas p-3">
-                  <dt className="text-xs text-ink/45">{d.l}</dt>
+                  <dt className="text-xs text-ink/60">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/40">
+            <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/60">
               <Icon name="clock" size={14} />
               Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))}
             </p>

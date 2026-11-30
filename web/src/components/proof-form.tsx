@@ -7,7 +7,7 @@ import { Field, Input, Select, Textarea } from "./ui";
 export function BankInfo({ accounts }: { accounts: string }) {
   if (!accounts.trim()) {
     return (
-      <p className="text-sm text-ink/70">
+      <p className="text-sm text-ink/80">
         Nomor rekening diberikan lewat chat WhatsApp resmi Temantiket.
       </p>
     );
@@ -18,7 +18,7 @@ export function BankInfo({ accounts }: { accounts: string }) {
       <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-brand-50 p-3 font-sans text-sm text-ink ring-1 ring-brand-100">
         {accounts.trim()}
       </pre>
-      <p className="mt-1 text-xs text-ink/55">
+      <p className="mt-1 text-xs text-ink/65">
         Pastikan nama penerima sesuai. Temantiket tidak pernah meminta transfer
         ke rekening pribadi lain.
       </p>
@@ -62,7 +62,7 @@ export function ProofForm({
         </div>
       </div>
       {suggested.currency !== "IDR" && suggested.amount != null && (
-        <p className="-mt-1 text-xs text-ink/55">
+        <p className="-mt-1 text-xs text-ink/65">
           Tagihan dalam {fmtMoney(suggested.amount, suggested.currency)}. Untuk
           transfer Rupiah, tanyakan kurs hari ini lewat WhatsApp.
         </p>

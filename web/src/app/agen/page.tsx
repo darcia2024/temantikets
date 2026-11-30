@@ -126,7 +126,7 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
             className={`rounded-3xl p-5 ring-1 ${i === 0 ? "bg-ink text-white ring-ink" : "bg-white ring-ink/5"}`}
           >
             <p
-              className={`text-xs ${i === 0 ? "text-white/60" : "text-ink/50"}`}
+              className={`text-xs ${i === 0 ? "text-white/85" : "text-ink/65"}`}
             >
               {p.l}
             </p>
@@ -191,7 +191,7 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
               <SubmitButton className="w-full">Daftar jadi agen</SubmitButton>
             </form>
           </Panel>
-          <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/50">
+          <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/65">
             <Icon name="shield" size={16} />
             Komisi dibayar Temantiket, bukan dari customer. Komisi tiket yang
             direfund ditarik kembali.

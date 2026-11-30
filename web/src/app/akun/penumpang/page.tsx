@@ -43,7 +43,7 @@ export default async function PenumpangPage({
       <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
         Penumpang
       </h1>
-      <p className="mb-4 mt-1 text-sm text-ink/60">
+      <p className="mb-4 mt-1 text-sm text-ink/75">
         Data paspor yang tersimpan, jadi tidak perlu kirim ulang tiap pesan
         tiket.
       </p>
@@ -62,7 +62,7 @@ export default async function PenumpangPage({
                   {p.fullName}{" "}
                   {p.isStudent && <Badge tone="blue">Pelajar</Badge>}
                 </p>
-                <p className="text-sm text-ink/60">
+                <p className="text-sm text-ink/75">
                   Paspor {p.passportNo ?? "-"} · berlaku s/d{" "}
                   {fmtDate(p.passportExpiry)}
                 </p>
@@ -71,7 +71,7 @@ export default async function PenumpangPage({
                     {warn}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-ink/55">
+                <p className="mt-2 text-xs text-ink/65">
                   Foto paspor:{" "}
                   {mine.length === 0
                     ? "belum ada"

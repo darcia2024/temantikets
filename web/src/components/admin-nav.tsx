@@ -128,7 +128,7 @@ function NavPanel({
           className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition active:scale-[0.98] ${
             active
               ? "bg-white/[0.08] text-white"
-              : "text-white/60 hover:bg-white/[0.05] hover:text-white"
+              : "text-white/85 hover:bg-white/[0.05] hover:text-white"
           }`}
         >
           {active && (
@@ -150,19 +150,19 @@ function NavPanel({
       <Link href="/admin" onClick={onNavigate} className="px-3 pb-1 pt-3">
         {logo}
       </Link>
-      <p className="px-3 pb-4 font-mono text-[10px] tracking-[0.2em] text-white/35">
+      <p className="px-3 pb-4 font-mono text-[10px] tracking-[0.2em] text-white/70">
         OPS CONSOLE · CGK⇄CAI
       </p>
       {groups.map((g) => (
         <div key={g.title} className="border-t border-white/[0.06] pb-3 pt-3">
-          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
+          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
             {g.title}
           </p>
           <ul className="space-y-0.5">{g.items.map(link)}</ul>
         </div>
       ))}
       <div className="mt-auto space-y-2 border-t border-white/[0.06] px-3 pt-3">
-        <p className="flex items-center gap-2 text-[11px] text-white/50">
+        <p className="flex items-center gap-2 text-[11px] text-white/80">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -172,7 +172,7 @@ function NavPanel({
         <Link
           href="/"
           target="_blank"
-          className="block text-[11px] text-white/40 hover:text-white"
+          className="block text-[11px] text-white/70 hover:text-white"
         >
           Buka website ↗
         </Link>
@@ -216,17 +216,17 @@ export function DesktopBar({ today }: { today: string }) {
           aria-label="Lokasi"
           className="flex min-w-0 items-center gap-2 text-sm"
         >
-          <span className="font-mono text-xs tracking-[0.15em] text-ink/40">
+          <span className="font-mono text-xs tracking-[0.15em] text-ink/60">
             TMT-OPS
           </span>
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-2">
-              <span className="text-ink/25">/</span>
+              <span className="text-ink/45">/</span>
               <span
                 className={
                   i === crumbs.length - 1
                     ? "font-semibold text-ink"
-                    : "text-ink/50"
+                    : "text-ink/65"
                 }
               >
                 {c}
@@ -245,10 +245,10 @@ export function DesktopBar({ today }: { today: string }) {
           <input
             name="q"
             placeholder="Cari customer, WA, kode order, PNR…"
-            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/35"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/50"
             aria-label="Cari"
           />
-          <kbd className="hidden rounded bg-ink/[0.05] px-1.5 text-[10px] text-ink/40 xl:block">
+          <kbd className="hidden rounded bg-ink/[0.05] px-1.5 text-[10px] text-ink/60 xl:block">
             Enter
           </kbd>
         </form>
@@ -296,7 +296,7 @@ export function DesktopBar({ today }: { today: string }) {
           </span>
           <span className="hidden text-sm xl:block">
             <span className="block font-medium leading-tight">Owner</span>
-            <span className="block text-xs text-ink/45">Temantiket</span>
+            <span className="block text-xs text-ink/60">Temantiket</span>
           </span>
         </div>
       </div>
@@ -360,7 +360,7 @@ export function MobileBar({
           <Link href="/admin" className="flex min-w-0 items-center gap-2">
             {logo}
             {current && current.href !== "/admin" && (
-              <span className="truncate text-sm font-medium text-ink/50">
+              <span className="truncate text-sm font-medium text-ink/65">
                 · {current.label}
               </span>
             )}

@@ -113,7 +113,7 @@ export default async function PayPage({
           <Panel>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-ink/45">
+                <p className="text-xs text-ink/60">
                   {paidOff ? "Status pembayaran" : "Sisa tagihan"}
                 </p>
                 <p
@@ -131,7 +131,7 @@ export default async function PayPage({
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <div className="mt-2 flex justify-between text-xs text-ink/50">
+              <div className="mt-2 flex justify-between text-xs text-ink/65">
                 <span>Dibayar {fmtMoney(balance.paid, balance.currency)}</span>
                 <span>Total {fmtMoney(balance.total, balance.currency)}</span>
               </div>
@@ -150,7 +150,7 @@ export default async function PayPage({
                   ]
               ).map((d) => (
                 <div key={d.l} className="rounded-2xl bg-canvas p-3">
-                  <dt className="text-xs text-ink/45">{d.l}</dt>
+                  <dt className="text-xs text-ink/60">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>
               ))}
@@ -168,7 +168,7 @@ export default async function PayPage({
               !paidOff &&
               ["konfirmasi", "dokumen"].includes(o.v.status) &&
               balance.total != null && (
-                <p className="mt-4 rounded-2xl bg-brand-50 p-3 text-sm text-ink/70 ring-1 ring-brand-100">
+                <p className="mt-4 rounded-2xl bg-brand-50 p-3 text-sm text-ink/80 ring-1 ring-brand-100">
                   DP 50%:{" "}
                   <span className="font-semibold">
                     {fmtMoney(balance.total / 2, "USD")}
@@ -203,7 +203,7 @@ export default async function PayPage({
                             : "Ditolak"}
                       </Badge>
                     </div>
-                    <p className="text-xs text-ink/50">
+                    <p className="text-xs text-ink/65">
                       {fmtDateTime(p.createdAt)}
                     </p>
                     {p.status === "ditolak" && p.rejectReason && (
@@ -237,7 +237,7 @@ export default async function PayPage({
               </div>
             </Panel>
           )}
-          <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/50">
+          <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/65">
             <Icon name="shield" size={16} />
             Nomor rekening hanya dari WhatsApp resmi Temantiket atau halaman
             ini. Hati-hati dengan rekening lain.

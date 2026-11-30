@@ -133,7 +133,7 @@ export default async function RequestPage({
           <Panel icon="plane" title="Perjalanan" sub="Tanggal boleh fleksibel.">
             <div className="space-y-4">
               <fieldset>
-                <legend className="mb-1.5 text-sm font-medium text-ink/70">
+                <legend className="mb-1.5 text-sm font-medium text-ink/80">
                   Rute
                 </legend>
                 <div className="grid grid-cols-2 gap-2">
@@ -162,7 +162,7 @@ export default async function RequestPage({
                         defaultChecked={route === r.v}
                         className="sr-only"
                       />
-                      <span className="block text-xs text-ink/50">
+                      <span className="block text-xs text-ink/65">
                         {r.code}
                       </span>
                       <span className="mt-0.5 block font-semibold">
@@ -221,7 +221,7 @@ export default async function RequestPage({
           >
             <div className="space-y-4">
               <fieldset>
-                <legend className="mb-1.5 text-sm font-medium text-ink/70">
+                <legend className="mb-1.5 text-sm font-medium text-ink/80">
                   Yang paling penting
                 </legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -258,7 +258,7 @@ export default async function RequestPage({
                   <span className="font-medium">
                     Sekalian VOA Mesir Express
                   </span>
-                  <span className="block text-ink/55">
+                  <span className="block text-ink/65">
                     OK to Board + dijemput Mandub di gate Bandara Kairo. Ada
                     potongan paket hemat.
                   </span>
@@ -284,7 +284,7 @@ export default async function RequestPage({
           </Panel>
 
           <div className="flex flex-col gap-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-center gap-2 text-sm text-ink/55">
+            <p className="flex items-center gap-2 text-sm text-ink/65">
               <Icon name="shield" size={18} />
               Data hanya dipakai untuk mencarikan tiketmu.
             </p>
@@ -322,7 +322,7 @@ export default async function RequestPage({
             body="Kirim rute dan tanggalmu, kami balas secepatnya."
             waText="Assalamualaikum Temantiket, saya mau tanya tiket CGK - CAI."
           />
-          <p className="px-1 text-center text-xs text-ink/45">
+          <p className="px-1 text-center text-xs text-ink/60">
             Sudah punya order?{" "}
             <Link href="/lacak" className="underline">
               Lacak di sini

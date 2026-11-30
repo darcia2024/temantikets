@@ -44,14 +44,14 @@ export default async function PoinPage() {
         Poin
       </h1>
       <Card className="mt-4 text-center">
-        <p className="text-sm text-ink/60">Poin kamu</p>
+        <p className="text-sm text-ink/75">Poin kamu</p>
         <p className="text-6xl font-semibold text-brand-700 tracking-tight">
           {balance.toLocaleString("id-ID")}
         </p>
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-ink/75">
           setara {fmtMoney(balance * rules.pointValueIdr, "IDR")} potongan
         </p>
-        <p className="mt-2 text-xs text-ink/50">
+        <p className="mt-2 text-xs text-ink/65">
           Tukarkan saat pesan berikutnya: bilang saja di WhatsApp mau pakai
           poin.
         </p>
@@ -59,14 +59,14 @@ export default async function PoinPage() {
 
       <SectionTitle>Ajak teman</SectionTitle>
       <Card className="space-y-3">
-        <p className="text-sm text-ink/75">
+        <p className="text-sm text-ink/80">
           Teman yang pesan pakai kodemu: kamu dapat{" "}
           <span className="font-semibold">{rules.referralBonus} poin</span> (
           {fmtMoney(rules.referralBonus * rules.pointValueIdr, "IDR")}) setelah
           order pertamanya jadi.
         </p>
         <div className="rounded-xl bg-brand-50 p-3 text-center ring-1 ring-brand-100">
-          <p className="text-xs text-ink/55">Kode ajakan kamu</p>
+          <p className="text-xs text-ink/65">Kode ajakan kamu</p>
           <p className="font-mono text-2xl font-bold tracking-widest text-brand-700">
             {code}
           </p>
@@ -79,13 +79,13 @@ export default async function PoinPage() {
         >
           Bagikan lewat WhatsApp
         </a>
-        <p className="text-xs text-ink/55">
+        <p className="text-xs text-ink/65">
           {friends[0].n} teman pakai kodemu · {paid.n} sudah order
         </p>
       </Card>
 
       <SectionTitle>Cara dapat poin</SectionTitle>
-      <Card className="space-y-1 text-sm text-ink/75">
+      <Card className="space-y-1 text-sm text-ink/80">
         <p>
           • Tiket pesawat: poin dihitung dari nilai pesanan, masuk saat tiket
           issued.
@@ -114,7 +114,7 @@ export default async function PoinPage() {
                 <p className="font-medium">
                   {pointKindLabel[h.kind] ?? h.kind}
                 </p>
-                <p className="text-xs text-ink/55">
+                <p className="text-xs text-ink/65">
                   {h.note ?? ""} ·{" "}
                   {fmtDate(h.createdAt.toISOString().slice(0, 10))}
                 </p>

@@ -216,8 +216,8 @@
   --color-gray-100: #edf2f8;
   --color-gray-200: #dbe4ef;
   --color-gray-300: #c0cddc;
-  --color-gray-400: #8d9db3;
-  --color-gray-500: #64758c;
+  --color-gray-400: #6c7e96;
+  --color-gray-500: #536379;
   --color-gray-600: #4a5a70;
   --color-gray-700: #344257;
   --color-gray-800: #1f2d43;
@@ -227,8 +227,8 @@
   --color-slate-100: #edf2f8;
   --color-slate-200: #dbe4ef;
   --color-slate-300: #c0cddc;
-  --color-slate-400: #8d9db3;
-  --color-slate-500: #64758c;
+  --color-slate-400: #6c7e96;
+  --color-slate-500: #536379;
   --color-slate-600: #4a5a70;
   --color-slate-700: #344257;
   --color-slate-800: #1f2d43;
@@ -238,8 +238,8 @@
   --color-zinc-100: #edf2f8;
   --color-zinc-200: #dbe4ef;
   --color-zinc-300: #c0cddc;
-  --color-zinc-400: #8d9db3;
-  --color-zinc-500: #64758c;
+  --color-zinc-400: #6c7e96;
+  --color-zinc-500: #536379;
   --color-zinc-600: #4a5a70;
   --color-zinc-700: #344257;
   --color-zinc-800: #1f2d43;
@@ -249,8 +249,8 @@
   --color-neutral-100: #edf2f8;
   --color-neutral-200: #dbe4ef;
   --color-neutral-300: #c0cddc;
-  --color-neutral-400: #8d9db3;
-  --color-neutral-500: #64758c;
+  --color-neutral-400: #6c7e96;
+  --color-neutral-500: #536379;
   --color-neutral-600: #4a5a70;
   --color-neutral-700: #344257;
   --color-neutral-800: #1f2d43;
@@ -260,8 +260,8 @@
   --color-stone-100: #edf2f8;
   --color-stone-200: #dbe4ef;
   --color-stone-300: #c0cddc;
-  --color-stone-400: #8d9db3;
-  --color-stone-500: #64758c;
+  --color-stone-400: #6c7e96;
+  --color-stone-500: #536379;
   --color-stone-600: #4a5a70;
   --color-stone-700: #344257;
   --color-stone-800: #1f2d43;
@@ -269,39 +269,29 @@
   --color-stone-950: #071328;
 }
 
-/* Shared sky surfaces (owner's choice: bright sky blue, light dominant).
-   Every coloured block uses these, so the whole site stays one family of blues. */
+/* Shared sky surfaces (owner's choice: sky blue, but text must stay easy to read).
+   Where text sits the blue is #0369a1â€“#0277b8, so white text keeps a 4.5:1+ contrast;
+   only the far corner fades lighter. Every coloured block uses these. */
 @utility bg-ocean {
   background:
     radial-gradient(
-      70% 70% at 88% 0%,
-      rgb(255 255 255 / 0.32),
+      60% 60% at 92% 0%,
+      rgb(255 255 255 / 0.1),
       transparent 60%
     ),
-    radial-gradient(
-      60% 60% at 0% 100%,
-      rgb(186 226 253 / 0.45),
-      transparent 60%
-    ),
-    linear-gradient(165deg, #0a8bd4 0%, #22a6ec 48%, #63c3f8 100%);
+    linear-gradient(165deg, #035f93 0%, #0373b0 50%, #0a86c6 100%);
 }
 @utility bg-ocean-card {
   background:
     radial-gradient(
-      85% 90% at 100% 0%,
-      rgb(255 255 255 / 0.3),
+      80% 90% at 100% 0%,
+      rgb(255 255 255 / 0.1),
       transparent 58%
     ),
-    linear-gradient(140deg, #0784cc 0%, #1aa2ea 58%, #4dbaf6 100%);
+    linear-gradient(140deg, #035f93 0%, #0373b0 60%, #0a84c4 100%);
 }
 @utility bg-ocean-deep {
-  background:
-    radial-gradient(
-      60% 80% at 100% 0%,
-      rgb(255 255 255 / 0.14),
-      transparent 60%
-    ),
-    linear-gradient(180deg, #0a7cc2 0%, #0868a8 100%);
+  background: linear-gradient(180deg, #045786 0%, #034a73 100%);
 }
 @utility bg-ocean-bar {
   background: linear-gradient(180deg, #7ccbfb 0%, #0284c7 100%);

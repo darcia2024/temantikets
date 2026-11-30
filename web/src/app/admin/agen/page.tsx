@@ -177,9 +177,9 @@ export default async function AgentsPage({
                   <div className="min-w-0">
                     <p className="font-semibold">{m.title}</p>
                     {m.description && (
-                      <p className="text-sm text-ink/55">{m.description}</p>
+                      <p className="text-sm text-ink/65">{m.description}</p>
                     )}
-                    <p className="mt-1 text-xs text-ink/45">
+                    <p className="mt-1 text-xs text-ink/60">
                       {m.endsOn
                         ? `Berlaku sampai ${fmtDate(m.endsOn)}`
                         : "Tanpa batas waktu"}{" "}
@@ -212,7 +212,7 @@ export default async function AgentsPage({
                             {a.name}
                           </span>
                           {at ? (
-                            <span className="text-xs font-medium text-ink/50">
+                            <span className="text-xs font-medium text-ink/65">
                               ✓ Sudah dapat · {fmtDate(at)}
                             </span>
                           ) : (
