@@ -31,6 +31,7 @@ import {
   updateVoa,
   uploadVoaFiles,
 } from "../actions";
+import { AdminTrackingSection } from "@/components/admin-tracking-section";
 import { Flash } from "@/components/flash";
 import { VoaFields } from "../voa-form";
 
@@ -262,6 +263,8 @@ export default async function VoaPage({
           </WaButton>
         )}
       </Card>
+
+      <AdminTrackingSection kind="voa" orderId={id} />
 
       <SectionTitle>Pemohon</SectionTitle>
       <Card>

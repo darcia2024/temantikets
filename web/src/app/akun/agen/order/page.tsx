@@ -1,0 +1,194 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { and, desc, eq, max, ne, notInArray } from "drizzle-orm";
+import { Card, Empty, SectionTitle } from "@/components/ui";
+import { getDb, schema } from "@/db";
+import { requireMember } from "@/lib/member";
+import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
+import { agentStepsFor } from "@/lib/tracking";
+
+export const metadata = { title: "Tracking order customer" };
+
+type Row = {
+  kind: "tiket" | "voa";
+  id: number;
+  code: string;
+  customer: string;
+  status: string;
+  statusLabel: string;
+  when: string;
+  lastUpdate: Date | null;
+  canStep: boolean;
+};
+
+function OrderList({ items }: { items: Row[] }) {
+  return (
+    <ul className="divide-y divide-ink/5">
+      {items.map((r) => (
+        <li key={`${r.kind}-${r.id}`}>
+          <Link
+            href={`/akun/agen/order/${r.kind}/${r.id}`}
+            className="flex items-center justify-between gap-3 py-3.5 hover:bg-ink/[0.02]"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-medium">
+                {r.code} · {r.customer}
+              </span>
+              <span className="block text-xs text-ink/65">
+                {r.when}
+                {r.lastUpdate
+                  ? ` · kabar terakhir ${fmtDate(r.lastUpdate)}`
+                  : " · belum ada kabar"}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              {r.canStep && (
+                <span className="rounded-full bg-sky-brand/15 px-2 py-0.5 text-[11px] font-medium text-brand-700">
+                  bisa ditandai
+                </span>
+              )}
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-100">
+                {r.statusLabel}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Every order of the agent's own customers, with the latest tracking update. */
+export default async function AgentOrdersPage() {
+  const me = await requireMember();
+  if (me.agentStatus !== "aktif") redirect("/akun/agen");
+  const db = await getDb();
+
+  const lastBooking = db
+    .select({
+      id: schema.orderUpdates.bookingId,
+      at: max(schema.orderUpdates.createdAt).as("at"),
+    })
+    .from(schema.orderUpdates)
+    .groupBy(schema.orderUpdates.bookingId)
+    .as("lb");
+  const lastVoa = db
+    .select({
+      id: schema.orderUpdates.voaId,
+      at: max(schema.orderUpdates.createdAt).as("at"),
+    })
+    .from(schema.orderUpdates)
+    .groupBy(schema.orderUpdates.voaId)
+    .as("lv");
+
+  const [bookings, voas] = await Promise.all([
+    db
+      .select({
+        b: schema.bookings,
+        customer: schema.customers.name,
+        last: lastBooking.at,
+      })
+      .from(schema.bookings)
+      .innerJoin(
+        schema.customers,
+        eq(schema.customers.id, schema.bookings.customerId),
+      )
+      .leftJoin(lastBooking, eq(lastBooking.id, schema.bookings.id))
+      .where(
+        and(
+          eq(schema.customers.referredById, me.id),
+          // Offers are still being priced on WhatsApp; nothing to track yet.
+          notInArray(schema.bookings.status, ["penawaran", "batal"]),
+        ),
+      )
+      .orderBy(desc(schema.bookings.createdAt))
+      .limit(100),
+    db
+      .select({
+        v: schema.voaOrders,
+        customer: schema.customers.name,
+        last: lastVoa.at,
+      })
+      .from(schema.voaOrders)
+      .innerJoin(
+        schema.customers,
+        eq(schema.customers.id, schema.voaOrders.customerId),
+      )
+      .leftJoin(lastVoa, eq(lastVoa.id, schema.voaOrders.id))
+      .where(
+        and(
+          eq(schema.customers.referredById, me.id),
+          ne(schema.voaOrders.status, "batal"),
+        ),
+      )
+      .orderBy(desc(schema.voaOrders.createdAt))
+      .limit(100),
+  ]);
+
+  const rows: Row[] = [
+    ...bookings.map(({ b, customer, last }) => ({
+      kind: "tiket" as const,
+      id: b.id,
+      code: b.code,
+      customer,
+      status: b.status,
+      statusLabel: bookingStatusMeta[b.status].label,
+      when: b.departAt
+        ? `Berangkat ${fmtDateTime(b.departAt, routeTimeZone(b.route))}`
+        : `${b.route}`,
+      lastUpdate: last ? new Date(last) : null,
+      canStep: agentStepsFor("tiket", b.status).length > 0,
+    })),
+    ...voas.map(({ v, customer, last }) => ({
+      kind: "voa" as const,
+      id: v.id,
+      code: v.code,
+      customer,
+      status: v.status,
+      statusLabel: voaStatusMeta[v.status].label,
+      when: v.arrivalAt
+        ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}`
+        : `${v.pax} orang`,
+      lastUpdate: last ? new Date(last) : null,
+      canStep: agentStepsFor("voa", v.status).length > 0,
+    })),
+  ];
+  // Orders waiting for a step first, then the rest by newest code.
+  const active = rows.filter((r) => !["selesai"].includes(r.status));
+  const done = rows.filter((r) => r.status === "selesai");
+  active.sort((a, b) => Number(b.canStep) - Number(a.canStep));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">
+          Tracking order customer
+        </h1>
+        <p className="mt-1 text-sm text-ink/70">
+          Kirim kabar progres ke customer-mu, atau tandai langkah seperti
+          dokumen diterima dan sudah berangkat. Status pembayaran, issued, dan
+          OK to Board tetap diurus Temantiket.
+        </p>
+      </div>
+      <section>
+        <SectionTitle>Berjalan ({active.length})</SectionTitle>
+        <Card>
+          {active.length ? (
+            <OrderList items={active} />
+          ) : (
+            <Empty>Belum ada order berjalan dari customer kamu.</Empty>
+          )}
+        </Card>
+      </section>
+      {done.length > 0 && (
+        <section>
+          <SectionTitle>Selesai ({done.length})</SectionTitle>
+          <Card>
+            <OrderList items={done} />
+          </Card>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,117 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { audit, fail, guard, UserError } from "@/lib/action";
+import { requireOwner } from "@/lib/auth";
+import { bool, str } from "@/lib/form";
+import { requireMember } from "@/lib/member";
+import {
+  addOrderUpdate,
+  TRACKING_ERRORS,
+  type OrderKind,
+} from "@/lib/tracking";
+
+function parseKind(kind: string): OrderKind {
+  if (kind !== "tiket" && kind !== "voa") fail("Jenis order tidak valid.");
+  return kind;
+}
+
+async function orderCode(kind: OrderKind, id: number): Promise<string | null> {
+  const db = await getDb();
+  if (kind === "tiket") {
+    const b = await db.query.bookings.findFirst({
+      where: eq(schema.bookings.id, id),
+      columns: { code: true },
+    });
+    return b?.code ?? null;
+  }
+  const v = await db.query.voaOrders.findFirst({
+    where: eq(schema.voaOrders.id, id),
+    columns: { code: true },
+  });
+  return v?.code ?? null;
+}
+
+function revalidateOrder(kind: OrderKind, id: number, code: string | null) {
+  revalidatePath(kind === "tiket" ? `/admin/tiket/${id}` : `/admin/voa/${id}`);
+  revalidatePath(`/akun/agen/order/${kind}/${id}`);
+  revalidatePath("/akun");
+  if (kind === "tiket") revalidatePath(`/akun/tiket/${id}`);
+  if (code) revalidatePath(`/lacak/${code}`);
+}
+
+/** Owner posts a tracking note (and optional photo) from the admin order page. */
+export async function postOwnerUpdate(
+  kind: string,
+  id: number,
+  formData: FormData,
+) {
+  await requireOwner();
+  const k = parseKind(kind);
+  const back = k === "tiket" ? `/admin/tiket/${id}` : `/admin/voa/${id}`;
+  await guard(
+    back,
+    async () => {
+      await addOrderUpdate({
+        kind: k,
+        orderId: id,
+        author: { type: "owner" },
+        message: str(formData, "message"),
+        isPublic: bool(formData, "isPublic"),
+        formData,
+      });
+      await audit(k === "tiket" ? "booking" : "voa", id, "tracking", null, {
+        message: str(formData, "message"),
+      });
+      revalidateOrder(k, id, await orderCode(k, id));
+    },
+    "Kabar tracking tersimpan.",
+  );
+}
+
+/** An agent posts a note and/or marks a light step on their own customer's order. */
+export async function postAgentUpdate(
+  kind: string,
+  id: number,
+  formData: FormData,
+) {
+  const me = await requireMember();
+  if (kind !== "tiket" && kind !== "voa") redirect("/akun/agen/order");
+  const k: OrderKind = kind;
+  const back = `/akun/agen/order/${k}/${id}`;
+  // Member pages show messages by key only, never free text from the URL.
+  let result = "ok=tracking_ok";
+  try {
+    const stepTo = str(formData, "step");
+    const res = await addOrderUpdate({
+      kind: k,
+      orderId: id,
+      author: { type: "agent", agentId: me.id },
+      message: str(formData, "message"),
+      stepTo,
+      isPublic: true,
+      formData,
+    });
+    await audit(
+      k === "tiket" ? "booking" : "voa",
+      id,
+      res.stepped ? `tracking+status->${res.status}` : "tracking",
+      null,
+      { message: str(formData, "message"), step: stepTo },
+      `agent:${me.id}`,
+    );
+    revalidateOrder(k, id, await orderCode(k, id));
+    revalidatePath("/admin");
+  } catch (err) {
+    unstable_rethrow(err);
+    if (!(err instanceof UserError)) throw err;
+    const key = (
+      Object.keys(TRACKING_ERRORS) as (keyof typeof TRACKING_ERRORS)[]
+    ).find((x) => TRACKING_ERRORS[x] === err.message);
+    result = `error=${key ?? "file"}`;
+  }
+  redirect(`${back}?${result}`);
+}

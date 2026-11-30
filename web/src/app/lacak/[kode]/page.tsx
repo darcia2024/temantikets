@@ -183,6 +183,30 @@ export default async function LacakPage({
             )}
           </Panel>
 
+          {/* Tracking notes from Temantiket or the customer's agent */}
+          {r.updates.length > 0 && (
+            <Panel icon="chat" title="Kabar terbaru">
+              <ol className="relative space-y-4 border-l-2 border-brand-100 pl-5">
+                {r.updates.map((u, i) => (
+                  <li key={`${u.at}-${i}`} className="relative">
+                    <span
+                      aria-hidden
+                      className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-white ${i === 0 ? "bg-brand-600" : "bg-brand-200"}`}
+                    />
+                    <p className="text-xs text-ink/65">
+                      <span className="font-medium text-ink/80">{u.by}</span>
+                      {" · "}
+                      {fmtDateTime(new Date(u.at))}
+                    </p>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
+                      {u.message}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
+
           {/* Timeline */}
           {!r.cancelled && (
             <Panel title="Perjalanan order">

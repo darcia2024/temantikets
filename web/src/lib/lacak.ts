@@ -3,6 +3,7 @@ import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
 import { ORDER_CODE } from "./codes";
 import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
+import { orderUpdates, type OrderKind } from "./tracking";
 
 export type LacakResult = {
   kind: "voa" | "tiket";
@@ -21,7 +22,18 @@ export type LacakResult = {
   departAt: string | null;
   mandub: string;
   updatedAt: string;
+  /** Public tracking notes, newest first. Text only: no photos or agent names on this public page. */
+  updates: { at: string; by: string; message: string }[];
 };
+
+async function publicUpdates(kind: OrderKind, id: number) {
+  const rows = await orderUpdates(kind, id, { publicOnly: true });
+  return rows.slice(0, 20).map((u) => ({
+    at: u.createdAt.toISOString(),
+    by: u.authorType === "owner" ? "Temantiket" : "Agen Temantiket",
+    message: u.message,
+  }));
+}
 
 // Tickets can be tracked once issued; before that the customer is still talking to us on WA.
 const TICKET_STEPS: { key: BookingStatus; label: string }[] = [
@@ -67,6 +79,7 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     departAt: null,
     mandub: mandubStatusMeta[v.mandubStatus].label,
     updatedAt: v.updatedAt.toISOString(),
+    updates: await publicUpdates("voa", v.id),
   };
 }
 
@@ -104,5 +117,6 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     departAt: b.departAt?.toISOString() ?? null,
     mandub: "",
     updatedAt: b.updatedAt.toISOString(),
+    updates: await publicUpdates("tiket", b.id),
   };
 }

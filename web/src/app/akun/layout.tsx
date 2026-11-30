@@ -39,6 +39,9 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
               ...(member.agentStatus
                 ? [{ href: "/akun/agen", label: "Agen" }]
                 : []),
+              ...(member.agentStatus === "aktif"
+                ? [{ href: "/akun/agen/order", label: "Tracking" }]
+                : []),
             ]}
           />
           <form action={logout}>

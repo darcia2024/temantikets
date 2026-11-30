@@ -696,6 +696,50 @@ export const bookingChanges = pgTable(
   ],
 );
 
+export const UPDATE_AUTHOR = ["owner", "agent"] as const;
+export type UpdateAuthor = (typeof UPDATE_AUTHOR)[number];
+
+// Order tracking timeline: progress notes from the owner or the customer's agent,
+// optionally with a photo and a light status step. Public ones show in Lacak and the customer's account.
+export const orderUpdates = pgTable(
+  "order_updates",
+  {
+    id: id(),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "cascade",
+    }),
+    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
+    authorType: text("author_type").$type<UpdateAuthor>().notNull(),
+    // The agent who wrote it (null for the owner).
+    agentId: fk("agent_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
+    message: text("message").notNull(),
+    fileId: fk("file_id").references(() => files.id, { onDelete: "set null" }),
+    // Set when the update also moved the order on, e.g. "konfirmasi" -> "dokumen".
+    statusFrom: text("status_from"),
+    statusTo: text("status_to"),
+    isPublic: boolean("is_public").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("order_updates_booking_id_idx").on(t.bookingId, t.createdAt),
+    index("order_updates_voa_id_idx").on(t.voaId, t.createdAt),
+    index("order_updates_agent_id_idx").on(t.agentId),
+    index("order_updates_file_id_idx").on(t.fileId),
+    check("order_updates_author_check", inList("author_type", UPDATE_AUTHOR)),
+    // Exactly one order.
+    check(
+      "order_updates_one_order_check",
+      sql`(booking_id is null) <> (voa_id is null)`,
+    ),
+    check(
+      "order_updates_message_check",
+      sql`length(message) between 1 and 1000`,
+    ),
+  ],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {

@@ -12,7 +12,9 @@ import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
 import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
+import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
 import { appUrl } from "@/lib/wa";
+import { OrderTimeline } from "@/components/order-timeline";
 import { uploadVoaDocs } from "./actions";
 
 export const metadata = { title: "Akun saya" };
@@ -80,6 +82,19 @@ function PayLinks({
       >
         Kirim link ke orang tua
       </a>
+    </div>
+  );
+}
+
+/** Latest 3 public tracking notes on an order card. */
+function News({ items }: { items: OrderUpdateView[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-4 rounded-2xl bg-canvas p-4">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink/65">
+        Kabar terbaru
+      </p>
+      <OrderTimeline updates={items.slice(0, 3)} />
     </div>
   );
 }
@@ -177,6 +192,17 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
     }),
   );
 
+  // Latest tracking notes from Temantiket or the customer's agent (public ones only).
+  const [bookingNews, voaNews] = await Promise.all([
+    Promise.all(
+      activeBookings.map((b) =>
+        orderUpdates("tiket", b.id, { publicOnly: true }),
+      ),
+    ),
+    Promise.all(
+      activeVoas.map((v) => orderUpdates("voa", v.id, { publicOnly: true })),
+    ),
+  ]);
   return (
     <>
       <PublicFlash sp={sp} />
@@ -251,6 +277,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   </p>
                 )}
                 <Files files={tickets} label="E-ticket" />
+                <News items={bookingNews[i]} />
                 <Link
                   href={`/akun/tiket/${b.id}`}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
@@ -331,6 +358,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 )}
                 <Files files={otb} label="OK to Board" />
                 <Files files={sent} label="File yang sudah kamu kirim" />
+                <News items={voaNews[i]} />
                 {token && (
                   <PayLinks
                     token={token}

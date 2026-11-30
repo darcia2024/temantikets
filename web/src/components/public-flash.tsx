@@ -18,7 +18,14 @@ export const publicMessages = {
   agen_data: "Isi nama, nomor WhatsApp, dan rekening untuk pencairan komisi.",
   agen_sudah:
     "Nomor ini sudah terdaftar sebagai agen. Cek akunmu atau chat Temantiket.",
+  tracking_order: "Order tidak ditemukan.",
+  tracking_bukan: "Order ini bukan dari customer kamu.",
+  tracking_langkah:
+    "Langkah ini tidak bisa ditandai dari status order sekarang.",
+  tracking_kosong: "Tulis kabarnya atau lampirkan foto.",
+  tracking_berubah: "Status order baru saja berubah. Muat ulang halaman.",
   // success
+  tracking_ok: "Kabar tracking terkirim ke customer.",
   agen_terkirim:
     "Pendaftaran agen terkirim. Temantiket akan cek dan menghubungimu lewat WhatsApp.",
   terkirim:

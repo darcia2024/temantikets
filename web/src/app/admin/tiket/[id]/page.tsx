@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
+import { AdminTrackingSection } from "@/components/admin-tracking-section";
 import { Flash } from "@/components/flash";
 import { ChangesSection } from "./changes-section";
 import { getDb, schema } from "@/db";
@@ -231,6 +232,8 @@ export default async function BookingPage({
           </Card>
         </>
       )}
+
+      <AdminTrackingSection kind="tiket" orderId={id} />
 
       <SectionTitle>Penumpang</SectionTitle>
       <Card>
