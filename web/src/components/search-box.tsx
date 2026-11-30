@@ -99,13 +99,16 @@ function Pax({
 const dateInput =
   "mt-0.5 block w-full bg-transparent font-semibold text-ink outline-none [color-scheme:light]";
 
+/** 2027-01-15 → 15/01/2027 */
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+
 export function SearchBox({
   tiers,
   ownerWa,
   lacak,
 }: {
   tiers: VoaTier[];
-  ownerWa: string | null;
+  ownerWa: string;
   lacak: (formData: FormData) => Promise<void>;
 }) {
   const [tab, setTab] = useState<Tab>("tiket");
@@ -120,12 +123,17 @@ export function SearchBox({
   const tier = tiers.find(
     (t) => t.minPax <= voaPax && (t.maxPax ?? Infinity) >= voaPax,
   );
-  const voaText = `Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express untuk ${voaPax} orang${
-    arrive ? `, tiba di Kairo ${arrive.split("-").reverse().join("/")}` : ""
-  }.`;
-  const voaHref = ownerWa
-    ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(voaText)}`
-    : `/request?voa=1&pax=${voaPax}`;
+  const voaText = [
+    "Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express:",
+    `Jumlah orang: ${voaPax}`,
+    `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
+    ...(tier?.rateUsd != null
+      ? [`Tarif di website: $${tier.rateUsd}/orang (${tier.label})`]
+      : []),
+    "",
+    "Mohon info langkah selanjutnya.",
+  ].join("\n");
+  const voaHref = `https://wa.me/${ownerWa}?text=${encodeURIComponent(voaText)}`;
 
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: "tiket", label: "Tiket pesawat", icon: ICON.plane },
@@ -168,7 +176,25 @@ export function SearchBox({
 
       <div className="p-4 sm:p-6">
         {tab === "tiket" && (
-          <form action="/request" method="get">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const depart = String(fd.get("departDate") ?? "");
+              const back = String(fd.get("returnDate") ?? "");
+              const lines = [
+                "Assalamualaikum Temantiket, saya mau cari tiket pesawat:",
+                `Rute: ${CITY[from].city} (${from}) → ${CITY[to].city} (${to})`,
+                `Jenis: ${roundTrip ? "Pulang-pergi" : "Sekali jalan"}`,
+                `Berangkat: ${dmy(depart)}`,
+                ...(roundTrip && back ? [`Pulang: ${dmy(back)}`] : []),
+                `Penumpang: ${pax} orang`,
+                "",
+                "Mohon info pilihan maskapai dan harganya.",
+              ];
+              window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
+            }}
+          >
             <div className="mb-4 flex gap-2" role="radiogroup">
               {[
                 { v: false, l: "Sekali jalan" },
@@ -190,7 +216,6 @@ export function SearchBox({
                 </button>
               ))}
             </div>
-            <input type="hidden" name="route" value={`${from}-${to}`} />
             <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
               <div className="relative grid grid-cols-2 gap-3">
                 {[from, to].map((code, i) => (
@@ -218,6 +243,7 @@ export function SearchBox({
                     type="date"
                     name="departDate"
                     min={today}
+                    required
                     className={dateInput}
                     aria-label="Tanggal berangkat"
                   />
@@ -231,6 +257,7 @@ export function SearchBox({
                       type="date"
                       name="returnDate"
                       min={today}
+                      required
                       className={dateInput}
                       aria-label="Tanggal pulang"
                     />
@@ -246,15 +273,14 @@ export function SearchBox({
                 </Box>
               </div>
               <Pax value={pax} onChange={setPax} />
-              <input type="hidden" name="pax" value={pax} />
               <button type="submit" className={submit}>
                 <Svg d={ICON.search} />
                 Cari tiket
               </button>
             </div>
             <p className="mt-4 text-sm text-ink/55">
-              Kami bandingkan beberapa maskapai dan kirim penawaran harga
-              terbaru lewat WhatsApp.
+              Tombol ini membuka WhatsApp Temantiket dengan detail perjalananmu.
+              Kami kirim pilihan maskapai dan harga terbaru.
             </p>
           </form>
         )}
@@ -315,7 +341,7 @@ export function SearchBox({
                 <input
                   name="kode"
                   required
-                  placeholder="VOA-2611-AB3K"
+                  placeholder="VOA-2611-AB3K / TT-2611-AB3K"
                   autoCapitalize="characters"
                   aria-label="Kode order"
                   className="mt-0.5 block w-full bg-transparent font-semibold uppercase text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-ink/35"
@@ -327,7 +353,8 @@ export function SearchBox({
               </button>
             </div>
             <p className="mt-4 text-sm text-ink/55">
-              Lihat status OK to Board dan penjemputan Mandub. Punya akun?{" "}
+              Untuk yang sudah pesan VOA Mesir Express atau tiketnya sudah
+              issued. Punya akun?{" "}
               <a href="/akun" className="font-medium text-brand-700 underline">
                 Buka Akun saya
               </a>

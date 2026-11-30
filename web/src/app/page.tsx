@@ -296,7 +296,8 @@ function Chip({
 
 export default async function Home() {
   const tiers = await loadTiers();
-  const ownerWa = process.env.OWNER_WA;
+  // Owner's WhatsApp (0813-1150-6025) unless OWNER_WA says otherwise.
+  const ownerWa = process.env.OWNER_WA || "6281311506025";
   const waTiket = ownerWa
     ? waLink(
         ownerWa,
@@ -441,11 +442,7 @@ export default async function Home() {
               sub="Terminal 2 · Bandara Kairo"
             />
             <div className="rounded-[26px] bg-white/15 p-1.5 ring-1 ring-white/25 backdrop-blur sm:p-2.5">
-              <SearchBox
-                tiers={tiers}
-                ownerWa={ownerWa ?? null}
-                lacak={lacak}
-              />
+              <SearchBox tiers={tiers} ownerWa={ownerWa} lacak={lacak} />
             </div>
           </div>
         </section>

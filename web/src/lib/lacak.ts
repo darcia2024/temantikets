@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import type { BookingStatus } from "@/db/schema";
 import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
 
 export type LacakResult = {
+  kind: "voa" | "tiket";
   code: string;
   status: string;
   statusLabel: string;
@@ -10,19 +12,38 @@ export type LacakResult = {
   steps: { key: string; label: string; done: boolean; current: boolean }[];
   arrivalAt: string | null;
   flightNo: string | null;
+  /** Tickets only: route and departure time. */
+  route: string | null;
+  airline: string | null;
+  departAt: string | null;
   mandub: string;
   updatedAt: string;
+};
+
+// Tickets can be tracked once issued; before that the customer is still talking to us on WA.
+const TICKET_STEPS: { key: BookingStatus; label: string }[] = [
+  { key: "issued", label: "Tiket issued, e-ticket dikirim ke WhatsApp" },
+  { key: "berangkat", label: "Sudah berangkat" },
+  { key: "selesai", label: "Perjalanan selesai" },
+];
+const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
+  issued: "Tiket sudah issued",
+  berangkat: "Sudah berangkat",
+  selesai: "Perjalanan selesai",
+  perubahan: "Sedang diproses perubahan jadwal / refund",
 };
 
 /** Public order status. Deliberately contains no names, phone numbers or passport data. */
 export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   const code = rawCode.trim().toUpperCase();
+  if (/^TT-\d{4}-[A-Z0-9]{4}$/.test(code)) return lacakTicket(code);
   if (!/^VOA-\d{4}-[A-Z0-9]{4}$/.test(code)) return null;
   const db = await getDb();
   const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.code, code) });
   if (!v) return null;
   const idx = VOA_PUBLIC_STEPS.indexOf(v.status);
   return {
+    kind: "voa",
     code: v.code,
     status: v.status,
     statusLabel: voaStatusMeta[v.status].public,
@@ -35,7 +56,39 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     })),
     arrivalAt: v.arrivalAt?.toISOString() ?? null,
     flightNo: v.flightNo,
+    route: null,
+    airline: null,
+    departAt: null,
     mandub: mandubStatusMeta[v.mandubStatus].label,
     updatedAt: v.updatedAt.toISOString(),
+  };
+}
+
+async function lacakTicket(code: string): Promise<LacakResult | null> {
+  const db = await getDb();
+  const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.code, code) });
+  const label = b && TICKET_LABEL[b.status];
+  if (!b || !label) return null; // not issued yet (or cancelled)
+  // "perubahan" sits after issued; show issued as done.
+  const idx = b.status === "perubahan" ? 0 : TICKET_STEPS.findIndex((s) => s.key === b.status);
+  return {
+    kind: "tiket",
+    code: b.code,
+    status: b.status,
+    statusLabel: label,
+    cancelled: false,
+    steps: TICKET_STEPS.map((s, i) => ({
+      key: s.key,
+      label: s.label,
+      done: i < idx || (i === idx && (b.status === "selesai" || b.status === "perubahan")),
+      current: i === idx && b.status !== "selesai" && b.status !== "perubahan",
+    })),
+    arrivalAt: null,
+    flightNo: null,
+    route: b.route,
+    airline: b.airline,
+    departAt: b.departAt?.toISOString() ?? null,
+    mandub: "",
+    updatedAt: b.updatedAt.toISOString(),
   };
 }

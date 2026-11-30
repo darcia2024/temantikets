@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Card } from "@/components/ui";
 import { lacakOrder } from "@/lib/lacak";
-import { fmtDateTime, TZ_CAIRO } from "@/lib/time";
+import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 
-export const metadata = { title: "Lacak Order VOA", robots: { index: false } };
+export const metadata = { title: "Lacak Order", robots: { index: false } };
 
 export default async function LacakPage({ params }: PageProps<"/lacak/[kode]">) {
   const { kode } = await params;
@@ -13,11 +13,14 @@ export default async function LacakPage({ params }: PageProps<"/lacak/[kode]">) 
     <main className="bg-sky-hero min-h-dvh px-4 py-8">
      <div className="mx-auto max-w-md">
       <Logo size={30} />
-      <h1 className="mt-6 font-display text-4xl font-extrabold uppercase italic leading-none text-brand-700">Lacak Order VOA</h1>
-      <p className="mb-4 mt-1 text-sm text-ink/60">VOA Mesir Express</p>
+      <h1 className="mt-6 font-display text-4xl font-extrabold uppercase italic leading-none text-brand-700">Lacak Order</h1>
+      <p className="mb-4 mt-1 text-sm text-ink/60">{r?.kind === "tiket" ? "Tiket pesawat" : "VOA Mesir Express"}</p>
       {!r ? (
         <Card>
-          <p className="text-sm">Kode order tidak ditemukan. Cek lagi kode dari admin (contoh: VOA-2611-AB3K).</p>
+          <p className="text-sm">
+            Kode order tidak ditemukan. Lacak berlaku untuk order VOA Mesir Express dan tiket yang sudah issued. Cek lagi
+            kode dari WhatsApp (contoh: VOA-2611-AB3K atau TT-2611-AB3K).
+          </p>
           <Link href="/lacak" className="mt-3 inline-block text-sm text-brand-600 underline">
             Coba kode lain
           </Link>
@@ -26,6 +29,13 @@ export default async function LacakPage({ params }: PageProps<"/lacak/[kode]">) 
         <Card>
           <p className="font-mono text-sm text-gray-500">{r.code}</p>
           <p className="mt-1 text-lg font-semibold">{r.statusLabel}</p>
+          {r.kind === "tiket" && (
+            <p className="text-sm text-gray-600">
+              {r.route?.replace("-", " → ")}
+              {r.airline ? ` · ${r.airline}` : ""}
+              {r.departAt && r.route ? ` · berangkat ${fmtDepart({ departAt: new Date(r.departAt), route: r.route })}` : ""}
+            </p>
+          )}
           {r.arrivalAt && (
             <p className="text-sm text-gray-600">
               Jadwal tiba: {fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}

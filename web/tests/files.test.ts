@@ -80,4 +80,24 @@ describe("lacak API", () => {
     const other = await lacak(req("https://evil.example"), ctx);
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
   });
+
+  it("tracks a ticket only once it is issued", async () => {
+    const { lacakOrder } = await import("@/lib/lacak");
+    const db = await getDb();
+    // TT-2611-UPLD is still "penawaran": not trackable yet.
+    expect(await lacakOrder("tt-2611-upld")).toBeNull();
+
+    await db.update(schema.bookings).set({ status: "issued", airline: "EgyptAir" });
+    const r = await lacakOrder("tt-2611-upld");
+    expect(r).toMatchObject({ kind: "tiket", statusLabel: "Tiket sudah issued", route: "CGK-CAI", airline: "EgyptAir" });
+    expect(r!.steps.map((s) => [s.done, s.current])).toEqual([
+      [false, true],
+      [false, false],
+      [false, false],
+    ]);
+    expect(JSON.stringify(r)).not.toMatch(/Upload Tes|6281200000077/);
+
+    await db.update(schema.bookings).set({ status: "batal" });
+    expect(await lacakOrder("TT-2611-UPLD")).toBeNull();
+  });
 });
