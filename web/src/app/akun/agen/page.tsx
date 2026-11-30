@@ -20,7 +20,7 @@ export default async function AgenAkunPage() {
   if (me.agentStatus !== "aktif") {
     return (
       <>
-        <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none text-brand-700">
+        <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
           Agen
         </h1>
         <Card className="mt-4 space-y-2 text-sm text-ink/75">
@@ -73,12 +73,12 @@ export default async function AgenAkunPage() {
 
   return (
     <>
-      <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none text-brand-700">
+      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
         Agen
       </h1>
       <Card className="mt-4 text-center">
         <p className="text-sm text-ink/60">Saldo komisi</p>
-        <p className="font-display text-5xl font-extrabold italic text-brand-700">
+        <p className="text-5xl font-semibold text-brand-700 tracking-tight">
           {fmtCommission(balance.IDR, "IDR")}
         </p>
         {balance.USD !== 0 && (

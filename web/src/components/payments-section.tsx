@@ -10,7 +10,12 @@ import { appUrl, templates, waLink } from "@/lib/wa";
 import { SubmitButton } from "./submit-button";
 import { Badge, Card, Empty, Field, Input, SectionTitle, Select } from "./ui";
 
-const kindLabel: Record<string, string> = { dp: "DP", pelunasan: "Pelunasan", penuh: "Lunas", refund: "Refund" };
+const kindLabel: Record<string, string> = {
+  dp: "DP",
+  pelunasan: "Pelunasan",
+  penuh: "Lunas",
+  refund: "Refund",
+};
 
 export async function PaymentsSection({
   target,
@@ -34,7 +39,11 @@ export async function PaymentsSection({
   const rows = await db
     .select()
     .from(schema.payments)
-    .where(target.bookingId ? eq(schema.payments.bookingId, target.bookingId) : eq(schema.payments.voaId, target.voaId!))
+    .where(
+      target.bookingId
+        ? eq(schema.payments.bookingId, target.bookingId)
+        : eq(schema.payments.voaId, target.voaId!),
+    )
     .orderBy(desc(schema.payments.receivedAt));
 
   return (
@@ -47,21 +56,43 @@ export async function PaymentsSection({
           {rows.map((p) => {
             const link = appUrl(`/kwitansi/${p.receiptToken}`);
             return (
-              <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-3 px-4 py-3"
+              >
                 <div>
                   <p className="font-medium">
-                    {fmtMoney(p.amount, p.currency)} <Badge tone={p.kind === "refund" ? "red" : "green"}>{kindLabel[p.kind]}</Badge>
+                    {fmtMoney(p.amount, p.currency)}{" "}
+                    <Badge tone={p.kind === "refund" ? "red" : "green"}>
+                      {kindLabel[p.kind]}
+                    </Badge>
                   </p>
                   <p className="text-xs text-gray-500">
-                    {p.method === "tunai" ? `Tunai, dipegang ${p.receivedBy}` : p.method} · {fmtDateTime(p.receivedAt)}
+                    {p.method === "tunai"
+                      ? `Tunai, dipegang ${p.receivedBy}`
+                      : p.method}{" "}
+                    · {fmtDateTime(p.receivedAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
-                  <Link href={`/kwitansi/${p.receiptToken}`} target="_blank" className="text-brand-600 underline">
+                  <Link
+                    href={`/kwitansi/${p.receiptToken}`}
+                    target="_blank"
+                    className="text-brand-600 underline"
+                  >
                     Kwitansi
                   </Link>
                   <a
-                    href={waLink(customer.wa, templates.kwitansi(customer.name, label, p.amount, p.currency, link))}
+                    href={waLink(
+                      customer.wa,
+                      templates.kwitansi(
+                        customer.name,
+                        label,
+                        p.amount,
+                        p.currency,
+                        link,
+                      ),
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-semibold text-[#178a45] underline"
@@ -84,8 +115,13 @@ export async function PaymentsSection({
         </Card>
       )}
       <details className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-        <summary className="cursor-pointer text-sm font-semibold text-brand-600">+ Catat pembayaran</summary>
-        <form action={recordPayment.bind(null, target, back)} className="mt-4 space-y-3">
+        <summary className="cursor-pointer text-sm font-semibold text-brand-600">
+          + Catat pembayaran
+        </summary>
+        <form
+          action={recordPayment.bind(null, target, back)}
+          className="mt-4 space-y-3"
+        >
           <div className="grid grid-cols-2 gap-3">
             <Field label="Jenis">
               <Select name="kind" defaultValue={defaultKind}>
@@ -112,11 +148,19 @@ export async function PaymentsSection({
             </Field>
             <div className="col-span-2">
               <Field label="Nominal">
-                <Input name="amount" inputMode="decimal" required defaultValue={suggested ?? ""} />
+                <Input
+                  name="amount"
+                  inputMode="decimal"
+                  required
+                  defaultValue={suggested ?? ""}
+                />
               </Field>
             </div>
           </div>
-          <Field label="Uang tunai dipegang oleh" hint="Hanya untuk pembayaran tunai.">
+          <Field
+            label="Uang tunai dipegang oleh"
+            hint="Hanya untuk pembayaran tunai."
+          >
             <Select name="receivedBy" defaultValue="owner">
               {settings.cashHolders.map((h) => (
                 <option key={h}>{h}</option>

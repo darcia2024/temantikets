@@ -23,7 +23,12 @@ export function Logo({
       priority
       className={className}
       // Fixed width keeps the ratio even inside stretching flex containers.
-      style={{ height: size, width: Math.round(size * RATIO), maxWidth: "none", flexShrink: 0 }}
+      style={{
+        height: size,
+        width: Math.round(size * RATIO),
+        maxWidth: "none",
+        flexShrink: 0,
+      }}
     />
   );
 }

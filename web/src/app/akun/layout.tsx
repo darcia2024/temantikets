@@ -21,14 +21,25 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
         </Link>
         {member && (
           <form action={logout}>
-            <button className="text-xs font-semibold text-ink/50 underline">Keluar</button>
+            <button className="text-xs font-semibold text-ink/50 underline">
+              Keluar
+            </button>
           </form>
         )}
       </header>
       {member && (
         <nav className="mx-auto mt-4 flex max-w-lg gap-2 px-4">
-          {[...tabs, ...(member.agentStatus ? [{ href: "/akun/agen", label: "Agen" }] : [])].map((t) => (
-            <Link key={t.href} href={t.href} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100">
+          {[
+            ...tabs,
+            ...(member.agentStatus
+              ? [{ href: "/akun/agen", label: "Agen" }]
+              : []),
+          ].map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-ink ring-1 ring-ink/10 hover:bg-ink hover:text-white"
+            >
               {t.label}
             </Link>
           ))}

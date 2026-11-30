@@ -39,6 +39,11 @@ const links = [
     sub: "Tunai EGP belum disetor, transaksi, kurs",
   },
   {
+    href: "/admin/pantau",
+    title: "Pantau",
+    sub: "Pekerja (Mandub, kas tunai), kinerja agen, customer aktif & pasif",
+  },
+  {
     href: "/admin/agen",
     title: "Agen",
     sub: "Pendaftar baru, saldo komisi, catat pencairan",

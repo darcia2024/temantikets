@@ -11,21 +11,41 @@ import { fmtDateTime, TZ_CAIRO } from "@/lib/time";
 export const metadata = { title: "VOA" };
 
 const tabs: { key: string; label: string; statuses: VoaStatus[] }[] = [
-  { key: "aktif", label: "Aktif", statuses: ["konfirmasi", "dokumen", "dp", "otb_terbit", "lunas", "dijemput"] },
+  {
+    key: "aktif",
+    label: "Aktif",
+    statuses: [
+      "konfirmasi",
+      "dokumen",
+      "dp",
+      "otb_terbit",
+      "lunas",
+      "dijemput",
+    ],
+  },
   { key: "selesai", label: "Selesai", statuses: ["selesai"] },
   { key: "batal", label: "Batal", statuses: ["batal"] },
 ];
 
-export default async function VoaListPage({ searchParams }: PageProps<"/admin/voa">) {
+export default async function VoaListPage({
+  searchParams,
+}: PageProps<"/admin/voa">) {
   const sp = await searchParams;
   const tab = tabs.find((t) => t.key === sp.tab) ?? tabs[0];
   const db = await getDb();
   const rows = await db
     .select({ v: schema.voaOrders, customerName: schema.customers.name })
     .from(schema.voaOrders)
-    .innerJoin(schema.customers, eq(schema.customers.id, schema.voaOrders.customerId))
+    .innerJoin(
+      schema.customers,
+      eq(schema.customers.id, schema.voaOrders.customerId),
+    )
     .where(inArray(schema.voaOrders.status, tab.statuses))
-    .orderBy(tab.key === "aktif" ? asc(schema.voaOrders.arrivalAt) : desc(schema.voaOrders.arrivalAt))
+    .orderBy(
+      tab.key === "aktif"
+        ? asc(schema.voaOrders.arrivalAt)
+        : desc(schema.voaOrders.arrivalAt),
+    )
     .limit(200);
 
   return (
@@ -61,13 +81,16 @@ export default async function VoaListPage({ searchParams }: PageProps<"/admin/vo
                   <div>
                     <p className="font-semibold">{customerName}</p>
                     <p className="text-sm text-gray-600">
-                      {v.pax} orang · {v.flightNo ?? "-"} · tiba {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
+                      {v.pax} orang · {v.flightNo ?? "-"} · tiba{" "}
+                      {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
                     </p>
                     <p className="text-xs text-gray-400">
                       {v.code} · {fmtMoney(v.totalUsd, "USD")}
                     </p>
                   </div>
-                  <Badge tone={voaStatusMeta[v.status].tone}>{voaStatusMeta[v.status].label}</Badge>
+                  <Badge tone={voaStatusMeta[v.status].tone}>
+                    {voaStatusMeta[v.status].label}
+                  </Badge>
                 </div>
               </Card>
             </Link>

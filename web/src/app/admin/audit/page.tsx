@@ -33,23 +33,46 @@ const hrefFor = (entity: string, id: number | null) =>
             ? `/admin/supplier/${id}`
             : null;
 
-const HIDDEN = new Set(["updatedAt", "createdAt", "id", "receiptToken", "shareToken"]);
+const HIDDEN = new Set([
+  "updatedAt",
+  "createdAt",
+  "id",
+  "receiptToken",
+  "shareToken",
+]);
 
 /** Field-level diff for display: only keys whose value changed. */
-function diff(before: unknown, after: unknown): { key: string; from: unknown; to: unknown }[] {
+function diff(
+  before: unknown,
+  after: unknown,
+): { key: string; from: unknown; to: unknown }[] {
   const b = (before ?? {}) as Record<string, unknown>;
   const a = (after ?? {}) as Record<string, unknown>;
   // Updates often log only the changed fields in `after`; compare just those.
-  const keys = before && after ? Object.keys(a) : [...new Set([...Object.keys(b), ...Object.keys(a)])];
-  const same = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
-  return keys.filter((k) => !HIDDEN.has(k) && !same(b[k], a[k])).map((k) => ({ key: k, from: b[k], to: a[k] }));
+  const keys =
+    before && after
+      ? Object.keys(a)
+      : [...new Set([...Object.keys(b), ...Object.keys(a)])];
+  const same = (x: unknown, y: unknown) =>
+    JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  return keys
+    .filter((k) => !HIDDEN.has(k) && !same(b[k], a[k]))
+    .map((k) => ({ key: k, from: b[k], to: a[k] }));
 }
 
-const show = (v: unknown) => (v == null || v === "" ? "–" : typeof v === "object" ? JSON.stringify(v) : String(v));
+const show = (v: unknown) =>
+  v == null || v === ""
+    ? "–"
+    : typeof v === "object"
+      ? JSON.stringify(v)
+      : String(v);
 
-export default async function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
+export default async function AuditPage({
+  searchParams,
+}: PageProps<"/admin/audit">) {
   const sp = await searchParams;
-  const entity = typeof sp.entity === "string" && entityLabel[sp.entity] ? sp.entity : null;
+  const entity =
+    typeof sp.entity === "string" && entityLabel[sp.entity] ? sp.entity : null;
   const db = await getDb();
   const rows = await db
     .select()
@@ -62,7 +85,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     <>
       <PageHeader title="Audit log" back="/admin/lainnya" />
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/audit" className={`rounded-full px-3 py-1 text-xs font-medium ${!entity ? "bg-ink text-white" : "bg-white ring-1 ring-gray-200"}`}>
+        <Link
+          href="/admin/audit"
+          className={`rounded-full px-3 py-1 text-xs font-medium ${!entity ? "bg-ink text-white" : "bg-white ring-1 ring-gray-200"}`}
+        >
           Semua
         </Link>
         {Object.entries(entityLabel).map(([k, label]) => (
@@ -96,14 +122,22 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                     ) : null}{" "}
                     · {r.action}
                   </p>
-                  <Badge tone={r.actor === "owner" ? "blue" : "violet"}>{r.actor}</Badge>
+                  <Badge tone={r.actor === "owner" ? "blue" : "violet"}>
+                    {r.actor}
+                  </Badge>
                 </div>
-                <p className="text-xs text-gray-500">{fmtDateTime(r.createdAt)}</p>
+                <p className="text-xs text-gray-500">
+                  {fmtDateTime(r.createdAt)}
+                </p>
                 {changes.length > 0 && (
                   <ul className="mt-2 space-y-0.5 text-xs">
                     {changes.map((c) => (
                       <li key={c.key} className="break-all">
-                        <span className="font-mono text-gray-500">{c.key}</span>: <span className="text-red-700 line-through">{show(c.from)}</span>{" "}
+                        <span className="font-mono text-gray-500">{c.key}</span>
+                        :{" "}
+                        <span className="text-red-700 line-through">
+                          {show(c.from)}
+                        </span>{" "}
                         → <span className="text-emerald-700">{show(c.to)}</span>
                       </li>
                     ))}

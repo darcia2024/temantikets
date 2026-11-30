@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { subscribePush, testPush, unsubscribePush } from "@/app/admin/push-actions";
+import {
+  subscribePush,
+  testPush,
+  unsubscribePush,
+} from "@/app/admin/push-actions";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -18,10 +22,22 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
 
   useEffect(() => {
     async function init(): Promise<State> {
-      if (!vapidKey || !("serviceWorker" in navigator) || !("PushManager" in window)) return "unsupported";
-      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      if (
+        !vapidKey ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window)
+      )
+        return "unsupported";
+      const reg = await navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+        updateViaCache: "none",
+      });
       const sub = await reg.pushManager.getSubscription();
-      return Notification.permission === "denied" ? "denied" : sub ? "on" : "off";
+      return Notification.permission === "denied"
+        ? "denied"
+        : sub
+          ? "on"
+          : "off";
     }
     init()
       .then(setState)
@@ -32,14 +48,23 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
     setMsg("");
     try {
       const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidKey) });
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+      });
       await subscribePush(JSON.parse(JSON.stringify(sub)));
       setState("on");
       const n = await testPush();
-      setMsg(n > 0 ? "Notifikasi tes terkirim." : "Tersimpan, tapi tes belum terkirim.");
+      setMsg(
+        n > 0
+          ? "Notifikasi tes terkirim."
+          : "Tersimpan, tapi tes belum terkirim.",
+      );
     } catch {
       setState(Notification.permission === "denied" ? "denied" : "off");
-      setMsg("Gagal mengaktifkan. Di iPhone, pasang dulu ke Home Screen (Share → Add to Home Screen).");
+      setMsg(
+        "Gagal mengaktifkan. Di iPhone, pasang dulu ke Home Screen (Share → Add to Home Screen).",
+      );
     }
   }
 
@@ -67,12 +92,21 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
   return (
     <div className="rounded-2xl bg-brand-50 p-4 text-sm ring-1 ring-brand-100">
       {state === "denied" ? (
-        <p>Notifikasi diblokir di browser. Izinkan lewat pengaturan situs supaya alarm time limit bisa muncul.</p>
+        <p>
+          Notifikasi diblokir di browser. Izinkan lewat pengaturan situs supaya
+          alarm time limit bisa muncul.
+        </p>
       ) : (
         <>
           <p className="font-medium">Aktifkan alarm di HP ini?</p>
-          <p className="text-gray-600">Peringatan saat time limit HOLD tinggal 6 jam dan 2 jam, plus OK to Board yang mepet.</p>
-          <button onClick={enable} className="mt-2 rounded-xl bg-brand-600 px-4 py-2 font-semibold text-white">
+          <p className="text-gray-600">
+            Peringatan saat time limit HOLD tinggal 6 jam dan 2 jam, plus OK to
+            Board yang mepet.
+          </p>
+          <button
+            onClick={enable}
+            className="mt-2 rounded-xl bg-brand-600 px-4 py-2 font-semibold text-white"
+          >
             Aktifkan notifikasi
           </button>
         </>

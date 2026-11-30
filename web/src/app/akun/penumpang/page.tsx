@@ -11,22 +11,42 @@ import { savePassenger, uploadPassport } from "../actions";
 
 export const metadata = { title: "Penumpang tersimpan" };
 
-export default async function PenumpangPage({ searchParams }: PageProps<"/akun/penumpang">) {
+export default async function PenumpangPage({
+  searchParams,
+}: PageProps<"/akun/penumpang">) {
   const me = await requireMember();
   const sp = await searchParams;
   const db = await getDb();
-  const pax = await db.select().from(schema.passengers).where(eq(schema.passengers.customerId, me.id)).orderBy(asc(schema.passengers.id));
+  const pax = await db
+    .select()
+    .from(schema.passengers)
+    .where(eq(schema.passengers.customerId, me.id))
+    .orderBy(asc(schema.passengers.id));
   const photos = pax.length
     ? await db
-        .select({ passengerId: schema.files.passengerId, shareToken: schema.files.shareToken, filename: schema.files.filename })
+        .select({
+          passengerId: schema.files.passengerId,
+          shareToken: schema.files.shareToken,
+          filename: schema.files.filename,
+        })
         .from(schema.files)
-        .where(inArray(schema.files.passengerId, pax.map((p) => p.id)))
+        .where(
+          inArray(
+            schema.files.passengerId,
+            pax.map((p) => p.id),
+          ),
+        )
     : [];
 
   return (
     <>
-      <h1 className="font-display text-4xl font-extrabold uppercase italic leading-none text-brand-700">Penumpang</h1>
-      <p className="mb-4 mt-1 text-sm text-ink/60">Data paspor yang tersimpan, jadi tidak perlu kirim ulang tiap pesan tiket.</p>
+      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
+        Penumpang
+      </h1>
+      <p className="mb-4 mt-1 text-sm text-ink/60">
+        Data paspor yang tersimpan, jadi tidak perlu kirim ulang tiap pesan
+        tiket.
+      </p>
       <PublicFlash sp={sp} />
 
       {pax.length === 0 ? (
@@ -39,32 +59,58 @@ export default async function PenumpangPage({ searchParams }: PageProps<"/akun/p
             return (
               <Card key={p.id}>
                 <p className="font-semibold">
-                  {p.fullName} {p.isStudent && <Badge tone="blue">Pelajar</Badge>}
+                  {p.fullName}{" "}
+                  {p.isStudent && <Badge tone="blue">Pelajar</Badge>}
                 </p>
                 <p className="text-sm text-ink/60">
-                  Paspor {p.passportNo ?? "-"} · berlaku s/d {fmtDate(p.passportExpiry)}
+                  Paspor {p.passportNo ?? "-"} · berlaku s/d{" "}
+                  {fmtDate(p.passportExpiry)}
                 </p>
-                {warn && <p className="mt-1 text-xs font-medium text-red-700">{warn}</p>}
+                {warn && (
+                  <p className="mt-1 text-xs font-medium text-red-700">
+                    {warn}
+                  </p>
+                )}
                 <p className="mt-2 text-xs text-ink/55">
                   Foto paspor:{" "}
                   {mine.length === 0
                     ? "belum ada"
                     : mine.map((f, i) => (
-                        <a key={f.shareToken} href={`/f/${f.shareToken}`} target="_blank" className="text-brand-600 underline">
+                        <a
+                          key={f.shareToken}
+                          href={`/f/${f.shareToken}`}
+                          target="_blank"
+                          className="text-brand-600 underline"
+                        >
                           {i > 0 ? ", " : ""}
                           {f.filename}
                         </a>
                       ))}
                 </p>
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-brand-700">Ubah data / upload foto paspor</summary>
-                  <form action={savePassenger.bind(null, p.id)} className="mt-3 space-y-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand-700">
+                    Ubah data / upload foto paspor
+                  </summary>
+                  <form
+                    action={savePassenger.bind(null, p.id)}
+                    className="mt-3 space-y-3"
+                  >
                     <PassengerFields p={p} />
                     <SubmitButton variant="secondary">Simpan</SubmitButton>
                   </form>
-                  <form action={uploadPassport.bind(null, p.id)} className="mt-4 space-y-2 border-t border-gray-100 pt-4">
-                    <Input type="file" name="files" accept="application/pdf,image/*" required />
-                    <SubmitButton variant="secondary">Upload foto paspor</SubmitButton>
+                  <form
+                    action={uploadPassport.bind(null, p.id)}
+                    className="mt-4 space-y-2 border-t border-gray-100 pt-4"
+                  >
+                    <Input
+                      type="file"
+                      name="files"
+                      accept="application/pdf,image/*"
+                      required
+                    />
+                    <SubmitButton variant="secondary">
+                      Upload foto paspor
+                    </SubmitButton>
                   </form>
                 </details>
               </Card>

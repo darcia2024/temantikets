@@ -47,12 +47,22 @@ export async function createVoa(formData: FormData) {
     if (!customerId) fail("Pilih customer dulu.");
     const db = await getDb();
     const bookingId = Number(str(formData, "bookingId")) || null;
-    const passengerIds = formData.getAll("passengerIds").map(Number).filter(Boolean);
+    const passengerIds = formData
+      .getAll("passengerIds")
+      .map(Number)
+      .filter(Boolean);
     const fields = await voaFields(formData);
     const v = await db.transaction(async (tx) => {
-      const [row] = await tx.insert(schema.voaOrders).values({ ...fields, code: newVoaCode(), customerId, bookingId }).returning();
+      const [row] = await tx
+        .insert(schema.voaOrders)
+        .values({ ...fields, code: newVoaCode(), customerId, bookingId })
+        .returning();
       if (passengerIds.length) {
-        await tx.insert(schema.voaPassengers).values(passengerIds.map((passengerId) => ({ voaId: row.id, passengerId })));
+        await tx
+          .insert(schema.voaPassengers)
+          .values(
+            passengerIds.map((passengerId) => ({ voaId: row.id, passengerId })),
+          );
       }
       return row;
     });
@@ -69,7 +79,9 @@ export async function updateVoa(id: number, formData: FormData) {
     back,
     async () => {
       const db = await getDb();
-      const before = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+      const before = await db.query.voaOrders.findFirst({
+        where: eq(schema.voaOrders.id, id),
+      });
       if (!before) fail("Order tidak ditemukan.");
       const [after] = await db
         .update(schema.voaOrders)
@@ -90,14 +102,27 @@ export async function setVoaDocs(id: number, formData: FormData) {
     const db = await getDb();
     const docsPassport = bool(formData, "docsPassport");
     const docsTicket = bool(formData, "docsTicket");
-    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    const v = await db.query.voaOrders.findFirst({
+      where: eq(schema.voaOrders.id, id),
+    });
     if (!v) fail("Order tidak ditemukan.");
     const promote = v.status === "konfirmasi" && docsPassport && docsTicket;
     await db
       .update(schema.voaOrders)
-      .set({ docsPassport, docsTicket, status: promote ? "dokumen" : v.status, updatedAt: new Date() })
+      .set({
+        docsPassport,
+        docsTicket,
+        status: promote ? "dokumen" : v.status,
+        updatedAt: new Date(),
+      })
       .where(eq(schema.voaOrders.id, id));
-    await audit("voa", id, "docs", { docsPassport: v.docsPassport, docsTicket: v.docsTicket }, { docsPassport, docsTicket });
+    await audit(
+      "voa",
+      id,
+      "docs",
+      { docsPassport: v.docsPassport, docsTicket: v.docsTicket },
+      { docsPassport, docsTicket },
+    );
     revalidatePath(back);
     return `${back}?ok=${encodeURIComponent(promote ? "Dokumen lengkap. Status jadi Dokumen lengkap, siap tagih DP." : "Checklist disimpan.")}`;
   });
@@ -110,16 +135,23 @@ export async function setVoaStatus(id: number, formData: FormData) {
     const db = await getDb();
     const to = str(formData, "to") as VoaStatus;
     if (!VOA_STATUS.includes(to)) fail("Status tidak valid.");
-    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    const v = await db.query.voaOrders.findFirst({
+      where: eq(schema.voaOrders.id, id),
+    });
     if (!v) fail("Order tidak ditemukan.");
-    if (!voaNext[v.status].includes(to)) fail(`Tidak bisa pindah dari ${voaStatusMeta[v.status].label} ke ${voaStatusMeta[to].label}.`);
-    if (to === "dokumen" && !(v.docsPassport && v.docsTicket)) fail("Centang paspor dan tiket PP di checklist dulu.");
+    if (!voaNext[v.status].includes(to))
+      fail(
+        `Tidak bisa pindah dari ${voaStatusMeta[v.status].label} ke ${voaStatusMeta[to].label}.`,
+      );
+    if (to === "dokumen" && !(v.docsPassport && v.docsTicket))
+      fail("Centang paspor dan tiket PP di checklist dulu.");
     if (to === "otb_terbit") {
       const [f] = await db
         .select({ n: count() })
         .from(schema.files)
         .where(and(eq(schema.files.voaId, id), eq(schema.files.kind, "otb")));
-      if (f.n === 0) fail("Upload file OK to Board dulu sebelum menandai terbit.");
+      if (f.n === 0)
+        fail("Upload file OK to Board dulu sebelum menandai terbit.");
     }
     const cancelReason = str(formData, "cancelReason");
     if (to === "batal" && !cancelReason) fail("Isi alasan batal dulu.");
@@ -131,8 +163,18 @@ export async function setVoaStatus(id: number, formData: FormData) {
         status: to,
         dpAt: to === "dp" ? (v.dpAt ?? now) : v.dpAt,
         otbIssuedAt: to === "otb_terbit" ? now : v.otbIssuedAt,
-        mandubStatus: to === "dijemput" && v.mandubStatus === "belum" ? "menunggu_gate" : to === "selesai" ? "keluar" : v.mandubStatus,
-        cancelReason: to === "batal" ? (v.dpAt ? `${cancelReason} (DP jadi cancellation fee)` : cancelReason) : v.cancelReason,
+        mandubStatus:
+          to === "dijemput" && v.mandubStatus === "belum"
+            ? "menunggu_gate"
+            : to === "selesai"
+              ? "keluar"
+              : v.mandubStatus,
+        cancelReason:
+          to === "batal"
+            ? v.dpAt
+              ? `${cancelReason} (DP jadi cancellation fee)`
+              : cancelReason
+            : v.cancelReason,
         updatedAt: now,
       })
       .where(eq(schema.voaOrders.id, id))
@@ -142,7 +184,13 @@ export async function setVoaStatus(id: number, formData: FormData) {
         await awardVoaPoints(tx, after, settings);
         await awardVoaCommission(tx, after, settings);
       });
-    await audit("voa", id, `status:${v.status}->${to}`, { status: v.status }, { status: after.status, cancelReason: after.cancelReason });
+    await audit(
+      "voa",
+      id,
+      `status:${v.status}->${to}`,
+      { status: v.status },
+      { status: after.status, cancelReason: after.cancelReason },
+    );
     revalidatePath(back);
     revalidatePath("/admin");
     return `${back}?ok=${encodeURIComponent(`Status jadi ${voaStatusMeta[to].label}.`)}`;
@@ -153,11 +201,20 @@ export async function deleteVoa(id: number) {
   await requireOwner();
   await guard(`/admin/voa/${id}`, async () => {
     const db = await getDb();
-    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    const v = await db.query.voaOrders.findFirst({
+      where: eq(schema.voaOrders.id, id),
+    });
     if (!v) fail("Order tidak ditemukan.");
-    if (!["konfirmasi", "batal"].includes(v.status)) fail("Hanya order berstatus Konfirmasi atau Batal yang bisa dihapus.");
-    const [p] = await db.select({ n: count() }).from(schema.payments).where(eq(schema.payments.voaId, id));
-    if (p.n > 0) fail("Order ini punya catatan pembayaran, jadi tidak dihapus. Biarkan berstatus Batal.");
+    if (!["konfirmasi", "batal"].includes(v.status))
+      fail("Hanya order berstatus Konfirmasi atau Batal yang bisa dihapus.");
+    const [p] = await db
+      .select({ n: count() })
+      .from(schema.payments)
+      .where(eq(schema.payments.voaId, id));
+    if (p.n > 0)
+      fail(
+        "Order ini punya catatan pembayaran, jadi tidak dihapus. Biarkan berstatus Batal.",
+      );
     await db.delete(schema.voaOrders).where(eq(schema.voaOrders.id, id));
     await audit("voa", id, "delete", v, null);
     revalidatePath("/admin/voa");
@@ -170,8 +227,10 @@ export async function uploadVoaFiles(id: number, formData: FormData) {
   const back = `/admin/voa/${id}`;
   await guard(back, async () => {
     const k = str(formData, "kind");
-    const kind = k === "otb" || k === "boarding" || k === "bukti" ? k : "lainnya";
-    const n = (await saveUploads(formData, "files", { voaId: id }, kind)).length;
+    const kind =
+      k === "otb" || k === "boarding" || k === "bukti" ? k : "lainnya";
+    const n = (await saveUploads(formData, "files", { voaId: id }, kind))
+      .length;
     if (n === 0) fail("Pilih file dulu.");
     await audit("voa", id, `upload:${kind}`, null, { files: n });
     revalidatePath(back);
@@ -188,8 +247,13 @@ export async function setVoaPassengers(id: number, formData: FormData) {
       const db = await getDb();
       const ids = formData.getAll("passengerIds").map(Number).filter(Boolean);
       await db.transaction(async (tx) => {
-        await tx.delete(schema.voaPassengers).where(eq(schema.voaPassengers.voaId, id));
-        if (ids.length) await tx.insert(schema.voaPassengers).values(ids.map((passengerId) => ({ voaId: id, passengerId })));
+        await tx
+          .delete(schema.voaPassengers)
+          .where(eq(schema.voaPassengers.voaId, id));
+        if (ids.length)
+          await tx
+            .insert(schema.voaPassengers)
+            .values(ids.map((passengerId) => ({ voaId: id, passengerId })));
       });
       await audit("voa", id, "passengers", null, { passengerIds: ids });
       revalidatePath(back);

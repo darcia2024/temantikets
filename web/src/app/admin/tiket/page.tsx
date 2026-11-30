@@ -11,12 +11,18 @@ import { fmtCountdown, fmtDepart } from "@/lib/time";
 export const metadata = { title: "Tiket" };
 
 const tabs: { key: string; label: string; statuses: BookingStatus[] }[] = [
-  { key: "aktif", label: "Aktif", statuses: ["penawaran", "hold", "dibayar", "issued", "perubahan"] },
+  {
+    key: "aktif",
+    label: "Aktif",
+    statuses: ["penawaran", "hold", "dibayar", "issued", "perubahan"],
+  },
   { key: "berangkat", label: "Berangkat", statuses: ["berangkat", "selesai"] },
   { key: "batal", label: "Batal", statuses: ["batal"] },
 ];
 
-export default async function BookingsPage({ searchParams }: PageProps<"/admin/tiket">) {
+export default async function BookingsPage({
+  searchParams,
+}: PageProps<"/admin/tiket">) {
   const sp = await searchParams;
   const tab = tabs.find((t) => t.key === sp.tab) ?? tabs[0];
   const db = await getDb();
@@ -24,13 +30,27 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/t
   const rows = await db
     .select({ b: schema.bookings, customerName: schema.customers.name })
     .from(schema.bookings)
-    .innerJoin(schema.customers, eq(schema.customers.id, schema.bookings.customerId))
+    .innerJoin(
+      schema.customers,
+      eq(schema.customers.id, schema.bookings.customerId),
+    )
     .where(inArray(schema.bookings.status, tab.statuses))
-    .orderBy(tab.key === "aktif" ? asc(schema.bookings.departAt) : desc(schema.bookings.departAt))
+    .orderBy(
+      tab.key === "aktif"
+        ? asc(schema.bookings.departAt)
+        : desc(schema.bookings.departAt),
+    )
     .limit(200);
 
-  const order: BookingStatus[] = ["hold", "dibayar", "penawaran", "perubahan", "issued"];
-  if (tab.key === "aktif") rows.sort((a, b) => order.indexOf(a.b.status) - order.indexOf(b.b.status));
+  const order: BookingStatus[] = [
+    "hold",
+    "dibayar",
+    "penawaran",
+    "perubahan",
+    "issued",
+  ];
+  if (tab.key === "aktif")
+    rows.sort((a, b) => order.indexOf(a.b.status) - order.indexOf(b.b.status));
 
   return (
     <>
@@ -60,7 +80,10 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/t
         <div className="space-y-2">
           {rows.map(({ b, customerName }) => {
             const meta = bookingStatusMeta[b.status];
-            const urgent = b.status === "hold" && b.timeLimitAt && b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
+            const urgent =
+              b.status === "hold" &&
+              b.timeLimitAt &&
+              b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
             return (
               <Link key={b.id} href={`/admin/tiket/${b.id}`} className="block">
                 <Card className={urgent ? "ring-2 ring-red-400" : ""}>
@@ -77,7 +100,9 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/t
                     <Badge tone={meta.tone}>{meta.label}</Badge>
                   </div>
                   {b.status === "hold" && b.timeLimitAt && (
-                    <p className={`mt-2 text-sm font-semibold ${urgent ? "text-red-700" : "text-amber-800"}`}>
+                    <p
+                      className={`mt-2 text-sm font-semibold ${urgent ? "text-red-700" : "text-amber-800"}`}
+                    >
                       Time limit: {fmtCountdown(b.timeLimitAt)}
                     </p>
                   )}

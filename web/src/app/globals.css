@@ -3,7 +3,8 @@
 /* Temantiket brand, taken from instagram.com/temantiket.co and voatemantiket.site */
 @theme inline {
   --font-sans: var(--font-jakarta);
-  --font-display: var(--font-barlow);  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow);
+  --font-mono: var(--font-geist-mono);
 
   /* Sky blue palette (owner's choice: lighter than the royal blue on IG posts) */
   --color-brand-50: #eef9fe;
@@ -16,7 +17,7 @@
   --color-sky-brand: #5cc8f0; /* light end of gradients */
   --color-sky-soft: #bde6f8;
   --color-ink: #0c1a34; /* navy text */
-  --color-canvas: #f4f9fd;
+  --color-canvas: #f3f6f9; /* same light grey as the landing page */
 }
 
 html {
@@ -34,11 +35,9 @@ textarea {
   font-size: 16px; /* stops iOS zooming into fields */
 }
 
-/* Sky gradient used on public pages, like the Instagram post backgrounds */
+/* Public pages: same plain light grey as the landing page */
 .bg-sky-hero {
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgba(92, 200, 240, 0.4), transparent 60%),
-    linear-gradient(180deg, #ddf2fc 0%, #f4f9fd 70%);
+  background: #f3f6f9;
 }
 
 /* The small pixel-square motif from the Instagram posts */

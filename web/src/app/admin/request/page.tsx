@@ -17,7 +17,9 @@ const priorityLabel: Record<string, string> = {
   maskapai: "Maskapai tertentu",
 };
 
-export default async function RequestsPage({ searchParams }: PageProps<"/admin/request">) {
+export default async function RequestsPage({
+  searchParams,
+}: PageProps<"/admin/request">) {
   const sp = await searchParams;
   const db = await getDb();
   const rows = await db
@@ -42,30 +44,46 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
                   <p className="font-semibold">{r.name}</p>
                   <p className="text-sm text-gray-500">{displayWa(r.wa)}</p>
                 </div>
-                <Badge tone={r.status === "baru" ? "amber" : "blue"}>{r.status}</Badge>
+                <Badge tone={r.status === "baru" ? "amber" : "blue"}>
+                  {r.status}
+                </Badge>
               </div>
               <p className="mt-2 text-sm">
                 {r.route} · {fmtDate(r.departDate)}
                 {r.flexDays ? ` (±${r.flexDays} hari)` : ""}
-                {r.returnDate ? ` · pulang ${fmtDate(r.returnDate)}` : ""} · {r.pax} orang
+                {r.returnDate
+                  ? ` · pulang ${fmtDate(r.returnDate)}`
+                  : ""} · {r.pax} orang
               </p>
               <p className="text-sm text-gray-600">
                 {priorityLabel[r.priority] ?? r.priority}
                 {r.wantsVoa && " · mau VOA Mesir Express"}
               </p>
-              {r.notes && <p className="mt-1 text-sm italic text-gray-600">{r.notes}</p>}
+              {r.notes && (
+                <p className="mt-1 text-sm italic text-gray-600">{r.notes}</p>
+              )}
               <p className="mt-1 text-xs text-gray-400">
                 {r.code} · masuk {fmtDateTime(r.createdAt)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <WaButton href={waLink(r.wa, `Assalamualaikum ${r.name}, terima kasih sudah request tiket ${r.route} (${r.code}). Kami cek harga dulu ya.`)}>
+                <WaButton
+                  href={waLink(
+                    r.wa,
+                    `Assalamualaikum ${r.name}, terima kasih sudah request tiket ${r.route} (${r.code}). Kami cek harga dulu ya.`,
+                  )}
+                >
                   Balas
                 </WaButton>
                 <form action={processRequest.bind(null, r.id)}>
                   <SubmitButton>Buat booking</SubmitButton>
                 </form>
                 <form action={closeRequest.bind(null, r.id)}>
-                  <SubmitButton variant="danger" name="status" value="batal" confirm="Tutup request ini?">
+                  <SubmitButton
+                    variant="danger"
+                    name="status"
+                    value="batal"
+                    confirm="Tutup request ini?"
+                  >
                     Tutup
                   </SubmitButton>
                 </form>

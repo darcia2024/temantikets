@@ -7,7 +7,12 @@ export function SupplierFields({ s }: { s?: Supplier }) {
   return (
     <>
       <Field label="Nama">
-        <Input name="name" required defaultValue={s?.name ?? ""} placeholder="Nama konsolidator / agen" />
+        <Input
+          name="name"
+          required
+          defaultValue={s?.name ?? ""}
+          placeholder="Nama konsolidator / agen"
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Jenis">
@@ -26,11 +31,22 @@ export function SupplierFields({ s }: { s?: Supplier }) {
           </Select>
         </Field>
       </div>
-      <Field label="Peringatan kalau saldo di bawah" hint="Muncul di halaman Hari ini.">
-        <Input name="lowBalance" inputMode="decimal" defaultValue={s?.lowBalance ?? ""} />
+      <Field
+        label="Peringatan kalau saldo di bawah"
+        hint="Muncul di halaman Hari ini."
+      >
+        <Input
+          name="lowBalance"
+          inputMode="decimal"
+          defaultValue={s?.lowBalance ?? ""}
+        />
       </Field>
       <Field label="Catatan">
-        <Textarea name="notes" defaultValue={s?.notes ?? ""} placeholder="Kontak, nomor rekening top up, jam operasional..." />
+        <Textarea
+          name="notes"
+          defaultValue={s?.notes ?? ""}
+          placeholder="Kontak, nomor rekening top up, jam operasional..."
+        />
       </Field>
     </>
   );

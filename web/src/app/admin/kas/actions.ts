@@ -8,12 +8,20 @@ import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
 import { str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
-import { insertPayment, type NewPayment, type PaymentKind } from "@/lib/payments";
+import {
+  insertPayment,
+  type NewPayment,
+  type PaymentKind,
+} from "@/lib/payments";
 import { getSettings, saveSettings } from "@/lib/settings";
 
 type Target = { bookingId?: number; voaId?: number };
 
-export async function recordPayment(target: Target, back: string, formData: FormData) {
+export async function recordPayment(
+  target: Target,
+  back: string,
+  formData: FormData,
+) {
   await requireOwner();
   if (!back.startsWith("/admin/")) fail("Halaman tidak valid.");
   await guard(back, async () => {
@@ -23,18 +31,29 @@ export async function recordPayment(target: Target, back: string, formData: Form
     const currency = (str(formData, "currency") ?? "IDR") as Currency;
     if (!CURRENCIES.includes(currency)) fail("Mata uang tidak valid.");
     const method = str(formData, "method") ?? "transfer";
-    if (!["transfer", "tunai", "gateway"].includes(method)) fail("Metode tidak valid.");
+    if (!["transfer", "tunai", "gateway"].includes(method))
+      fail("Metode tidak valid.");
     const kind = str(formData, "kind") ?? "penuh";
-    if (!["dp", "pelunasan", "penuh", "refund"].includes(kind)) fail("Jenis pembayaran tidak valid.");
+    if (!["dp", "pelunasan", "penuh", "refund"].includes(kind))
+      fail("Jenis pembayaran tidak valid.");
     const settings = await getSettings();
-    const receivedBy = method === "tunai" ? (str(formData, "receivedBy") ?? "owner") : "owner";
-    if (method === "tunai" && !settings.cashHolders.includes(receivedBy)) fail("Pemegang kas tidak dikenal. Atur di halaman Kas.");
+    const receivedBy =
+      method === "tunai" ? (str(formData, "receivedBy") ?? "owner") : "owner";
+    if (method === "tunai" && !settings.cashHolders.includes(receivedBy))
+      fail("Pemegang kas tidak dikenal. Atur di halaman Kas.");
 
     const { payment, moved } = await db.transaction((tx) =>
       insertPayment(
         tx,
         target,
-        { kind: kind as PaymentKind, method: method as NewPayment["method"], currency, amount, receivedBy, note: str(formData, "note") },
+        {
+          kind: kind as PaymentKind,
+          method: method as NewPayment["method"],
+          currency,
+          amount,
+          receivedBy,
+          note: str(formData, "note"),
+        },
         settings,
       ),
     );
@@ -46,12 +65,18 @@ export async function recordPayment(target: Target, back: string, formData: Form
 }
 
 /** Owner accepts a customer's transfer receipt: it becomes a normal payment. */
-export async function acceptProof(proofId: number, back: string, formData: FormData) {
+export async function acceptProof(
+  proofId: number,
+  back: string,
+  formData: FormData,
+) {
   await requireOwner();
   if (!back.startsWith("/admin/")) fail("Halaman tidak valid.");
   await guard(back, async () => {
     const db = await getDb();
-    const proof = await db.query.paymentProofs.findFirst({ where: eq(schema.paymentProofs.id, proofId) });
+    const proof = await db.query.paymentProofs.findFirst({
+      where: eq(schema.paymentProofs.id, proofId),
+    });
     if (!proof) fail("Bukti transfer tidak ditemukan.");
     if (proof.status !== "menunggu") fail("Bukti ini sudah diproses.");
     const amount = parseAmount(formData.get("amount")) ?? proof.amount;
@@ -59,15 +84,24 @@ export async function acceptProof(proofId: number, back: string, formData: FormD
     const currency = (str(formData, "currency") ?? proof.currency) as Currency;
     if (!CURRENCIES.includes(currency)) fail("Mata uang tidak valid.");
     const kind = str(formData, "kind") ?? "penuh";
-    if (!["dp", "pelunasan", "penuh"].includes(kind)) fail("Jenis pembayaran tidak valid.");
+    if (!["dp", "pelunasan", "penuh"].includes(kind))
+      fail("Jenis pembayaran tidak valid.");
     const settings = await getSettings();
-    const target = { bookingId: proof.bookingId ?? undefined, voaId: proof.voaId ?? undefined };
+    const target = {
+      bookingId: proof.bookingId ?? undefined,
+      voaId: proof.voaId ?? undefined,
+    };
     const result = await db.transaction(async (tx) => {
       // Claim the proof first so a double tap cannot record the payment twice.
       const [claimed] = await tx
         .update(schema.paymentProofs)
         .set({ status: "diterima", reviewedAt: new Date() })
-        .where(and(eq(schema.paymentProofs.id, proofId), eq(schema.paymentProofs.status, "menunggu")))
+        .where(
+          and(
+            eq(schema.paymentProofs.id, proofId),
+            eq(schema.paymentProofs.status, "menunggu"),
+          ),
+        )
         .returning({ status: schema.paymentProofs.status });
       if (!claimed) fail("Bukti ini sudah diproses.");
       const r = await insertPayment(
@@ -78,14 +112,26 @@ export async function acceptProof(proofId: number, back: string, formData: FormD
           method: "transfer",
           currency,
           amount,
-          note: `Bukti transfer${proof.payerName ? ` dari ${proof.payerName}` : ""}${proof.note ? `: ${proof.note}` : ""}`.slice(0, 500),
+          note: `Bukti transfer${proof.payerName ? ` dari ${proof.payerName}` : ""}${proof.note ? `: ${proof.note}` : ""}`.slice(
+            0,
+            500,
+          ),
         },
         settings,
       );
-      await tx.update(schema.paymentProofs).set({ paymentId: r.payment.id }).where(eq(schema.paymentProofs.id, proofId));
+      await tx
+        .update(schema.paymentProofs)
+        .set({ paymentId: r.payment.id })
+        .where(eq(schema.paymentProofs.id, proofId));
       return r;
     });
-    await audit("payment_proof", proofId, "accept", { status: "menunggu" }, { status: "diterima", paymentId: result.payment.id });
+    await audit(
+      "payment_proof",
+      proofId,
+      "accept",
+      { status: "menunggu" },
+      { status: "diterima", paymentId: result.payment.id },
+    );
     await audit("payment", result.payment.id, "create", null, result.payment);
     revalidatePath(back);
     revalidatePath("/admin");
@@ -93,7 +139,11 @@ export async function acceptProof(proofId: number, back: string, formData: FormD
   });
 }
 
-export async function rejectProof(proofId: number, back: string, formData: FormData) {
+export async function rejectProof(
+  proofId: number,
+  back: string,
+  formData: FormData,
+) {
   await requireOwner();
   if (!back.startsWith("/admin/")) fail("Halaman tidak valid.");
   await guard(
@@ -104,11 +154,26 @@ export async function rejectProof(proofId: number, back: string, formData: FormD
       if (!reason) fail("Isi alasan penolakan (customer akan melihatnya).");
       const [row] = await db
         .update(schema.paymentProofs)
-        .set({ status: "ditolak", rejectReason: reason.slice(0, 300), reviewedAt: new Date() })
-        .where(and(eq(schema.paymentProofs.id, proofId), eq(schema.paymentProofs.status, "menunggu")))
+        .set({
+          status: "ditolak",
+          rejectReason: reason.slice(0, 300),
+          reviewedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.paymentProofs.id, proofId),
+            eq(schema.paymentProofs.status, "menunggu"),
+          ),
+        )
         .returning();
       if (!row) fail("Bukti ini sudah diproses.");
-      await audit("payment_proof", proofId, "reject", { status: "menunggu" }, { status: "ditolak", rejectReason: row.rejectReason });
+      await audit(
+        "payment_proof",
+        proofId,
+        "reject",
+        { status: "menunggu" },
+        { status: "ditolak", rejectReason: row.rejectReason },
+      );
       revalidatePath(back);
       revalidatePath("/admin");
     },
@@ -124,7 +189,10 @@ export async function deletePayment(paymentId: number, back: string) {
     back,
     async () => {
       const db = await getDb();
-      const [p] = await db.delete(schema.payments).where(eq(schema.payments.id, paymentId)).returning();
+      const [p] = await db
+        .delete(schema.payments)
+        .where(eq(schema.payments.id, paymentId))
+        .returning();
       if (!p) fail("Pembayaran tidak ditemukan.");
       await audit("payment", paymentId, "delete", p, null);
       revalidatePath(back);
@@ -144,7 +212,11 @@ export async function markDeposited(formData: FormData) {
       .update(schema.payments)
       .set({ depositedAt: new Date() })
       .where(inArray(schema.payments.id, ids))
-      .returning({ id: schema.payments.id, amount: schema.payments.amount, currency: schema.payments.currency });
+      .returning({
+        id: schema.payments.id,
+        amount: schema.payments.amount,
+        currency: schema.payments.currency,
+      });
     await audit("payment", null, "deposited", null, { payments: rows });
     revalidatePath("/admin/kas");
     return `/admin/kas?ok=${encodeURIComponent(`${rows.length} penerimaan ditandai sudah disetor.`)}`;
@@ -163,12 +235,19 @@ export async function updateMemberSettings(formData: FormData) {
         referralBonus: num("referralBonus"),
         pointValueIdr: num("pointValueIdr"),
       };
-      if (Object.values(points).some((v) => !Number.isFinite(v) || v < 0)) fail("Angka poin harus 0 atau lebih.");
+      if (Object.values(points).some((v) => !Number.isFinite(v) || v < 0))
+        fail("Angka poin harus 0 atau lebih.");
       if (points.idrPerPoint === 0) fail("Rupiah per poin tidak boleh 0.");
       const bankAccounts = (str(formData, "bankAccounts") ?? "").slice(0, 1000);
       const before = await getSettings();
       await saveSettings({ points, bankAccounts });
-      await audit("settings", null, "member", { points: before.points, bankAccounts: before.bankAccounts }, { points, bankAccounts });
+      await audit(
+        "settings",
+        null,
+        "member",
+        { points: before.points, bankAccounts: before.bankAccounts },
+        { points, bankAccounts },
+      );
       revalidatePath("/admin/lainnya");
     },
     "Pengaturan member disimpan.",
@@ -183,10 +262,14 @@ export async function updateOfferSettings(formData: FormData) {
     async () => {
       const num = (k: string) => {
         const n = parseAmount(formData.get(k));
-        if (n == null || !Number.isFinite(n) || n < 0) fail("Angka harus 0 atau lebih.");
+        if (n == null || !Number.isFinite(n) || n < 0)
+          fail("Angka harus 0 atau lebih.");
         return n;
       };
-      const offers = { bundleVoaDiscountUsd: num("bundleVoaDiscountUsd"), voidTicketIdr: num("voidTicketIdr") };
+      const offers = {
+        bundleVoaDiscountUsd: num("bundleVoaDiscountUsd"),
+        voidTicketIdr: num("voidTicketIdr"),
+      };
       const agent = {
         ticketOnewayIdr: num("ticketOnewayIdr"),
         ticketReturnIdr: num("ticketReturnIdr"),
@@ -198,8 +281,15 @@ export async function updateOfferSettings(formData: FormData) {
         .map((l) => l.split("|").map((s) => s.trim()))
         .filter((p) => p.length >= 3 && p[0] && p[2])
         .slice(0, 12)
-        .map(([name, info, ...rest]) => ({ name: name.slice(0, 60), info: info.slice(0, 80), text: rest.join(" | ").slice(0, 400) }));
-      const proof = { travelersBefore: Math.trunc(num("travelersBefore")), testimonials };
+        .map(([name, info, ...rest]) => ({
+          name: name.slice(0, 60),
+          info: info.slice(0, 80),
+          text: rest.join(" | ").slice(0, 400),
+        }));
+      const proof = {
+        travelersBefore: Math.trunc(num("travelersBefore")),
+        testimonials,
+      };
       const before = await getSettings();
       await saveSettings({ offers, agent, proof });
       await audit(
@@ -223,15 +313,27 @@ export async function updateRates(formData: FormData) {
     async () => {
       const usd = parseAmount(formData.get("USD"));
       const egp = parseAmount(formData.get("EGP"));
-      if (!usd || !egp || usd <= 0 || egp <= 0) fail("Kurs harus angka lebih dari 0.");
+      if (!usd || !egp || usd <= 0 || egp <= 0)
+        fail("Kurs harus angka lebih dari 0.");
       const holders = (str(formData, "cashHolders") ?? "owner")
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
       const before = await getSettings();
-      const patch = { rates: { USD: usd, EGP: egp }, cashHolders: holders.includes("owner") ? holders : ["owner", ...holders] };
+      const patch = {
+        rates: { USD: usd, EGP: egp },
+        cashHolders: holders.includes("owner")
+          ? holders
+          : ["owner", ...holders],
+      };
       await saveSettings(patch);
-      await audit("settings", null, "rates", { rates: before.rates, cashHolders: before.cashHolders }, patch);
+      await audit(
+        "settings",
+        null,
+        "rates",
+        { rates: before.rates, cashHolders: before.cashHolders },
+        patch,
+      );
       revalidatePath("/admin/kas");
     },
     "Kurs & pemegang kas disimpan.",

@@ -10,17 +10,36 @@ import { BookingFields } from "../booking-form";
 
 export const metadata = { title: "Booking baru" };
 
-export default async function NewBookingPage({ searchParams }: PageProps<"/admin/tiket/baru">) {
+export default async function NewBookingPage({
+  searchParams,
+}: PageProps<"/admin/tiket/baru">) {
   const sp = await searchParams;
   const db = await getDb();
   const customerId = Number(sp.customer) || null;
   const requestId = Number(sp.request) || null;
-  const request = requestId ? await db.query.ticketRequests.findFirst({ where: eq(schema.ticketRequests.id, requestId) }) : null;
-  const customer = customerId ? await db.query.customers.findFirst({ where: eq(schema.customers.id, customerId) }) : null;
+  const request = requestId
+    ? await db.query.ticketRequests.findFirst({
+        where: eq(schema.ticketRequests.id, requestId),
+      })
+    : null;
+  const customer = customerId
+    ? await db.query.customers.findFirst({
+        where: eq(schema.customers.id, customerId),
+      })
+    : null;
   const customers = customer
     ? []
-    : await db.select().from(schema.customers).orderBy(desc(schema.customers.createdAt)).limit(300);
-  const pax = customer ? await db.select().from(schema.passengers).where(eq(schema.passengers.customerId, customer.id)) : [];
+    : await db
+        .select()
+        .from(schema.customers)
+        .orderBy(desc(schema.customers.createdAt))
+        .limit(300);
+  const pax = customer
+    ? await db
+        .select()
+        .from(schema.passengers)
+        .where(eq(schema.passengers.customerId, customer.id))
+    : [];
   const suppliers = await db
     .select({ id: schema.suppliers.id, name: schema.suppliers.name })
     .from(schema.suppliers)
@@ -29,32 +48,44 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/admin
 
   return (
     <>
-      <PageHeader title="Booking tiket baru" back={customer ? `/admin/customer/${customer.id}` : "/admin/tiket"} />
+      <PageHeader
+        title="Booking tiket baru"
+        back={customer ? `/admin/customer/${customer.id}` : "/admin/tiket"}
+      />
       <Flash sp={sp} />
       {request && (
         <Card className="mb-4 bg-brand-50">
           <p className="text-sm font-semibold">Dari request {request.code}</p>
           <p className="text-sm text-gray-600">
-            {request.route} · {fmtDate(request.departDate)} (±{request.flexDays} hari) · {request.pax} orang · prioritas {request.priority}
+            {request.route} · {fmtDate(request.departDate)} (±{request.flexDays}{" "}
+            hari) · {request.pax} orang · prioritas {request.priority}
           </p>
           {request.notes && <p className="mt-1 text-sm">{request.notes}</p>}
         </Card>
       )}
       <Card>
         <form action={createBooking} className="space-y-4">
-          {requestId && <input type="hidden" name="requestId" value={requestId} />}
+          {requestId && (
+            <input type="hidden" name="requestId" value={requestId} />
+          )}
           {customer ? (
             <>
               <input type="hidden" name="customerId" value={customer.id} />
               <p className="text-sm">
-                Customer: <span className="font-semibold">{customer.name}</span> ({displayWa(customer.wa)})
+                Customer: <span className="font-semibold">{customer.name}</span>{" "}
+                ({displayWa(customer.wa)})
               </p>
               <fieldset>
-                <legend className="mb-1 text-sm font-medium text-gray-700">Penumpang</legend>
+                <legend className="mb-1 text-sm font-medium text-gray-700">
+                  Penumpang
+                </legend>
                 {pax.length === 0 ? (
                   <Empty>
                     Belum ada penumpang tersimpan.{" "}
-                    <Link className="text-brand-600 underline" href={`/admin/customer/${customer.id}`}>
+                    <Link
+                      className="text-brand-600 underline"
+                      href={`/admin/customer/${customer.id}`}
+                    >
                       Tambah dulu
                     </Link>{" "}
                     atau lanjut tanpa penumpang.
@@ -62,9 +93,19 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/admin
                 ) : (
                   <div className="space-y-1">
                     {pax.map((p) => (
-                      <label key={p.id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="passengerIds" value={p.id} defaultChecked={pax.length === 1} className="h-4 w-4" />
-                        {p.fullName} <span className="text-gray-400">{p.passportNo}</span>
+                      <label
+                        key={p.id}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          name="passengerIds"
+                          value={p.id}
+                          defaultChecked={pax.length === 1}
+                          className="h-4 w-4"
+                        />
+                        {p.fullName}{" "}
+                        <span className="text-gray-400">{p.passportNo}</span>
                       </label>
                     ))}
                   </div>
@@ -79,7 +120,10 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/admin
               </Link>
             </Empty>
           ) : (
-            <Field label="Customer" hint="Pilih customer dulu. Penumpang bisa dipilih di halaman booking setelah dibuat.">
+            <Field
+              label="Customer"
+              hint="Pilih customer dulu. Penumpang bisa dipilih di halaman booking setelah dibuat."
+            >
               <Select name="customerId" required defaultValue="">
                 <option value="" disabled>
                   Pilih customer...

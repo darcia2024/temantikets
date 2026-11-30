@@ -7,7 +7,9 @@ import { displayWa } from "@/lib/phone";
 
 export const metadata = { title: "Customer" };
 
-export default async function CustomersPage({ searchParams }: PageProps<"/admin/customer">) {
+export default async function CustomersPage({
+  searchParams,
+}: PageProps<"/admin/customer">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const db = await getDb();
@@ -19,7 +21,9 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
       q
         ? or(
             ilike(schema.customers.name, `%${q}%`),
-            digits.length >= 4 ? ilike(schema.customers.wa, `%${digits.replace(/^0/, "")}%`) : undefined,
+            digits.length >= 4
+              ? ilike(schema.customers.wa, `%${digits.replace(/^0/, "")}%`)
+              : undefined,
           )
         : undefined,
     )
@@ -38,14 +42,27 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
       />
       <Flash sp={sp} />
       <form className="mb-4">
-        <Input name="q" defaultValue={q} placeholder="Cari nama atau nomor WA..." type="search" />
+        <Input
+          name="q"
+          defaultValue={q}
+          placeholder="Cari nama atau nomor WA..."
+          type="search"
+        />
       </form>
       {rows.length === 0 ? (
-        <Empty>{q ? "Tidak ada customer yang cocok." : "Belum ada customer. Tambah manual atau import kontak lama."}</Empty>
+        <Empty>
+          {q
+            ? "Tidak ada customer yang cocok."
+            : "Belum ada customer. Tambah manual atau import kontak lama."}
+        </Empty>
       ) : (
         <Card className="divide-y divide-gray-100 p-0">
           {rows.map((c) => (
-            <Link key={c.id} href={`/admin/customer/${c.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
+            <Link
+              key={c.id}
+              href={`/admin/customer/${c.id}`}
+              className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+            >
               <div>
                 <p className="font-medium">{c.name}</p>
                 <p className="text-sm text-gray-500">{displayWa(c.wa)}</p>

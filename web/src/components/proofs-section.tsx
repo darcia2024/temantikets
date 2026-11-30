@@ -27,10 +27,18 @@ export async function ProofsSection({
   const settings = await getSettings();
   const [rows, balance, token] = await Promise.all([
     db
-      .select({ p: schema.paymentProofs, shareToken: schema.files.shareToken, filename: schema.files.filename })
+      .select({
+        p: schema.paymentProofs,
+        shareToken: schema.files.shareToken,
+        filename: schema.files.filename,
+      })
       .from(schema.paymentProofs)
       .innerJoin(schema.files, eq(schema.files.id, schema.paymentProofs.fileId))
-      .where(target.bookingId ? eq(schema.paymentProofs.bookingId, target.bookingId) : eq(schema.paymentProofs.voaId, target.voaId!))
+      .where(
+        target.bookingId
+          ? eq(schema.paymentProofs.bookingId, target.bookingId)
+          : eq(schema.paymentProofs.voaId, target.voaId!),
+      )
       .orderBy(desc(schema.paymentProofs.createdAt)),
     orderBalance(target, settings),
     ensurePayToken(target),
@@ -45,37 +53,65 @@ export async function ProofsSection({
 
   return (
     <>
-      <SectionTitle>Link bayar & bukti transfer{pending.length > 0 ? ` (${pending.length} menunggu)` : ""}</SectionTitle>
+      <SectionTitle>
+        Link bayar & bukti transfer
+        {pending.length > 0 ? ` (${pending.length} menunggu)` : ""}
+      </SectionTitle>
       <Card className="space-y-3 text-sm">
         <div className="flex justify-between">
           <span className="text-gray-500">Sudah dibayar / total</span>
           <span className="font-medium">
-            {fmtMoney(balance.paid, balance.currency)} / {fmtMoney(balance.total, balance.currency)}
+            {fmtMoney(balance.paid, balance.currency)} /{" "}
+            {fmtMoney(balance.total, balance.currency)}
           </span>
         </div>
-        <a href={`/bayar/${token}`} target="_blank" className="block break-all text-xs text-brand-600 underline">
+        <a
+          href={`/bayar/${token}`}
+          target="_blank"
+          className="block break-all text-xs text-brand-600 underline"
+        >
           {payUrl}
         </a>
         <div className="flex flex-wrap gap-2">
-          <WaButton href={waLink(customer.wa, msg(customer.name))}>Kirim link bayar</WaButton>
-          {customer.waParent && <WaButton href={waLink(customer.waParent, msg("Bapak/Ibu"))}>Ke orang tua</WaButton>}
+          <WaButton href={waLink(customer.wa, msg(customer.name))}>
+            Kirim link bayar
+          </WaButton>
+          {customer.waParent && (
+            <WaButton href={waLink(customer.waParent, msg("Bapak/Ibu"))}>
+              Ke orang tua
+            </WaButton>
+          )}
         </div>
 
         {pending.map(({ p, shareToken, filename }) => (
-          <div key={p.id} className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
+          <div
+            key={p.id}
+            className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200"
+          >
             <div className="flex items-center justify-between">
               <p className="font-semibold">{fmtMoney(p.amount, p.currency)}</p>
               <Badge tone="amber">Menunggu cek</Badge>
             </div>
             <p className="text-xs text-gray-600">
-              {p.payerName ?? "Tanpa nama"} · {p.source === "link" ? "link bayar" : "akun member"} · {fmtDateTime(p.createdAt)}
+              {p.payerName ?? "Tanpa nama"} ·{" "}
+              {p.source === "link" ? "link bayar" : "akun member"} ·{" "}
+              {fmtDateTime(p.createdAt)}
             </p>
             {p.note && <p className="mt-1 text-xs">{p.note}</p>}
-            <a href={`/f/${shareToken}`} target="_blank" className="mt-1 inline-block text-xs font-semibold text-brand-600 underline">
+            <a
+              href={`/f/${shareToken}`}
+              target="_blank"
+              className="mt-1 inline-block text-xs font-semibold text-brand-600 underline"
+            >
               Lihat bukti: {filename}
             </a>
-            <p className="mt-1 text-xs text-gray-500">Cek dulu di mutasi rekening sebelum menerima.</p>
-            <form action={acceptProof.bind(null, p.id, back)} className="mt-2 grid grid-cols-3 gap-2">
+            <p className="mt-1 text-xs text-gray-500">
+              Cek dulu di mutasi rekening sebelum menerima.
+            </p>
+            <form
+              action={acceptProof.bind(null, p.id, back)}
+              className="mt-2 grid grid-cols-3 gap-2"
+            >
               <Select name="kind" defaultValue={defaultKind}>
                 <option value="dp">DP</option>
                 <option value="pelunasan">Pelunasan</option>
@@ -86,11 +122,23 @@ export async function ProofsSection({
                 <option>EGP</option>
                 <option>USD</option>
               </Select>
-              <Input name="amount" inputMode="decimal" defaultValue={String(p.amount)} />
-              <SubmitButton className="col-span-3">Terima, catat pembayaran</SubmitButton>
+              <Input
+                name="amount"
+                inputMode="decimal"
+                defaultValue={String(p.amount)}
+              />
+              <SubmitButton className="col-span-3">
+                Terima, catat pembayaran
+              </SubmitButton>
             </form>
-            <form action={rejectProof.bind(null, p.id, back)} className="mt-2 flex gap-2">
-              <Input name="reason" placeholder="Alasan tolak (dilihat customer)" />
+            <form
+              action={rejectProof.bind(null, p.id, back)}
+              className="mt-2 flex gap-2"
+            >
+              <Input
+                name="reason"
+                placeholder="Alasan tolak (dilihat customer)"
+              />
               <SubmitButton variant="danger">Tolak</SubmitButton>
             </form>
           </div>
@@ -99,11 +147,20 @@ export async function ProofsSection({
         {done.length > 0 && (
           <ul className="divide-y divide-gray-100 text-xs">
             {done.map(({ p, shareToken }) => (
-              <li key={p.id} className="flex items-center justify-between py-1.5">
-                <a href={`/f/${shareToken}`} target="_blank" className="text-brand-600 underline">
+              <li
+                key={p.id}
+                className="flex items-center justify-between py-1.5"
+              >
+                <a
+                  href={`/f/${shareToken}`}
+                  target="_blank"
+                  className="text-brand-600 underline"
+                >
                   {fmtMoney(p.amount, p.currency)} · {fmtDateTime(p.createdAt)}
                 </a>
-                <Badge tone={p.status === "diterima" ? "green" : "red"}>{p.status}</Badge>
+                <Badge tone={p.status === "diterima" ? "green" : "red"}>
+                  {p.status}
+                </Badge>
               </li>
             ))}
           </ul>
