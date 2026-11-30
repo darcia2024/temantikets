@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { SearchBox } from "@/components/search-box";
 import { DEFAULT_SETTINGS, getSettings, type VoaTier } from "@/lib/settings";
 import { waLink } from "@/lib/wa";
 
@@ -432,7 +433,7 @@ export default async function Home() {
             </Link>
             <Link
               href="/request"
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98] sm:pl-5 sm:pr-4"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 active:scale-[0.98] sm:pl-5 sm:pr-4"
             >
               Pesan tiket
               <svg
@@ -500,7 +501,7 @@ export default async function Home() {
 
       <main>
         {/* Hero: one full-width photo with the title on it */}
-        <section className="relative isolate flex min-h-[560px] items-end overflow-hidden bg-ink sm:min-h-[620px] lg:h-[calc(100svh-72px)] lg:max-h-[760px]">
+        <section className="relative isolate flex min-h-[420px] items-start overflow-hidden bg-ink sm:min-h-[460px]">
           <Image
             src={photos.pyramids.src}
             alt={photos.pyramids.alt}
@@ -511,14 +512,14 @@ export default async function Home() {
           />
           {/* Scrim so the white text stays readable on the bright sky and sand */}
           <div
-            className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/35 to-ink/5"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-ink/70 via-ink/40 to-ink/20"
             aria-hidden
           />
-          <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-32 sm:px-6 sm:pb-14 lg:pb-20">
+          <div className="mx-auto w-full max-w-6xl px-4 pb-32 pt-12 sm:px-6 sm:pt-16">
             <p className="text-sm font-medium text-white/80">
               Spesialis CGK ⇄ CAI · melayani Masisir sejak 2019
             </p>
-            <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-6xl">
+            <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
               Jakarta ⇄ Kairo, tanpa ribet.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
@@ -526,54 +527,27 @@ export default async function Home() {
               to Board sebelum berangkat dan Mandub yang menjemput di gate
               Bandara Kairo.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href="/request"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:bg-brand-50 active:scale-[0.98]"
-              >
-                Pesan tiket
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden
-                >
-                  <path
-                    d="M5 12h14m-5-5 5 5-5 5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </Link>
-              <a
-                href={waVoa}
-                className="rounded-full px-6 py-3 text-sm font-semibold text-white ring-1 ring-white/60 transition hover:bg-white/10 active:scale-[0.98]"
-              >
-                Pesan VOA Mesir Express
-              </a>
-            </div>
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-24 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+        {/* Search box overlapping the photo, like a travel site */}
+        <div className="relative z-10 mx-auto -mt-24 max-w-6xl px-4 sm:-mt-28 sm:px-6">
+          <SearchBox tiers={tiers} ownerWa={ownerWa ?? null} lacak={lacak} />
+        </div>
+
+        {/* Why book with us */}
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+          <div className="grid gap-x-5 gap-y-5 rounded-2xl bg-brand-50/60 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
+            <Stat icon="plane" label="Multi-maskapai" value="Dibandingkan untukmu" />
+            <Stat icon="doc" label="E-ticket & OTB" value="Dikirim ke WA" />
+            <Stat icon="wallet" label="Bayar" value="Transfer IDR / tunai EGP" />
+            <Stat icon="shield" label="Sejak 2019" value="Melayani Masisir" />
+          </div>
+        </section>
+
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-24 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
           {/* Left column */}
           <div className="min-w-0">
-            <p className="max-w-2xl leading-relaxed text-ink/75">
-              Semua tetap lewat WhatsApp seperti biasa. Bedanya, sekarang tiket,
-              OK to Board, tagihan, dan status ordermu juga tersimpan rapi di
-              akun Temantiket.
-            </p>
-
-            <div className="mt-8 grid grid-cols-2 gap-5 rounded-2xl bg-white p-5 ring-1 ring-brand-100 sm:grid-cols-4">
-              <Stat icon="route" label="Rute" value="CGK ⇄ CAI" />
-              <Stat icon="plane" label="Maskapai" value="Multi-maskapai" />
-              <Stat icon="doc" label="Tiket" value="PDF via WA" />
-              <Stat icon="wallet" label="Bayar" value="IDR / EGP" />
-            </div>
-
             <div className="mt-10 lg:hidden">{card}</div>
 
             {/* Tiket */}

@@ -47,6 +47,11 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
   const sp = await searchParams;
   const ref = normalizeReferralCode(typeof sp.ref === "string" ? sp.ref : null);
   const today = new Date().toISOString().slice(0, 10);
+  // Prefill from the search box on the landing page.
+  const q = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
+  const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(q(k)) && q(k) >= today ? q(k) : undefined);
+  const route = q("route") === "CAI-CGK" ? "CAI-CGK" : "CGK-CAI";
+  const pax = Math.min(Math.max(parseInt(q("pax"), 10) || 1, 1), 99);
   return (
     <main className="bg-sky-hero min-h-dvh">
      <div className="mx-auto max-w-lg px-4 py-8">
@@ -69,14 +74,14 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
             <Input name="wa" type="tel" inputMode="tel" required autoComplete="tel" />
           </Field>
           <Field label="Rute">
-            <Select name="route" defaultValue="CGK-CAI">
+            <Select name="route" defaultValue={route}>
               <option value="CGK-CAI">Jakarta → Kairo</option>
               <option value="CAI-CGK">Kairo → Jakarta</option>
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tanggal berangkat">
-              <Input name="departDate" type="date" min={today} required />
+              <Input name="departDate" type="date" min={today} defaultValue={date("departDate")} required />
             </Field>
             <Field label="Fleksibel">
               <Select name="flexDays" defaultValue="3">
@@ -88,10 +93,10 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tanggal pulang (opsional)">
-              <Input name="returnDate" type="date" min={today} />
+              <Input name="returnDate" type="date" min={today} defaultValue={date("returnDate")} />
             </Field>
             <Field label="Jumlah orang">
-              <Input name="pax" type="number" min={1} max={99} defaultValue={1} required />
+              <Input name="pax" type="number" min={1} max={99} defaultValue={pax} required />
             </Field>
           </div>
           <Field label="Yang paling penting">
@@ -103,7 +108,7 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
             </Select>
           </Field>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="wantsVoa" className="mt-0.5 h-4 w-4" />
+            <input type="checkbox" name="wantsVoa" defaultChecked={q("voa") === "1"} className="mt-0.5 h-4 w-4" />
             <span>
               Sekalian <span className="font-medium">VOA Mesir Express</span>: OK to Board + dijemput Mandub di gate Bandara Kairo
             </span>
