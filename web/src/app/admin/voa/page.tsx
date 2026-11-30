@@ -76,7 +76,7 @@ export default async function VoaListPage({
         <>
           <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
             <table className="w-full text-sm">
-              <thead className="bg-[#f8fafc]">
+              <thead className="bg-brand-50/50">
                 <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/45">
                   <th className="px-4 py-3 font-medium">Kode</th>
                   <th className="px-4 py-3 font-medium">Customer</th>

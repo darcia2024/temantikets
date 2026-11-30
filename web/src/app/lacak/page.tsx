@@ -65,7 +65,7 @@ export default function LacakForm() {
             </span>
             <p className="mt-3 font-semibold">{k.title}</p>
             <p className="mt-1 text-sm leading-relaxed text-ink/55">{k.body}</p>
-            <p className="mt-3 inline-block rounded-lg bg-[#f3f6f9] px-2.5 py-1 font-mono text-xs text-ink/60">
+            <p className="mt-3 inline-block rounded-lg bg-canvas px-2.5 py-1 font-mono text-xs text-ink/60">
               {k.code}
             </p>
           </div>

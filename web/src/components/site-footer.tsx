@@ -56,7 +56,7 @@ export function SiteFooter({
   const waHref = waLink(wa, "Assalamualaikum Temantiket, saya mau tanya.");
   return (
     <div className="p-2 pt-10 sm:p-3 sm:pt-16">
-      <footer className="relative isolate overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_100%)] text-white">
+      <footer className="relative isolate overflow-hidden rounded-[28px] bg-ocean-deep text-white">
         <div className={`mx-auto ${maxWidth} px-5 pt-12 sm:px-8 sm:pt-14`}>
           <div className="grid gap-10 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
             <div>

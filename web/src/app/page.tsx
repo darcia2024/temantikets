@@ -369,17 +369,17 @@ export default async function Home() {
   const cheapest = [...priced].sort((a, b) => a.rateUsd! - b.rateUsd!)[0];
 
   return (
-    <div className="bg-[#f3f6f9] text-[15px] text-ink sm:text-base">
+    <div className="bg-canvas text-[15px] text-ink sm:text-base">
       {/* ===== Hero frame ===== */}
       <div className="p-2 sm:p-3">
-        <section className="relative isolate z-40 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_45%,#2a83b4_80%,#8cc9e6_100%)] text-white">
+        <section className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
           <Image
             src={photos.pyramids.src}
             alt=""
             fill
             priority
             sizes="100vw"
-            className="-z-10 object-cover object-[60%_30%] opacity-[0.18] mix-blend-luminosity"
+            className="-z-10 object-cover object-[60%_30%] opacity-[0.14] mix-blend-soft-light"
           />
 
           <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
@@ -394,7 +394,7 @@ export default async function Home() {
             <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
               Jakarta ⇄ Kairo.
               <br />
-              <span className="text-white/70">Tanpa ribet.</span>
+              <span className="text-white/85">Tanpa ribet.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl leading-relaxed text-white/75">
               Tiket pesawat dari berbagai maskapai dan VOA Mesir Express untuk
@@ -658,7 +658,7 @@ export default async function Home() {
         <div className="p-2 pt-28 sm:p-3 sm:pt-32">
           <section
             id="voa"
-            className="scroll-mt-4 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] text-white"
+            className="scroll-mt-4 overflow-hidden rounded-[28px] bg-ocean text-white"
           >
             <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
               <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-end">
@@ -902,7 +902,7 @@ export default async function Home() {
                   key={c.name}
                   className="flex flex-col rounded-3xl bg-white p-2 ring-1 ring-ink/5"
                 >
-                  <div className="relative grid h-40 place-items-center rounded-2xl bg-[#f3f6f9]">
+                  <div className="relative grid h-40 place-items-center rounded-2xl bg-canvas">
                     {c.badge && (
                       <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white">
                         {c.badge}
@@ -995,7 +995,7 @@ export default async function Home() {
                 </PillButton>
               </div>
             </div>
-            <div className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-6 text-white sm:p-8">
+            <div className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-ocean-card p-6 text-white sm:p-8">
               <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-medium ring-1 ring-white/20">
                 Program agen
               </span>
@@ -1079,7 +1079,7 @@ export default async function Home() {
 
         {/* ===== CTA banner ===== */}
         <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-          <div className="relative isolate overflow-hidden rounded-[28px] bg-[linear-gradient(120deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] px-6 py-12 text-white sm:px-12 sm:py-14">
+          <div className="relative isolate overflow-hidden rounded-[28px] bg-ocean-card px-6 py-12 text-white sm:px-12 sm:py-14">
             <Image
               src={photos.wing.src}
               alt=""

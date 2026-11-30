@@ -59,10 +59,10 @@ function Board({
   empty: boolean;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-[#0a1628] text-white ring-1 ring-black/20">
+    <div className="overflow-hidden rounded-2xl bg-ocean-deep text-white ring-1 ring-black/20">
       <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-amber-400 text-[#0a1628]">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-sky-brand text-navy">
             <svg
               width="16"
               height="16"

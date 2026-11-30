@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f3f6f9",
-    theme_color: "#f3f6f9",
+    background_color: "#eef7fe",
+    theme_color: "#eef7fe",
     // Long-press the app icon for these shortcuts.
     shortcuts: [
       {

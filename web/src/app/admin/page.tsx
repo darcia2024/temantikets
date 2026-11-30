@@ -182,13 +182,13 @@ export default async function TodayPage() {
 
   return (
     <>
-      <header className="relative isolate -mx-2 -mt-3 mb-5 overflow-hidden rounded-[28px] lg:hidden bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] px-5 pb-7 pt-5 text-white">
+      <header className="relative isolate -mx-2 -mt-3 mb-5 overflow-hidden rounded-[28px] lg:hidden bg-ocean px-5 pb-7 pt-5 text-white">
         <Image
           src="/photos/all-gizah-pyramids.jpg"
           alt=""
           fill
           sizes="672px"
-          className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
+          className="-z-10 object-cover object-[60%_35%] opacity-[0.14] mix-blend-soft-light"
         />
         <div className="flex items-center justify-between">
           <span className="hidden">

@@ -150,7 +150,7 @@ export default async function ItineraryPage({
 
       {/* Ticket header, boarding-pass style */}
       <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5">
-        <div className="bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-5 text-white sm:p-6">
+        <div className="bg-ocean-card p-5 text-white sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs text-white/60">
@@ -188,8 +188,8 @@ export default async function ItineraryPage({
         </div>
         {/* Perforation */}
         <div className="relative h-0 border-t-2 border-dashed border-ink/10">
-          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-[#f3f6f9]" />
-          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-[#f3f6f9]" />
+          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
+          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
         </div>
         <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6">
           {[

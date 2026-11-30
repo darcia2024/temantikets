@@ -146,7 +146,7 @@ function NavPanel({
     );
   };
   return (
-    <div className="flex h-full flex-col overflow-y-auto rounded-[20px] bg-[#0a1628] p-3 text-white ring-1 ring-white/5">
+    <div className="flex h-full flex-col overflow-y-auto rounded-[20px] bg-ocean-deep p-3 text-white ring-1 ring-white/5">
       <Link href="/admin" onClick={onNavigate} className="px-3 pb-1 pt-3">
         {logo}
       </Link>
@@ -210,7 +210,7 @@ export function DesktopBar({ today }: { today: string }) {
     ? [sub.parent ?? section?.label, sub.title].filter(Boolean)
     : [section?.label ?? "Admin"];
   return (
-    <header className="sticky top-0 z-20 hidden border-b border-ink/[0.06] bg-[#f3f6f9]/85 backdrop-blur-xl lg:block">
+    <header className="sticky top-0 z-20 hidden border-b border-ink/[0.06] bg-canvas/85 backdrop-blur-xl lg:block">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-8">
         <nav
           aria-label="Lokasi"
@@ -291,7 +291,7 @@ export function DesktopBar({ today }: { today: string }) {
           )}
         </div>
         <div className="flex items-center gap-2 border-l border-ink/10 pl-4">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-[linear-gradient(140deg,#0b3f66,#2a83b4)] text-xs font-semibold text-white">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-ocean-card text-xs font-semibold text-white">
             TT
           </span>
           <span className="hidden text-sm xl:block">
@@ -346,7 +346,7 @@ export function MobileBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-[#f3f6f9]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 px-2">
           <button
             type="button"

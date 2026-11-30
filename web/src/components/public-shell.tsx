@@ -37,19 +37,18 @@ export function PublicShell({
   const max =
     width === "md" ? "max-w-xl" : width === "xl" ? "max-w-6xl" : "max-w-4xl";
   return (
-    <div className="min-h-dvh bg-[#f3f6f9] text-[15px] text-ink">
+    <div className="min-h-dvh bg-canvas text-[15px] text-ink">
       <div className="p-2 sm:p-3">
-        <header className="relative isolate z-40 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] text-white">
+        <header className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
           <Image
             src="/photos/all-gizah-pyramids.jpg"
             alt=""
             fill
             sizes="100vw"
-            className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
+            className="-z-10 object-cover object-[60%_35%] opacity-[0.14] mix-blend-soft-light"
           />
           <SiteNav
             logo={<Logo tone="white" size={28} />}
-            maxWidth={max}
             waHref={waLink(
               OWNER_WA(),
               "Assalamualaikum Temantiket, saya mau tanya.",
@@ -68,7 +67,7 @@ export function PublicShell({
               {bottom && (
                 <>
                   <br />
-                  <span className="text-white/60">{bottom}</span>
+                  <span className="text-white/80">{bottom}</span>
                 </>
               )}
             </h1>
@@ -99,7 +98,7 @@ export function PublicShell({
         className={`relative z-10 mx-auto mt-3 ${max} px-4 sm:-mt-20 sm:px-6`}
       >
         {sheet ? (
-          <div className="rounded-[28px] bg-[#f3f6f9] p-4 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:p-6">
+          <div className="rounded-[28px] bg-canvas p-4 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:p-6">
             {children}
           </div>
         ) : (
@@ -257,7 +256,7 @@ export function HelpCard({
   waText: string;
 }) {
   return (
-    <div className="rounded-3xl bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-6 text-white">
+    <div className="rounded-3xl bg-ocean-card p-6 text-white">
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
         <Icon name="chat" />
       </span>

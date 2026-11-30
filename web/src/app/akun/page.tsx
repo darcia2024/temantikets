@@ -310,7 +310,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   ].map((d) => (
                     <li
                       key={d.t}
-                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-[#f3f6f9] text-ink/55"}`}
+                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/55"}`}
                     >
                       <span
                         className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}

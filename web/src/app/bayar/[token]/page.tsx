@@ -149,7 +149,7 @@ export default async function PayPage({
                     { l: "Kode order", v: code },
                   ]
               ).map((d) => (
-                <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
+                <div key={d.l} className="rounded-2xl bg-canvas p-3">
                   <dt className="text-xs text-ink/45">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>

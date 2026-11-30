@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 const LINKS = [
   { href: "/#tiket", label: "Tiket pesawat" },
@@ -69,7 +70,7 @@ export function SiteNav({
             key={l.href}
             href={l.href}
             aria-current={active(l.href) ? "page" : undefined}
-            className={`rounded-full px-4 py-2 text-sm transition ${active(l.href) ? "bg-white text-ink" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${active(l.href) ? "bg-white text-ink" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
           >
             {l.label}
           </Link>
@@ -105,51 +106,54 @@ export function SiteNav({
         </button>
       </div>
 
-      {open && (
-        <>
-          <button
-            type="button"
-            aria-label="Tutup menu"
-            className="fixed inset-0 z-40 cursor-default bg-ink/30 backdrop-blur-[2px] lg:hidden"
-            onClick={() => setOpen(false)}
-          />
-          <div className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+76px)] z-50 max-h-[calc(100dvh-96px)] overflow-y-auto origin-top animate-[pop_.16s_ease-out] rounded-3xl bg-white p-2 text-ink shadow-2xl shadow-ink/30 ring-1 ring-ink/5 lg:hidden">
-            <ul>
-              {LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    onClick={() => setOpen(false)}
-                    className="flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-medium hover:bg-ink/[0.03]"
-                  >
-                    {l.label}
-                    <span className="text-ink/25">
-                      <Svg d="m9 6 6 6-6 6" size={16} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-1 grid grid-cols-2 gap-2 border-t border-ink/5 p-2">
-              <Link
-                href="/request"
-                onClick={() => setOpen(false)}
-                className="rounded-2xl bg-ink px-4 py-3 text-center text-sm font-medium text-white"
-              >
-                Pesan tiket
-              </Link>
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-2xl bg-brand-600 px-4 py-3 text-center text-sm font-medium text-white"
-              >
-                Chat WhatsApp
-              </a>
+      {open &&
+        // Portal to <body> so the sheet floats above everything, whatever the header's stacking.
+        createPortal(
+          <>
+            <button
+              type="button"
+              aria-label="Tutup menu"
+              className="fixed inset-0 z-40 cursor-default bg-ink/30 backdrop-blur-[2px] lg:hidden"
+              onClick={() => setOpen(false)}
+            />
+            <div className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+76px)] z-50 max-h-[calc(100dvh-96px)] overflow-y-auto origin-top animate-[pop_.16s_ease-out] rounded-3xl bg-white p-2 text-ink shadow-2xl shadow-ink/30 ring-1 ring-ink/5 lg:hidden">
+              <ul>
+                {LINKS.map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      className="flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-medium hover:bg-ink/[0.03]"
+                    >
+                      {l.label}
+                      <span className="text-ink/25">
+                        <Svg d="m9 6 6 6-6 6" size={16} />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-1 grid grid-cols-2 gap-2 border-t border-ink/5 p-2">
+                <Link
+                  href="/request"
+                  onClick={() => setOpen(false)}
+                  className="rounded-2xl bg-ink px-4 py-3 text-center text-sm font-medium text-white"
+                >
+                  Pesan tiket
+                </Link>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-2xl bg-brand-600 px-4 py-3 text-center text-sm font-medium text-white"
+                >
+                  Chat WhatsApp
+                </a>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>,
+          document.body,
+        )}
     </header>
   );
 }

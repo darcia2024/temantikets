@@ -233,7 +233,7 @@ export default async function AgenAkunPage() {
     <>
       {/* Top: balance + key numbers */}
       <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr] [&>*]:min-w-0">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] p-5 text-white sm:p-6 lg:row-span-1">
+        <div className="relative isolate overflow-hidden rounded-3xl bg-ocean-card p-5 text-white sm:p-6 lg:row-span-1">
           <p className="text-xs text-white/60">
             Saldo komisi (belum dicairkan)
           </p>
@@ -303,7 +303,7 @@ export default async function AgenAkunPage() {
           </Link>
         </div>
         {missions.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-[#f3f6f9] p-4 text-sm text-ink/55">
+          <p className="mt-4 rounded-2xl bg-canvas p-4 text-sm text-ink/55">
             Belum ada misi aktif. Nanti misi baru muncul di sini.
           </p>
         ) : (
@@ -314,7 +314,7 @@ export default async function AgenAkunPage() {
               return (
                 <li
                   key={m.id}
-                  className={`flex flex-col rounded-2xl p-4 ring-1 ${at ? "bg-ink text-white ring-ink" : expired ? "bg-[#f3f6f9] opacity-60 ring-ink/5" : "bg-white ring-brand-200"}`}
+                  className={`flex flex-col rounded-2xl p-4 ring-1 ${at ? "bg-ink text-white ring-ink" : expired ? "bg-canvas opacity-60 ring-ink/5" : "bg-white ring-brand-200"}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold leading-snug">{m.title}</p>
@@ -391,7 +391,7 @@ export default async function AgenAkunPage() {
 
         <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
           <p className="font-semibold">Link & kode agen</p>
-          <div className="mt-4 rounded-2xl bg-[#f3f6f9] p-4">
+          <div className="mt-4 rounded-2xl bg-canvas p-4">
             <p className="text-xs text-ink/50">Kode agen</p>
             <p className="font-mono text-2xl font-bold tracking-widest">
               {code}

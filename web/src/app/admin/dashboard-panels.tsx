@@ -48,7 +48,7 @@ function Kpi({
 }) {
   return (
     <div
-      className={`rounded-2xl p-5 ring-1 ${accent ? "bg-[linear-gradient(140deg,#0b2240_0%,#0b3f66_60%,#2a83b4_100%)] text-white ring-transparent" : "bg-white ring-ink/5"}`}
+      className={`rounded-2xl p-5 ring-1 ${accent ? "bg-ocean-card text-white ring-transparent" : "bg-white ring-ink/5"}`}
     >
       <p
         className={`text-xs font-medium uppercase tracking-[0.08em] ${accent ? "text-white/60" : "text-ink/45"}`}
@@ -162,7 +162,7 @@ export async function DashboardPanels() {
                     {c.total ? rpShort(c.total) : ""}
                   </span>
                   <div
-                    className={`w-full max-w-14 rounded-t-lg transition-all ${current ? "bg-[linear-gradient(180deg,#2a83b4,#0b3f66)]" : "bg-ink/[0.08] group-hover:bg-ink/15"}`}
+                    className={`w-full max-w-14 rounded-t-lg transition-all ${current ? "bg-ocean-bar" : "bg-ink/[0.08] group-hover:bg-ink/15"}`}
                     style={{ height: `${h}%` }}
                     title={`${c.label}: ${rp(c.total)}`}
                   />

@@ -208,7 +208,7 @@ export default async function LacakPage({
                             ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25"
                             : s.current
                               ? "bg-brand-600 text-white shadow-lg shadow-brand-600/30 ring-4 ring-brand-100"
-                              : "bg-[#f3f6f9] text-ink/30 ring-1 ring-ink/5"
+                              : "bg-canvas text-ink/30 ring-1 ring-ink/5"
                         }`}
                       >
                         {s.done ? (
@@ -277,7 +277,7 @@ export default async function LacakPage({
           <Panel>
             <dl className="grid gap-3 sm:grid-cols-3">
               {detail.map((d) => (
-                <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
+                <div key={d.l} className="rounded-2xl bg-canvas p-3">
                   <dt className="text-xs text-ink/45">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>

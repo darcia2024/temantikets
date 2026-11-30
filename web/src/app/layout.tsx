@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f3f6f9",
+  themeColor: "#eef7fe",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // use the full screen on notched phones; bars pad with safe-area insets
