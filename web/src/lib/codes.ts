@@ -63,17 +63,18 @@ export async function nextCode(
     .from(t)
     .where(like(t.code, `${prefix}-%`));
   const last = rows.reduce(
+    // Sample-data codes end in "D" and are skipped (Number("901D") is NaN).
     (m, r) => Math.max(m, Number(r.code.slice(prefix.length + 1)) || 0),
     0,
   );
   return `${prefix}-${String(last + 1).padStart(3, "0")}`;
 }
 
-/** Codes customers may type in Lacak / receive on WhatsApp, old and new formats. */
+/** Codes customers may type in Lacak / receive on WhatsApp, old and new formats ("D" suffix = sample data). */
 export const ORDER_CODE = {
-  tiket: /^(TIKET-[A-Z]{3}\d{2}-\d{3,}|TT-\d{4}-[A-Z0-9]{4})$/,
-  voa: /^(VOA-[A-Z]{3}\d{2}-\d{3,}|VOA-\d{4}-[A-Z0-9]{4})$/,
-  request: /^(REQ-[A-Z]{3}\d{2}-\d{3,}|RQ-\d{4}-[A-Z0-9]{4})$/,
+  tiket: /^(TIKET-[A-Z]{3}\d{2}-\d{3,}D?|TT-\d{4}-[A-Z0-9]{4})$/,
+  voa: /^(VOA-[A-Z]{3}\d{2}-\d{3,}D?|VOA-\d{4}-[A-Z0-9]{4})$/,
+  request: /^(REQ-[A-Z]{3}\d{2}-\d{3,}D?|RQ-\d{4}-[A-Z0-9]{4})$/,
 };
 
 export const newToken = () => randomBytes(18).toString("base64url");

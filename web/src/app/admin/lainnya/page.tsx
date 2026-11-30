@@ -15,7 +15,9 @@ import {
   updateOfferSettings,
 } from "@/app/admin/kas/actions";
 import { destroySession, requireOwner } from "@/lib/auth";
+import { demoCount } from "@/lib/demo";
 import { getSettings } from "@/lib/settings";
+import { clearDemoData, fillDemoData } from "../demo-actions";
 import { appUrl } from "@/lib/wa";
 
 export const metadata = { title: "Lainnya" };
@@ -74,7 +76,7 @@ export default async function MorePage({
   searchParams,
 }: PageProps<"/admin/lainnya">) {
   const sp = await searchParams;
-  const settings = await getSettings();
+  const [settings, demo] = await Promise.all([getSettings(), demoCount()]);
   const mandubToken = process.env.MANDUB_TOKEN;
   return (
     <>
@@ -91,6 +93,43 @@ export default async function MorePage({
             <p className="text-sm text-gray-500">{l.sub}</p>
           </Link>
         ))}
+      </Card>
+
+      <div id="data-contoh" className="scroll-mt-20" />
+      <SectionTitle>Data contoh</SectionTitle>
+      <Card className="space-y-3 text-sm">
+        <p className="text-ink/65">
+          Isi aplikasi dengan data contoh untuk melihat semua halaman terisi:
+          ±25 customer, 3 agen, 20 tiket, 10 VOA, pembayaran 6 bulan, komisi,
+          misi, request, dan bukti transfer. Semua bertanda{" "}
+          <span className="font-medium">(contoh)</span> dan nomor WA fiktif,
+          jadi tidak ada pesan yang nyasar.
+        </p>
+        <p className="font-medium">
+          {demo > 0
+            ? `Sekarang ada data contoh (${demo} customer).`
+            : "Belum ada data contoh."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {demo === 0 ? (
+            <form action={fillDemoData}>
+              <SubmitButton>Isi data contoh</SubmitButton>
+            </form>
+          ) : (
+            <form action={clearDemoData}>
+              <SubmitButton
+                variant="danger"
+                confirm="Hapus semua data contoh? Data asli tidak tersentuh."
+              >
+                Hapus semua data contoh
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+        <p className="text-xs text-ink/45">
+          Hapus data contoh sebelum mulai mencatat order asli, supaya laporan
+          dan KPI bersih.
+        </p>
       </Card>
 
       <SectionTitle>Link untuk dibagikan</SectionTitle>
