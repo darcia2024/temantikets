@@ -80,7 +80,9 @@ function Pax({
         >
           <Svg d={ICON.minus} size={14} />
         </button>
-        <span className="font-semibold tabular-nums">{value} orang</span>
+        <span className="whitespace-nowrap font-semibold tabular-nums">
+          {value} orang
+        </span>
         <button
           type="button"
           className={btn}
@@ -135,7 +137,7 @@ export function SearchBox({
     "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.98]";
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-2xl shadow-ink/15 ring-1 ring-ink/5">
+    <div className="overflow-hidden rounded-2xl bg-white text-left text-ink shadow-2xl shadow-ink/15 ring-1 ring-ink/5">
       {/* Tabs */}
       <div
         role="tablist"
@@ -189,7 +191,7 @@ export function SearchBox({
               ))}
             </div>
             <input type="hidden" name="route" value={`${from}-${to}`} />
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
               <div className="relative grid grid-cols-2 gap-3">
                 {[from, to].map((code, i) => (
                   <Box key={i} label={i === 0 ? "Dari" : "Ke"}>
