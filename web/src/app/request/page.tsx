@@ -14,6 +14,8 @@ import { nextCode } from "@/lib/codes";
 import { int, str } from "@/lib/form";
 import { normalizeReferralCode } from "@/lib/member";
 import { normalizeWa } from "@/lib/phone";
+import { todayWib } from "@/lib/time";
+import { cookies } from "next/headers";
 
 export const metadata = {
   title: "Request tiket CGK - CAI",
@@ -68,8 +70,13 @@ export default async function RequestPage({
   searchParams,
 }: PageProps<"/request">) {
   const sp = await searchParams;
-  const ref = normalizeReferralCode(typeof sp.ref === "string" ? sp.ref : null);
-  const today = new Date().toISOString().slice(0, 10);
+  // ?ref= on this page wins; otherwise the code remembered from an agent's link (/?ref=CODE).
+  const ref = normalizeReferralCode(
+    typeof sp.ref === "string"
+      ? sp.ref
+      : ((await cookies()).get("tt_ref")?.value ?? null),
+  );
+  const today = todayWib();
   // Prefill from the search box on the landing page.
   const q = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const date = (k: string) =>

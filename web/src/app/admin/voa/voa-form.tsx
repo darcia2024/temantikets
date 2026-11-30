@@ -28,7 +28,10 @@ export function VoaFields({
             required
           />
         </Field>
-        <Field label="Tarif USD/orang" hint="Kosongkan = otomatis dari tabel.">
+        <Field
+          label="Tarif USD/orang"
+          hint="Kosongkan = otomatis dari tabel, sudah dipotong paket hemat kalau tiket customer dari Temantiket."
+        >
           <Input
             name="rateUsd"
             inputMode="decimal"

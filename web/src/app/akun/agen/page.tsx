@@ -23,7 +23,7 @@ import { ensureReferralCode, requireMember } from "@/lib/member";
 import { missionBoard, missionExpired } from "@/lib/missions";
 import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
-import { fmtDate } from "@/lib/time";
+import { fmtDate, wibMonthStart, wibYearMonth } from "@/lib/time";
 import { appUrl, waLink } from "@/lib/wa";
 
 export const metadata = { title: "Dashboard agen" };
@@ -91,8 +91,10 @@ export default async function AgenAkunPage() {
   const settings = await getSettings();
   const r = settings.agent;
   const now = new Date();
-  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  // Months follow the Jakarta calendar, not the server's UTC clock.
+  const ym = wibYearMonth(now);
+  const sixMonthsAgo = wibMonthStart(ym.y, ym.m - 5);
+  const monthStart = wibMonthStart(ym.y, ym.m);
 
   const [missions, points] = await Promise.all([
     missionBoard(),
@@ -181,10 +183,10 @@ export default async function AgenAkunPage() {
   const total = { IDR: 0, USD: 0 };
   const month = { IDR: 0, USD: 0 };
   const buckets = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    const d = wibYearMonth(wibMonthStart(ym.y, ym.m - 5 + i));
     return {
-      key: `${d.getFullYear()}-${d.getMonth()}`,
-      label: MONTHS[d.getMonth()],
+      key: `${d.y}-${d.m}`,
+      label: MONTHS[d.m],
       idr: 0,
     };
   });
@@ -193,10 +195,8 @@ export default async function AgenAkunPage() {
     total[cur] += e.amount;
     if (e.createdAt >= monthStart) month[cur] += e.amount;
     if (e.createdAt >= sixMonthsAgo) {
-      const b = buckets.find(
-        (x) =>
-          x.key === `${e.createdAt.getFullYear()}-${e.createdAt.getMonth()}`,
-      );
+      const em = wibYearMonth(e.createdAt);
+      const b = buckets.find((x) => x.key === `${em.y}-${em.m}`);
       if (b) b.idr += cur === "USD" ? e.amount * usdRate : e.amount;
     }
   }
@@ -472,8 +472,7 @@ export default async function AgenAkunPage() {
                       {agentKindLabel[h.kind] ?? h.kind}
                     </p>
                     <p className="truncate text-xs text-ink/65">
-                      {h.note ?? ""} ·{" "}
-                      {fmtDate(h.createdAt.toISOString().slice(0, 10))}
+                      {h.note ?? ""} · {fmtDate(h.createdAt)}
                     </p>
                   </div>
                   <span

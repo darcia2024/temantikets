@@ -16,6 +16,7 @@ import { fmtCommission } from "@/lib/agents";
 import { str } from "@/lib/form";
 import { normalizeWa } from "@/lib/phone";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/settings";
+import { todayWib } from "@/lib/time";
 
 export const metadata = {
   title: "Jadi agen Temantiket",
@@ -44,7 +45,7 @@ async function daftar(formData: FormData) {
   });
   if (existing?.agentStatus === "aktif" || existing?.agentStatus === "menunggu")
     redirect("/agen?error=agen_sudah");
-  const note = `[Daftar agen ${new Date().toISOString().slice(0, 10)}]${about ? `\n${about}` : ""}`;
+  const note = `[Daftar agen ${todayWib()}]${about ? `\n${about}` : ""}`;
   if (existing) {
     await db
       .update(schema.customers)

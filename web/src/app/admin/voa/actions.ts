@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, notInArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { VOA_STATUS, type VoaStatus } from "@/db/schema";
@@ -22,14 +22,40 @@ import {
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO } from "@/lib/time";
 
-async function voaFields(formData: FormData) {
+/** True when the customer has a ticket bought at Temantiket (anything past an offer, not cancelled). */
+async function hasTemantiketTicket(customerId: number) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.bookings)
+    .where(
+      and(
+        eq(schema.bookings.customerId, customerId),
+        notInArray(schema.bookings.status, ["penawaran", "batal"]),
+      ),
+    );
+  return Number(row?.n ?? 0) > 0;
+}
+
+async function voaFields(formData: FormData, customerId: number) {
   const pax = int(formData, "pax", 0);
   if (pax < 1 || pax > 200) fail("Jumlah orang harus 1-200.");
   const settings = await getSettings();
   const manual = parseAmount(formData.get("rateUsd"));
   if (manual != null && manual <= 0) fail("Tarif harus lebih dari 0.");
-  // Manual rate wins (e.g. a negotiated group price); otherwise use the tier table.
-  const rateUsd = manual ?? voaTierFor(settings.voaTiers, pax)?.rateUsd ?? null;
+  // Manual rate wins (e.g. a negotiated group price); otherwise the tier table,
+  // minus the "paket hemat" discount when the customer's ticket is from Temantiket.
+  const tierRate = voaTierFor(settings.voaTiers, pax)?.rateUsd ?? null;
+  const bundle =
+    manual == null &&
+    tierRate != null &&
+    settings.offers.bundleVoaDiscountUsd > 0 &&
+    (await hasTemantiketTicket(customerId));
+  const rateUsd =
+    manual ??
+    (tierRate != null && bundle
+      ? Math.max(0, tierRate - settings.offers.bundleVoaDiscountUsd)
+      : tierRate);
   const rawArrival = str(formData, "arrivalAt");
   const arrivalAt = localToUtc(rawArrival, TZ_CAIRO);
   if (rawArrival && !arrivalAt) fail("Format jadwal tiba tidak valid.");
@@ -64,7 +90,7 @@ export async function createVoa(formData: FormData) {
       .getAll("passengerIds")
       .map(Number)
       .filter(Boolean);
-    const fields = await voaFields(formData);
+    const fields = await voaFields(formData, customerId);
     const v = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.voaOrders)
@@ -103,7 +129,10 @@ export async function updateVoa(id: number, formData: FormData) {
       if (!before) fail("Order tidak ditemukan.");
       const [after] = await db
         .update(schema.voaOrders)
-        .set({ ...(await voaFields(formData)), updatedAt: new Date() })
+        .set({
+          ...(await voaFields(formData, before.customerId)),
+          updatedAt: new Date(),
+        })
         .where(eq(schema.voaOrders.id, id))
         .returning();
       await audit("voa", id, "update", before, after);

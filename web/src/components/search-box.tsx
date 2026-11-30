@@ -115,6 +115,9 @@ function useRefCode(): string | null {
       if (c && !/^[A-Z0-9]{4,12}$/.test(c)) c = null;
       if (c && fromUrl) localStorage.setItem("tt_ref", c);
     } catch {}
+    // Cookie too, so the Request form (rendered on the server) can fill in the code: 60 days.
+    if (c)
+      document.cookie = `tt_ref=${c}; path=/; max-age=${60 * 86400}; samesite=lax`;
     // Read once after mount: the page itself is static and cached.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCode(c);
@@ -144,7 +147,10 @@ export function SearchBox({
   const [bundle, setBundle] = useState(false);
   const ref = useRefCode();
   const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
-  const today = new Date().toISOString().slice(0, 10);
+  // Jakarta date, so the date picker doesn't block "today" in the early WIB morning.
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
   const to: "CGK" | "CAI" = from === "CGK" ? "CAI" : "CGK";
 
   const tier = tiers.find(

@@ -20,7 +20,13 @@ import { agentBalances, fmtCommission } from "@/lib/agents";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
 import { mandubStatusMeta } from "@/lib/status";
-import { fmtDate, fmtDateTime, TZ_CAIRO } from "@/lib/time";
+import {
+  fmtDate,
+  fmtDateTime,
+  TZ_CAIRO,
+  wibMonthStart,
+  wibYearMonth,
+} from "@/lib/time";
 
 export const metadata = { title: "Pantau" };
 
@@ -290,11 +296,8 @@ async function Workers() {
 
 async function Agents() {
   const db = await getDb();
-  const monthStart = new Date(
-    new Date().getFullYear(),
-    new Date().getMonth(),
-    1,
-  );
+  const ym = wibYearMonth();
+  const monthStart = wibMonthStart(ym.y, ym.m);
   const [agents, referred, balances, ledger] = await Promise.all([
     db
       .select()
@@ -489,11 +492,8 @@ async function Agents() {
 async function Customers() {
   const db = await getDb();
   const now = nowMs();
-  const monthStart = new Date(
-    new Date().getFullYear(),
-    new Date().getMonth(),
-    1,
-  );
+  const ym = wibYearMonth();
+  const monthStart = wibMonthStart(ym.y, ym.m);
   const [[total], [fresh], bySource, bookingAgg, voaAgg, latest] =
     await Promise.all([
       db.select({ n: count() }).from(schema.customers),

@@ -160,7 +160,7 @@ export default async function PayPage({
               o.b.timeLimitAt && (
                 <p className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-100">
                   <Icon name="clock" size={18} />
-                  Bayar sebelum {fmtDateTime(o.b.timeLimitAt)} WIB supaya kursi
+                  Bayar sebelum {fmtDateTime(o.b.timeLimitAt)} supaya kursi
                   tidak lepas.
                 </p>
               )}

@@ -115,8 +115,7 @@ export default async function PoinPage() {
                   {pointKindLabel[h.kind] ?? h.kind}
                 </p>
                 <p className="text-xs text-ink/65">
-                  {h.note ?? ""} ·{" "}
-                  {fmtDate(h.createdAt.toISOString().slice(0, 10))}
+                  {h.note ?? ""} · {fmtDate(h.createdAt)}
                 </p>
               </div>
               <span
