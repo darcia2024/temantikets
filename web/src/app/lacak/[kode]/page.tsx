@@ -6,10 +6,80 @@ import {
   Panel,
   PublicShell,
 } from "@/components/public-shell";
-import { lacakOrder } from "@/lib/lacak";
-import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
+import { lacakOrder, type LacakResult } from "@/lib/lacak";
+import {
+  addBusinessDays,
+  fmtDate,
+  fmtDateTime,
+  fmtDepart,
+  TZ_CAIRO,
+} from "@/lib/time";
 
 export const metadata = { title: "Lacak Order", robots: { index: false } };
+
+type IconName = Parameters<typeof Icon>[0]["name"];
+type StepInfo = { icon: IconName; now: string; todo?: string };
+
+// What each step means for the customer, and what (if anything) they should do.
+const STEP_INFO: Record<string, StepInfo> = {
+  konfirmasi: {
+    icon: "chat",
+    now: "Order kamu sudah tercatat di Temantiket.",
+    todo: "Kirim foto paspor (berlaku min. 6 bulan) dan tiket masuk & keluar Mesir lewat WhatsApp atau akunmu.",
+  },
+  dokumen: {
+    icon: "doc",
+    now: "Dokumen sudah lengkap dan kami cek.",
+    todo: "Bayar DP 50% supaya pengurusan OK to Board bisa dimulai.",
+  },
+  dp: {
+    icon: "wallet",
+    now: "DP sudah diterima. Tim sedang mengurus OK to Board ke maskapai, biasanya 3-4 hari kerja.",
+    todo: "Tidak perlu apa-apa dulu. Kami kabari lewat WhatsApp begitu terbit.",
+  },
+  otb_terbit: {
+    icon: "shield",
+    now: "OK to Board sudah terbit dan dikirim ke WhatsApp-mu.",
+    todo: "Lunasi sisa 50% sebelum berangkat. Simpan file OTB di HP.",
+  },
+  lunas: {
+    icon: "plane",
+    now: "Semua beres, kamu siap berangkat.",
+    todo: "Tunjukkan OK to Board saat check-in. Kirim foto boarding pass & rombongan di hari keberangkatan.",
+  },
+  dijemput: {
+    icon: "gate",
+    now: "Mandub menunggu di gate kedatangan Bandara Kairo dan mengurus VOA-mu.",
+    todo: "Cari Mandub Temantiket setelah keluar pesawat, sebelum antrean imigrasi.",
+  },
+  selesai: {
+    icon: "star",
+    now: "Perjalanan selesai. Selamat datang dan terima kasih!",
+  },
+  issued: {
+    icon: "doc",
+    now: "Tiket sudah issued. E-ticket PDF dikirim ke WhatsApp dan ada di akunmu.",
+    todo: "Cek nama di e-ticket sesuai paspor. Check-in online biasanya dibuka 24-48 jam sebelum berangkat.",
+  },
+  berangkat: {
+    icon: "plane",
+    now: "Selamat jalan! Penerbanganmu sedang berlangsung.",
+    todo: "Simpan paspor dan e-ticket di tempat yang mudah dijangkau saat transit.",
+  },
+};
+
+/** Expected date for a step that has not happened yet, when we can tell. */
+function eta(r: LacakResult, key: string): string | null {
+  if (r.kind !== "voa") return null;
+  if (key === "otb_terbit" && r.dpAt) {
+    const from = new Date(r.dpAt);
+    return `Perkiraan ${fmtDate(addBusinessDays(from, 3))} - ${fmtDate(addBusinessDays(from, 4))}`;
+  }
+  if (key === "dijemput" && r.arrivalAt) {
+    return `Jadwal tiba ${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}`;
+  }
+  return null;
+}
 
 export default async function LacakPage({
   params,
@@ -28,8 +98,8 @@ export default async function LacakPage({
           <p className="text-sm leading-relaxed text-ink/65">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
             <span className="font-mono font-medium">VOA-DES26-003</span> atau{" "}
-            <span className="font-mono font-medium">TIKET-DES26-007</span>. Tiket
-            yang belum issued belum bisa dilacak.
+            <span className="font-mono font-medium">TIKET-DES26-007</span>.
+            Tiket yang belum issued belum bisa dilacak.
           </p>
           <Link
             href="/lacak"
@@ -41,6 +111,15 @@ export default async function LacakPage({
       </PublicShell>
     );
   }
+
+  const total = r.steps.length;
+  const doneCount = r.steps.filter((s) => s.done).length;
+  const currentIdx = r.steps.findIndex((s) => s.current);
+  // Count the current step as half way through.
+  const pct = r.cancelled
+    ? 0
+    : Math.round(((doneCount + (currentIdx >= 0 ? 0.5 : 0)) / total) * 100);
+  const finished = doneCount === total;
 
   const detail =
     r.kind === "tiket"
@@ -59,7 +138,7 @@ export default async function LacakPage({
           {
             l: "Jadwal tiba",
             v: r.arrivalAt
-              ? `${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)} (Kairo)`
+              ? `${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}`
               : "Belum diisi",
           },
           { l: "Penerbangan", v: r.flightNo ?? "-" },
@@ -74,82 +153,154 @@ export default async function LacakPage({
       width="lg"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-ink/45">Status saat ini</p>
-              <p className="text-lg font-semibold">{r.statusLabel}</p>
+        <div className="min-w-0 space-y-5">
+          {/* Progress summary */}
+          <Panel>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs text-ink/45">Progres order</p>
+                <p className="text-3xl font-semibold tracking-tight">
+                  {r.cancelled
+                    ? "Dibatalkan"
+                    : finished
+                      ? "Selesai"
+                      : `${pct}%`}
+                </p>
+              </div>
+              <p className="text-sm text-ink/55">
+                {r.cancelled
+                  ? "Hubungi kami kalau ada pertanyaan."
+                  : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
+              </p>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
-                r.cancelled
-                  ? "bg-red-50 text-red-700"
-                  : "bg-emerald-50 text-emerald-700"
-              }`}
-            >
-              {r.cancelled ? "Dibatalkan" : "Aktif"}
-            </span>
-          </div>
-
-          {!r.cancelled && (
-            <ol className="mt-6">
-              {r.steps.map((s, i) => (
-                <li key={s.key} className="relative flex gap-4 pb-6 last:pb-0">
-                  {i < r.steps.length - 1 && (
-                    <span
-                      className={`absolute left-[15px] top-9 h-[calc(100%-28px)] w-0.5 ${s.done ? "bg-emerald-400" : "bg-ink/10"}`}
-                    />
-                  )}
+            {!r.cancelled && (
+              <div className="mt-4 flex gap-1.5" aria-hidden>
+                {r.steps.map((s) => (
                   <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
-                      s.done
-                        ? "bg-emerald-500 text-white"
-                        : s.current
-                          ? "bg-white ring-[3px] ring-brand-500"
-                          : "bg-ink/[0.05]"
-                    }`}
-                  >
-                    {s.done && <Check />}
-                    {s.current && (
-                      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-500" />
-                    )}
-                  </span>
-                  <span className="pt-1">
-                    <span
-                      className={`block text-[15px] ${s.current ? "font-semibold" : s.done ? "font-medium" : "text-ink/40"}`}
-                    >
-                      {s.label}
-                    </span>
-                    {s.current && (
-                      <span className="text-xs font-medium text-brand-700">
-                        Sedang berlangsung
+                    key={s.key}
+                    className={`h-2 flex-1 rounded-full ${s.done ? "bg-emerald-500" : s.current ? "animate-pulse bg-brand-500" : "bg-ink/[0.07]"}`}
+                  />
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          {/* Timeline */}
+          {!r.cancelled && (
+            <Panel title="Perjalanan order">
+              <ol>
+                {r.steps.map((s, i) => {
+                  const info = STEP_INFO[s.key] ?? {
+                    icon: "star" as IconName,
+                    now: "",
+                  };
+                  const next = eta(r, s.key);
+                  const last = i === r.steps.length - 1;
+                  return (
+                    <li key={s.key} className="relative flex gap-4">
+                      {!last && (
+                        <span
+                          className={`absolute left-[19px] top-11 h-[calc(100%-36px)] w-0.5 rounded-full ${s.done ? "bg-emerald-400" : "bg-ink/[0.08]"}`}
+                          aria-hidden
+                        />
+                      )}
+                      <span
+                        className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full ${
+                          s.done
+                            ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25"
+                            : s.current
+                              ? "bg-brand-600 text-white shadow-lg shadow-brand-600/30 ring-4 ring-brand-100"
+                              : "bg-[#f3f6f9] text-ink/30 ring-1 ring-ink/5"
+                        }`}
+                      >
+                        {s.done ? (
+                          <Check size={14} />
+                        ) : (
+                          <Icon name={info.icon} size={18} />
+                        )}
                       </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
+                      <div
+                        className={`min-w-0 flex-1 ${last ? "pb-0" : "pb-6"}`}
+                      >
+                        {s.current ? (
+                          <div className="rounded-2xl bg-brand-50/70 p-4 ring-1 ring-brand-100">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-semibold">{s.label}</p>
+                              <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-white">
+                                Sekarang
+                              </span>
+                            </div>
+                            {info.now && (
+                              <p className="mt-2 text-sm leading-relaxed text-ink/70">
+                                {info.now}
+                              </p>
+                            )}
+                            {info.todo && (
+                              <p className="mt-3 flex gap-2 rounded-xl bg-white p-3 text-sm leading-relaxed ring-1 ring-ink/5">
+                                <span className="mt-0.5 shrink-0 text-brand-700">
+                                  <Icon name="star" size={16} />
+                                </span>
+                                <span>
+                                  <span className="font-medium">
+                                    Yang perlu kamu lakukan:{" "}
+                                  </span>
+                                  {info.todo}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="pt-2">
+                            <p
+                              className={`text-[15px] ${s.done ? "font-medium" : "text-ink/40"}`}
+                            >
+                              {s.label}
+                            </p>
+                            {s.done && (
+                              <p className="text-xs text-emerald-700">
+                                Selesai
+                              </p>
+                            )}
+                            {!s.done && next && (
+                              <p className="mt-0.5 text-xs text-ink/45">
+                                {next}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Panel>
           )}
 
-          <dl className="mt-6 grid gap-3 border-t border-ink/5 pt-5 sm:grid-cols-3">
-            {detail.map((d) => (
-              <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
-                <dt className="text-xs text-ink/45">{d.l}</dt>
-                <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/40">
-            <Icon name="clock" size={14} />
-            Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))} WIB
-          </p>
-        </Panel>
+          <Panel>
+            <dl className="grid gap-3 sm:grid-cols-3">
+              {detail.map((d) => (
+                <div key={d.l} className="rounded-2xl bg-[#f3f6f9] p-3">
+                  <dt className="text-xs text-ink/45">{d.l}</dt>
+                  <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/40">
+              <Icon name="clock" size={14} />
+              Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))}
+            </p>
+          </Panel>
+        </div>
 
         <aside className="space-y-5">
           <Panel
             icon="user"
             title="Punya akun?"
-            sub="Lihat e-ticket, OK to Board, dan tagihan."
+            sub={
+              r.kind === "tiket"
+                ? "Lihat itinerary lengkap dan e-ticket."
+                : "Lihat OK to Board dan tagihan."
+            }
           >
             <Link
               href="/akun"

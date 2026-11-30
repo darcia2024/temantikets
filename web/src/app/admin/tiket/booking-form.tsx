@@ -1,6 +1,7 @@
 import type { schema } from "@/db";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { MAX_SEGMENTS } from "@/lib/itinerary";
 import { AIRLINES, ROUTES } from "@/lib/status";
 import { routeTimeZone, TZ_WIB, utcToLocalInput } from "@/lib/time";
 
@@ -120,10 +121,101 @@ export function BookingFields({
       </div>
       <Field
         label="Nomor tiket"
-        hint="Pisahkan dengan koma jika lebih dari satu."
+        hint="Pisahkan dengan koma, urut sesuai penumpang."
       >
         <Input name="ticketNumbers" defaultValue={b?.ticketNumbers ?? ""} />
       </Field>
+
+      <fieldset className="rounded-2xl bg-[#f3f6f9] p-4">
+        <legend className="sr-only">Itinerary</legend>
+        <p className="text-sm font-semibold">
+          Itinerary (tampil di akun customer)
+        </p>
+        <p className="mb-3 text-xs text-ink/55">
+          Satu baris per penerbangan, termasuk transit dan penerbangan pulang.
+          Jam ditulis sesuai waktu lokal bandaranya.
+        </p>
+        <div className="space-y-3">
+          {Array.from({ length: MAX_SEGMENTS }, (_, i) => {
+            const s = b?.segments?.[i];
+            const filled = !!s || i === 0;
+            return (
+              <details
+                key={i}
+                open={filled}
+                className="rounded-xl bg-white p-3 ring-1 ring-ink/5"
+              >
+                <summary className="cursor-pointer text-sm font-medium">
+                  Penerbangan {i + 1}
+                  {s
+                    ? ` · ${s.flightNo} ${s.from} → ${s.to}`
+                    : i > 0
+                      ? " (opsional)"
+                      : ""}
+                </summary>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Field label="No. penerbangan">
+                    <Input
+                      name={`seg${i}_flightNo`}
+                      defaultValue={s?.flightNo ?? ""}
+                      placeholder="SV 817"
+                      className="uppercase"
+                    />
+                  </Field>
+                  <Field label="Maskapai (jika beda)">
+                    <Input
+                      name={`seg${i}_airline`}
+                      list="airlines"
+                      defaultValue={s?.airline ?? ""}
+                    />
+                  </Field>
+                  <Field label="Dari">
+                    <Input
+                      name={`seg${i}_from`}
+                      defaultValue={s?.from ?? ""}
+                      placeholder="CGK"
+                      maxLength={3}
+                      className="uppercase"
+                    />
+                  </Field>
+                  <Field label="Ke">
+                    <Input
+                      name={`seg${i}_to`}
+                      defaultValue={s?.to ?? ""}
+                      placeholder="JED"
+                      maxLength={3}
+                      className="uppercase"
+                    />
+                  </Field>
+                  <div className="col-span-2">
+                    <Field label="Berangkat (waktu lokal)">
+                      <Input
+                        name={`seg${i}_depart`}
+                        type="datetime-local"
+                        defaultValue={s?.depart ?? ""}
+                      />
+                    </Field>
+                  </div>
+                  <div className="col-span-2">
+                    <Field label="Tiba (waktu lokal)">
+                      <Input
+                        name={`seg${i}_arrive`}
+                        type="datetime-local"
+                        defaultValue={s?.arrive ?? ""}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+        <div className="mt-3">
+          <Field label="Bagasi" hint="Contoh: 2 x 23 kg + kabin 7 kg">
+            <Input name="baggage" defaultValue={b?.baggage ?? ""} />
+          </Field>
+        </div>
+      </fieldset>
       <Field label="Catatan">
         <Textarea
           name="notes"

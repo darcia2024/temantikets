@@ -251,6 +251,12 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   </p>
                 )}
                 <Files files={tickets} label="E-ticket" />
+                <Link
+                  href={`/akun/tiket/${b.id}`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
+                >
+                  Lihat itinerary lengkap →
+                </Link>
                 {token && (
                   <PayLinks
                     token={token}

@@ -16,6 +16,7 @@ import { requireOwner } from "@/lib/auth";
 import { newToken, nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { str } from "@/lib/form";
+import { parseSegments, segmentInstant } from "@/lib/itinerary";
 import { parseAmount } from "@/lib/money";
 import { awardBookingCommission, reverseBookingCommission } from "@/lib/agents";
 import { awardBookingPoints, reverseBookingPoints } from "@/lib/points";
@@ -43,14 +44,21 @@ function bookingFields(formData: FormData) {
   )
     fail("Harga tidak boleh minus.");
   const supplierId = Number(str(formData, "supplierId")) || null;
+  const segments = parseSegments(formData);
+  // Without a departure time, take it from the first flight so reminders still work.
+  const firstDepart = segments[0]
+    ? segmentInstant(segments[0].from, segments[0].depart)
+    : null;
   return {
     route,
+    segments,
+    baggage: str(formData, "baggage")?.slice(0, 120) ?? null,
     tripType: (str(formData, "tripType") === "return" ? "return" : "oneway") as
       "return" | "oneway",
     airline: str(formData, "airline"),
     supplierId,
     pnr: str(formData, "pnr")?.toUpperCase() ?? null,
-    departAt,
+    departAt: departAt ?? firstDepart,
     timeLimitAt,
     currency,
     costPrice,

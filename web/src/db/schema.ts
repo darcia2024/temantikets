@@ -17,10 +17,12 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-const id = () => bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
+const id = () =>
+  bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
 const fk = (name: string) => bigint(name, { mode: "number" });
 const ts = (name: string) => timestamp(name, { withTimezone: true });
-const money = (name: string) => numeric(name, { precision: 14, scale: 2, mode: "number" });
+const money = (name: string) =>
+  numeric(name, { precision: 14, scale: 2, mode: "number" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
 
 const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
@@ -52,11 +54,26 @@ export const VOA_STATUS = [
 ] as const;
 export type VoaStatus = (typeof VOA_STATUS)[number];
 
-export const MANDUB_STATUS = ["belum", "menunggu_gate", "voa_beres", "keluar"] as const;
+export const MANDUB_STATUS = [
+  "belum",
+  "menunggu_gate",
+  "voa_beres",
+  "keluar",
+] as const;
 export type MandubStatus = (typeof MANDUB_STATUS)[number];
 
 export const CURRENCIES = ["IDR", "EGP", "USD"] as const;
 export type Currency = (typeof CURRENCIES)[number];
+
+/** One flight of an itinerary. `depart`/`arrive` are local times at that airport, "YYYY-MM-DDTHH:mm". */
+export type FlightSegment = {
+  flightNo: string;
+  airline?: string | null;
+  from: string; // IATA, e.g. CGK
+  to: string;
+  depart: string;
+  arrive: string;
+};
 
 export const AGENT_STATUS = ["menunggu", "aktif", "nonaktif"] as const;
 export type AgentStatus = (typeof AGENT_STATUS)[number];
@@ -64,7 +81,12 @@ export type AgentStatus = (typeof AGENT_STATUS)[number];
 export const TRIP_TYPES = ["oneway", "return"] as const;
 export type TripType = (typeof TRIP_TYPES)[number];
 
-export const AGENT_LEDGER_KIND = ["komisi", "batal", "cair", "koreksi"] as const;
+export const AGENT_LEDGER_KIND = [
+  "komisi",
+  "batal",
+  "cair",
+  "koreksi",
+] as const;
 export type AgentLedgerKind = (typeof AGENT_LEDGER_KIND)[number];
 
 const inList = (col: string, values: readonly string[]) =>
@@ -82,7 +104,10 @@ export const customers = pgTable(
     source: text("source").notNull().default("manual"),
     // Member area (Fase 1). Code is created the first time it is needed.
     referralCode: text("referral_code"),
-    referredById: fk("referred_by_id").references((): AnyPgColumn => customers.id, { onDelete: "set null" }),
+    referredById: fk("referred_by_id").references(
+      (): AnyPgColumn => customers.id,
+      { onDelete: "set null" },
+    ),
     // Bumped to sign the customer out of every device.
     loginVersion: integer("login_version").notNull().default(0),
     // Agent programme: null = not an agent. Customers they refer earn them a commission on every order.
@@ -97,7 +122,10 @@ export const customers = pgTable(
     uniqueIndex("customers_referral_code_key").on(t.referralCode),
     index("customers_referred_by_id_idx").on(t.referredById),
     index("customers_agent_status_idx").on(t.agentStatus),
-    check("customers_agent_status_check", sql`agent_status is null or ${inList("agent_status", AGENT_STATUS)}`),
+    check(
+      "customers_agent_status_check",
+      sql`agent_status is null or ${inList("agent_status", AGENT_STATUS)}`,
+    ),
   ],
 );
 
@@ -114,7 +142,10 @@ export const memberLogins = pgTable(
     usedAt: ts("used_at"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("member_logins_token_hash_key").on(t.tokenHash), index("member_logins_customer_id_idx").on(t.customerId)],
+  (t) => [
+    uniqueIndex("member_logins_token_hash_key").on(t.tokenHash),
+    index("member_logins_customer_id_idx").on(t.customerId),
+  ],
 );
 
 export const passengers = pgTable(
@@ -139,7 +170,9 @@ export const ticketRequests = pgTable(
   {
     id: id(),
     code: text("code").notNull(),
-    customerId: fk("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    customerId: fk("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
     name: text("name").notNull(),
     wa: text("wa").notNull(),
     route: text("route").notNull(),
@@ -159,7 +192,10 @@ export const ticketRequests = pgTable(
     uniqueIndex("ticket_requests_code_key").on(t.code),
     index("ticket_requests_customer_id_idx").on(t.customerId),
     index("ticket_requests_status_idx").on(t.status),
-    check("ticket_requests_status_check", inList("status", ["baru", "diproses", "selesai", "batal"])),
+    check(
+      "ticket_requests_status_check",
+      inList("status", ["baru", "diproses", "selesai", "batal"]),
+    ),
     check("ticket_requests_pax_check", sql`pax between 1 and 99`),
   ],
 );
@@ -172,7 +208,9 @@ export const bookings = pgTable(
     customerId: fk("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "restrict" }),
-    requestId: fk("request_id").references(() => ticketRequests.id, { onDelete: "set null" }),
+    requestId: fk("request_id").references(() => ticketRequests.id, {
+      onDelete: "set null",
+    }),
     route: text("route").notNull(),
     // Sekali jalan or pulang-pergi: decides the agent commission.
     tripType: text("trip_type").$type<TripType>().notNull().default("oneway"),
@@ -180,14 +218,22 @@ export const bookings = pgTable(
     pnr: text("pnr"),
     // Free-text label kept for older rows; supplierId drives the deposit ledger.
     supplier: text("supplier"),
-    supplierId: fk("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
+    supplierId: fk("supplier_id").references(() => suppliers.id, {
+      onDelete: "set null",
+    }),
     departAt: ts("depart_at"),
     timeLimitAt: ts("time_limit_at"),
-    status: text("status").$type<BookingStatus>().notNull().default("penawaran"),
+    status: text("status")
+      .$type<BookingStatus>()
+      .notNull()
+      .default("penawaran"),
     currency: text("currency").$type<Currency>().notNull().default("IDR"),
     costPrice: money("cost_price"),
     sellPrice: money("sell_price"),
     ticketNumbers: text("ticket_numbers"),
+    // Itinerary shown to the customer: one entry per flight, times in each airport's local time.
+    segments: jsonb("segments").$type<FlightSegment[]>().notNull().default([]),
+    baggage: text("baggage"),
     cancelReason: text("cancel_reason"),
     notes: text("notes"),
     // Public "pay this order" link (e.g. for parents). Created on first use.
@@ -232,7 +278,9 @@ export const voaOrders = pgTable(
     customerId: fk("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "restrict" }),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "set null" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "set null",
+    }),
     pax: integer("pax").notNull().default(1),
     rateUsd: money("rate_usd"),
     totalUsd: money("total_usd"),
@@ -245,7 +293,10 @@ export const voaOrders = pgTable(
     docsTicket: boolean("docs_ticket").notNull().default(false),
     dpAt: ts("dp_at"),
     otbIssuedAt: ts("otb_issued_at"),
-    mandubStatus: text("mandub_status").$type<MandubStatus>().notNull().default("belum"),
+    mandubStatus: text("mandub_status")
+      .$type<MandubStatus>()
+      .notNull()
+      .default("belum"),
     mandubNote: text("mandub_note"),
     cancelReason: text("cancel_reason"),
     notes: text("notes"),
@@ -260,7 +311,10 @@ export const voaOrders = pgTable(
     index("voa_orders_booking_id_idx").on(t.bookingId),
     index("voa_orders_arrival_at_idx").on(t.arrivalAt),
     check("voa_orders_status_check", inList("status", VOA_STATUS)),
-    check("voa_orders_mandub_status_check", inList("mandub_status", MANDUB_STATUS)),
+    check(
+      "voa_orders_mandub_status_check",
+      inList("mandub_status", MANDUB_STATUS),
+    ),
     check("voa_orders_pax_check", sql`pax between 1 and 200`),
   ],
 );
@@ -281,7 +335,15 @@ export const voaPassengers = pgTable(
   ],
 );
 
-export const FILE_KINDS = ["tiket", "otb", "bukti", "boarding", "paspor", "dokumen", "lainnya"] as const;
+export const FILE_KINDS = [
+  "tiket",
+  "otb",
+  "bukti",
+  "boarding",
+  "paspor",
+  "dokumen",
+  "lainnya",
+] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
 // Files are stored in the database for Fase 0 (small PDFs/photos). Move to
@@ -291,10 +353,14 @@ export const files = pgTable(
   {
     id: id(),
     kind: text("kind").notNull(),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "cascade",
+    }),
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
     // Passport photos belong to a saved passenger.
-    passengerId: fk("passenger_id").references(() => passengers.id, { onDelete: "cascade" }),
+    passengerId: fk("passenger_id").references(() => passengers.id, {
+      onDelete: "cascade",
+    }),
     // "owner", "member" (customer area) or "link" (public pay link)
     uploadedBy: text("uploaded_by").notNull().default("owner"),
     filename: text("filename").notNull(),
@@ -319,8 +385,12 @@ export const payments = pgTable(
   "payments",
   {
     id: id(),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "restrict" }),
-    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "restrict" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "restrict",
+    }),
+    voaId: fk("voa_id").references(() => voaOrders.id, {
+      onDelete: "restrict",
+    }),
     kind: text("kind").notNull().default("penuh"),
     method: text("method").notNull(),
     currency: text("currency").$type<Currency>().notNull(),
@@ -337,8 +407,14 @@ export const payments = pgTable(
     index("payments_booking_id_idx").on(t.bookingId),
     index("payments_voa_id_idx").on(t.voaId),
     check("payments_target_check", sql`num_nonnulls(booking_id, voa_id) = 1`),
-    check("payments_kind_check", inList("kind", ["dp", "pelunasan", "penuh", "refund"])),
-    check("payments_method_check", inList("method", ["transfer", "tunai", "gateway"])),
+    check(
+      "payments_kind_check",
+      inList("kind", ["dp", "pelunasan", "penuh", "refund"]),
+    ),
+    check(
+      "payments_method_check",
+      inList("method", ["transfer", "tunai", "gateway"]),
+    ),
     check("payments_currency_check", inList("currency", CURRENCIES)),
     check("payments_amount_check", sql`amount > 0`),
   ],
@@ -351,7 +427,9 @@ export const paymentProofs = pgTable(
   "payment_proofs",
   {
     id: id(),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "cascade" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "cascade",
+    }),
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
     fileId: fk("file_id")
       .notNull()
@@ -362,7 +440,9 @@ export const paymentProofs = pgTable(
     note: text("note"),
     source: text("source").notNull(),
     status: text("status").notNull().default("menunggu"),
-    paymentId: fk("payment_id").references(() => payments.id, { onDelete: "set null" }),
+    paymentId: fk("payment_id").references(() => payments.id, {
+      onDelete: "set null",
+    }),
     rejectReason: text("reject_reason"),
     reviewedAt: ts("reviewed_at"),
     createdAt: createdAt(),
@@ -373,7 +453,10 @@ export const paymentProofs = pgTable(
     index("payment_proofs_file_id_idx").on(t.fileId),
     index("payment_proofs_payment_id_idx").on(t.paymentId),
     index("payment_proofs_status_idx").on(t.status),
-    check("payment_proofs_target_check", sql`num_nonnulls(booking_id, voa_id) = 1`),
+    check(
+      "payment_proofs_target_check",
+      sql`num_nonnulls(booking_id, voa_id) = 1`,
+    ),
     check("payment_proofs_status_check", inList("status", PROOF_STATUS)),
     check("payment_proofs_source_check", inList("source", ["member", "link"])),
     check("payment_proofs_currency_check", inList("currency", CURRENCIES)),
@@ -381,7 +464,13 @@ export const paymentProofs = pgTable(
   ],
 );
 
-export const POINT_KIND = ["belanja", "referral", "tukar", "koreksi", "batal"] as const;
+export const POINT_KIND = [
+  "belanja",
+  "referral",
+  "tukar",
+  "koreksi",
+  "batal",
+] as const;
 export type PointKind = (typeof POINT_KIND)[number];
 
 // Loyalty points. Signed: positive earns, negative spends or reverses.
@@ -394,10 +483,16 @@ export const pointLedger = pgTable(
       .references(() => customers.id, { onDelete: "cascade" }),
     kind: text("kind").$type<PointKind>().notNull(),
     points: integer("points").notNull(),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "set null" }),
-    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "set null",
+    }),
+    voaId: fk("voa_id").references(() => voaOrders.id, {
+      onDelete: "set null",
+    }),
     // For referral bonuses: the friend who was referred.
-    refereeId: fk("referee_id").references(() => customers.id, { onDelete: "set null" }),
+    refereeId: fk("referee_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
     note: text("note"),
     createdAt: createdAt(),
   },
@@ -407,9 +502,15 @@ export const pointLedger = pgTable(
     index("point_ledger_voa_id_idx").on(t.voaId),
     index("point_ledger_referee_id_idx").on(t.refereeId),
     // Each order earns (or is reversed) once; each friend pays a referral bonus once.
-    uniqueIndex("point_ledger_booking_kind_key").on(t.bookingId, t.kind).where(sql`booking_id is not null and kind in ('belanja', 'batal')`),
-    uniqueIndex("point_ledger_voa_kind_key").on(t.voaId, t.kind).where(sql`voa_id is not null and kind in ('belanja', 'batal')`),
-    uniqueIndex("point_ledger_referee_key").on(t.refereeId).where(sql`kind = 'referral'`),
+    uniqueIndex("point_ledger_booking_kind_key")
+      .on(t.bookingId, t.kind)
+      .where(sql`booking_id is not null and kind in ('belanja', 'batal')`),
+    uniqueIndex("point_ledger_voa_kind_key")
+      .on(t.voaId, t.kind)
+      .where(sql`voa_id is not null and kind in ('belanja', 'batal')`),
+    uniqueIndex("point_ledger_referee_key")
+      .on(t.refereeId)
+      .where(sql`kind = 'referral'`),
     check("point_ledger_kind_check", inList("kind", POINT_KIND)),
     check("point_ledger_points_check", sql`points <> 0`),
   ],
@@ -426,8 +527,12 @@ export const agentLedger = pgTable(
     kind: text("kind").$type<AgentLedgerKind>().notNull(),
     currency: text("currency").$type<Currency>().notNull(),
     amount: money("amount").notNull(),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "set null" }),
-    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "set null",
+    }),
+    voaId: fk("voa_id").references(() => voaOrders.id, {
+      onDelete: "set null",
+    }),
     note: text("note"),
     createdAt: createdAt(),
   },
@@ -436,8 +541,12 @@ export const agentLedger = pgTable(
     index("agent_ledger_booking_id_idx").on(t.bookingId),
     index("agent_ledger_voa_id_idx").on(t.voaId),
     // Each order pays (or is reversed) once.
-    uniqueIndex("agent_ledger_booking_kind_key").on(t.bookingId, t.kind).where(sql`booking_id is not null and kind in ('komisi', 'batal')`),
-    uniqueIndex("agent_ledger_voa_kind_key").on(t.voaId, t.kind).where(sql`voa_id is not null and kind in ('komisi', 'batal')`),
+    uniqueIndex("agent_ledger_booking_kind_key")
+      .on(t.bookingId, t.kind)
+      .where(sql`booking_id is not null and kind in ('komisi', 'batal')`),
+    uniqueIndex("agent_ledger_voa_kind_key")
+      .on(t.voaId, t.kind)
+      .where(sql`voa_id is not null and kind in ('komisi', 'batal')`),
     check("agent_ledger_kind_check", inList("kind", AGENT_LEDGER_KIND)),
     check("agent_ledger_currency_check", inList("currency", ["IDR", "USD"])),
     check("agent_ledger_amount_check", sql`amount <> 0`),
@@ -477,7 +586,10 @@ export const suppliers = pgTable(
   },
   (t) => [
     uniqueIndex("suppliers_name_key").on(t.name),
-    check("suppliers_kind_check", inList("kind", ["konsolidator", "agen", "maskapai", "lainnya"])),
+    check(
+      "suppliers_kind_check",
+      inList("kind", ["konsolidator", "agen", "maskapai", "lainnya"]),
+    ),
     check("suppliers_currency_check", inList("currency", CURRENCIES)),
   ],
 );
@@ -492,7 +604,9 @@ export const supplierLedger = pgTable(
     supplierId: fk("supplier_id")
       .notNull()
       .references(() => suppliers.id, { onDelete: "restrict" }),
-    bookingId: fk("booking_id").references(() => bookings.id, { onDelete: "set null" }),
+    bookingId: fk("booking_id").references(() => bookings.id, {
+      onDelete: "set null",
+    }),
     kind: text("kind").notNull(),
     amount: money("amount").notNull(),
     note: text("note"),
@@ -502,14 +616,26 @@ export const supplierLedger = pgTable(
     index("supplier_ledger_supplier_id_idx").on(t.supplierId),
     index("supplier_ledger_booking_id_idx").on(t.bookingId),
     // A booking is charged against the deposit at most once.
-    uniqueIndex("supplier_ledger_booking_charge_key").on(t.bookingId).where(sql`kind = 'potong'`),
+    uniqueIndex("supplier_ledger_booking_charge_key")
+      .on(t.bookingId)
+      .where(sql`kind = 'potong'`),
     check("supplier_ledger_kind_check", inList("kind", SUPPLIER_ENTRY)),
     check("supplier_ledger_amount_check", sql`amount <> 0`),
   ],
 );
 
-export const CHANGE_KIND = ["reschedule", "refund", "ganti_nama", "lainnya"] as const;
-export const CHANGE_STATUS = ["diajukan", "diproses", "selesai", "batal"] as const;
+export const CHANGE_KIND = [
+  "reschedule",
+  "refund",
+  "ganti_nama",
+  "lainnya",
+] as const;
+export const CHANGE_STATUS = [
+  "diajukan",
+  "diproses",
+  "selesai",
+  "batal",
+] as const;
 
 export const bookingChanges = pgTable(
   "booking_changes",
@@ -561,10 +687,7 @@ export const auditLog = pgTable(
 );
 
 // Dedupe for reminders so a cron run never sends the same alert twice.
-export const sentAlerts = pgTable(
-  "sent_alerts",
-  {
-    key: text("key").primaryKey(),
-    createdAt: createdAt(),
-  },
-);
+export const sentAlerts = pgTable("sent_alerts", {
+  key: text("key").primaryKey(),
+  createdAt: createdAt(),
+});
