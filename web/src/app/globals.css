@@ -4,6 +4,7 @@
 @theme inline {
   --font-sans: var(--font-jakarta);
   --font-display: var(--font-barlow);
+  --font-heading: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 
   /* Sky blue palette (owner's choice: lighter than the royal blue on IG posts) */
