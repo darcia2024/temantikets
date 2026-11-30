@@ -1,16 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteNav } from "@/components/site-nav";
 import { waLink } from "@/lib/wa";
 
 const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
-
-const nav = [
-  { href: "/", label: "Beranda" },
-  { href: "/lacak", label: "Lacak" },
-  { href: "/agen", label: "Jadi agen" },
-];
 
 /**
  * Frame for every customer-facing page, matching the landing page:
@@ -44,7 +39,7 @@ export function PublicShell({
   return (
     <div className="min-h-dvh bg-[#f3f6f9] text-[15px] text-ink">
       <div className="p-2 sm:p-3">
-        <header className="relative isolate overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] text-white">
+        <header className="relative isolate z-40 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_55%,#2a83b4_100%)] text-white">
           <Image
             src="/photos/all-gizah-pyramids.jpg"
             alt=""
@@ -52,34 +47,14 @@ export function PublicShell({
             sizes="100vw"
             className="-z-10 object-cover object-[60%_35%] opacity-[0.12] mix-blend-luminosity"
           />
-          <div
-            className={`mx-auto flex ${max} items-center justify-between gap-3 px-4 py-5 sm:px-6`}
-          >
-            <Link
-              href="/"
-              aria-label="Temantiket, beranda"
-              className="shrink-0"
-            >
-              <Logo tone="white" size={28} />
-            </Link>
-            <nav aria-label="Menu" className="flex items-center gap-1">
-              {nav.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="hidden rounded-full px-3.5 py-2 text-sm text-white/75 transition hover:bg-white/10 hover:text-white sm:block"
-                >
-                  {l.label}
-                </Link>
-              ))}
-              <Link
-                href="/akun"
-                className="rounded-full bg-white/10 px-4 py-2 text-sm font-medium ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20"
-              >
-                Akun saya
-              </Link>
-            </nav>
-          </div>
+          <SiteNav
+            logo={<Logo tone="white" size={28} />}
+            maxWidth={max}
+            waHref={waLink(
+              OWNER_WA(),
+              "Assalamualaikum Temantiket, saya mau tanya.",
+            )}
+          />
           <div
             className={`mx-auto ${max} px-4 pb-8 pt-4 sm:px-6 sm:pb-24 sm:pt-10`}
           >
@@ -121,7 +96,7 @@ export function PublicShell({
       </div>
 
       <main
-        className={`relative z-10 mx-auto mt-3 ${max} px-4 pb-20 sm:-mt-20 sm:px-6`}
+        className={`relative z-10 mx-auto mt-3 ${max} px-4 sm:-mt-20 sm:px-6`}
       >
         {sheet ? (
           <div className="rounded-[28px] bg-[#f3f6f9] p-4 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:p-6">
@@ -132,41 +107,7 @@ export function PublicShell({
         )}
       </main>
 
-      <footer className={`mx-auto ${max} px-4 pb-10 sm:px-6`}>
-        <div className="flex flex-col gap-6 border-t border-ink/[0.07] pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Logo size={26} />
-            <p className="mt-2 text-xs text-ink/45">
-              Tiket CGK ⇄ CAI & VOA Mesir Express · sejak 2019
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/60">
-            <Link href="/" className="hover:text-ink">
-              Beranda
-            </Link>
-            <Link href="/lacak" className="hover:text-ink">
-              Lacak order
-            </Link>
-            <Link href="/akun" className="hover:text-ink">
-              Akun saya
-            </Link>
-            <a
-              href={waLink(
-                OWNER_WA(),
-                "Assalamualaikum Temantiket, saya mau tanya.",
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
-            >
-              Chat WhatsApp
-            </a>
-          </div>
-        </div>
-        <p className="mt-6 text-xs text-ink/35">
-          © {new Date().getFullYear()} Temantiket · mudah, cepat, amanah
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

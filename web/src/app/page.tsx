@@ -1,9 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { SearchBox } from "@/components/search-box";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteNav } from "@/components/site-nav";
 import { TabCard } from "@/components/tab-card";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -196,14 +197,6 @@ const faqs = [
   },
 ];
 
-const navLinks = [
-  { href: "#tiket", label: "Tiket pesawat" },
-  { href: "#voa", label: "VOA Express" },
-  { href: "#layanan", label: "Layanan" },
-  { href: "#agen", label: "Jadi agen" },
-  { href: "#faq", label: "FAQ" },
-];
-
 /* ---------- small pieces ---------- */
 
 function Arrow({ size = 14 }: { size?: number }) {
@@ -379,7 +372,7 @@ export default async function Home() {
     <div className="bg-[#f3f6f9] text-[15px] text-ink sm:text-base">
       {/* ===== Hero frame ===== */}
       <div className="p-2 sm:p-3">
-        <section className="relative isolate overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_45%,#2a83b4_80%,#8cc9e6_100%)] text-white">
+        <section className="relative isolate z-40 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#0b2240_0%,#0b3f66_45%,#2a83b4_80%,#8cc9e6_100%)] text-white">
           <Image
             src={photos.pyramids.src}
             alt=""
@@ -389,79 +382,7 @@ export default async function Home() {
             className="-z-10 object-cover object-[60%_30%] opacity-[0.18] mix-blend-luminosity"
           />
 
-          {/* Nav */}
-          <header className="relative z-30 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-            <Link
-              href="/"
-              aria-label="Temantiket, beranda"
-              className="shrink-0"
-            >
-              <Logo tone="white" size={32} />
-            </Link>
-            <nav
-              aria-label="Menu utama"
-              className="hidden items-center gap-1 lg:flex"
-            >
-              {navLinks.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  className="rounded-full px-4 py-2 text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
-                >
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/akun"
-                className="rounded-full bg-white/10 px-4 py-2 text-sm font-medium ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20"
-              >
-                Akun saya
-              </Link>
-              <details className="group relative lg:hidden">
-                <summary
-                  aria-label="Buka menu"
-                  className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full ring-1 ring-white/25 transition hover:bg-white/10 [&::-webkit-details-marker]:hidden"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden
-                  >
-                    <path
-                      className="group-open:hidden"
-                      d="M4 7h16M4 12h16M4 17h16"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      className="hidden group-open:block"
-                      d="m6 6 12 12M18 6 6 18"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </summary>
-                <div className="absolute right-0 top-12 w-56 rounded-2xl bg-white p-2 text-ink shadow-xl shadow-ink/20">
-                  {[
-                    ...navLinks,
-                    { href: "/request", label: "Request tiket" },
-                  ].map((l) => (
-                    <a
-                      key={l.href}
-                      href={l.href}
-                      className="block rounded-xl px-4 py-2.5 text-sm text-ink/80 hover:bg-ink/[0.04] hover:text-ink"
-                    >
-                      {l.label}
-                    </a>
-                  ))}
-                </div>
-              </details>
-            </div>
-          </header>
+          <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
 
           <div className="mx-auto max-w-6xl px-4 pb-6 pt-10 text-center sm:px-6 sm:pt-14">
             <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-xs ring-1 ring-white/20 backdrop-blur">
@@ -1187,101 +1108,22 @@ export default async function Home() {
         </section>
       </main>
 
-      {/* ===== Footer ===== */}
-      <footer className="mx-auto max-w-6xl overflow-hidden px-4 pt-20 sm:px-6">
-        <div className="grid gap-10 lg:grid-cols-[1.3fr_2fr]">
-          <div>
-            <Logo size={32} />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink/55">
-              Tiket CGK ⇄ CAI dan VOA Mesir Express untuk Masisir dan keluarga,
-              sejak 2019. Mudah, cepat, amanah.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-8 text-sm sm:grid-cols-3">
-            {[
-              {
-                h: "Layanan",
-                l: [
-                  { href: "#tiket", t: "Tiket CGK ⇄ CAI" },
-                  { href: "#voa", t: "VOA Mesir Express" },
-                  { href: "/request", t: "Request tiket" },
-                ],
-              },
-              {
-                h: "Order kamu",
-                l: [
-                  { href: "/akun", t: "Akun saya" },
-                  { href: "/lacak", t: "Lacak order VOA" },
-                  { href: "#faq", t: "Cara bayar" },
-                ],
-              },
-              {
-                h: "Hubungi",
-                l: [
-                  { href: waTiket, t: "WhatsApp" },
-                  {
-                    href: "https://instagram.com/temantiket.co",
-                    t: "Instagram @temantiket.co",
-                  },
-                  {
-                    href: "https://voatemantiket.site",
-                    t: "voatemantiket.site",
-                  },
-                ],
-              },
-            ].map((c) => (
-              <div key={c.h}>
-                <p className="text-xs font-medium uppercase tracking-[0.15em] text-ink/40">
-                  {c.h}
-                </p>
-                <ul className="mt-4 space-y-2.5">
-                  {c.l.map((x) => (
-                    <li key={x.t}>
-                      <a
-                        href={x.href}
-                        className="text-ink/70 hover:text-ink"
-                        {...(x.href.startsWith("http")
-                          ? { target: "_blank", rel: "noopener noreferrer" }
-                          : {})}
-                      >
-                        {x.t}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-14 flex flex-col gap-3 border-t border-ink/[0.07] pt-6 text-xs text-ink/45 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Temantiket</p>
-          <p className="max-w-2xl sm:text-right">
+      <SiteFooter
+        credits={
+          <>
             Foto via Wikimedia Commons:{" "}
             {Object.values(photos).map((p, i, all) => (
               <span key={p.src}>
-                <a
-                  className="underline"
-                  href={p.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href={p.url} target="_blank" rel="noopener noreferrer">
                   {p.title}
                 </a>{" "}
                 oleh {p.by}
                 {i < all.length - 1 ? "; " : "."}
               </span>
             ))}
-          </p>
-        </div>
-
-        <p
-          aria-hidden
-          className="pointer-events-none mt-6 select-none whitespace-nowrap bg-gradient-to-b from-ink/[0.09] to-transparent bg-clip-text text-center text-[17.5vw] font-semibold leading-[0.8] tracking-tighter text-transparent lg:text-[200px]"
-        >
-          temantiket
-        </p>
-      </footer>
+          </>
+        }
+      />
     </div>
   );
 }
