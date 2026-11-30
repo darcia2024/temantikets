@@ -75,7 +75,7 @@ export default async function PoinPage() {
           href={share}
           target="_blank"
           rel="noopener noreferrer"
-          className="block rounded-xl bg-[#1fa855] px-4 py-2.5 text-center text-sm font-semibold text-white"
+          className="block rounded-xl bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white"
         >
           Bagikan lewat WhatsApp
         </a>

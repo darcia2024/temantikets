@@ -2,15 +2,15 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { Tone } from "@/lib/status";
 
-// Ops-console status chips: square corners, coloured dot, small caps.
+// Ops-console status chips in the three brand colours only (light blue, dark blue, white).
+// Urgency is told by weight: solid dark blue > solid light blue > light tint > outline > plain.
 const toneClass: Record<Tone, string> = {
-  gray: "bg-gray-50 text-gray-600 ring-gray-200 before:bg-gray-400",
-  blue: "bg-sky-50 text-sky-800 ring-sky-200 before:bg-sky-500",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200 before:bg-amber-500",
-  green:
-    "bg-emerald-50 text-emerald-800 ring-emerald-200 before:bg-emerald-500",
-  red: "bg-red-50 text-red-800 ring-red-200 before:bg-red-500",
-  violet: "bg-violet-50 text-violet-800 ring-violet-200 before:bg-violet-500",
+  red: "bg-ink text-white ring-ink before:bg-sky-brand", // urgent / cancelled
+  amber: "bg-brand-500 text-white ring-brand-500 before:bg-white", // needs attention
+  blue: "bg-brand-50 text-brand-800 ring-brand-200 before:bg-brand-500", // in progress
+  violet: "bg-brand-100 text-ink ring-brand-200 before:bg-ink", // changing / with Mandub
+  green: "bg-white text-ink ring-ink/70 before:bg-ink", // done
+  gray: "bg-white text-ink/50 ring-ink/15 before:bg-ink/30", // neutral
 };
 
 export function Badge({
@@ -96,7 +96,7 @@ export const btn = {
   primary: `${btnBase} bg-ink text-white hover:bg-brand-800`,
   secondary: `${btnBase} bg-white text-ink ring-1 ring-ink/15 hover:bg-ink/[0.03]`,
   danger: `${btnBase} bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
-  wa: `${btnBase} bg-[#1fa855] text-white hover:bg-[#178a45]`,
+  wa: `${btnBase} bg-brand-600 text-white hover:bg-brand-700`,
 };
 
 export function Button({

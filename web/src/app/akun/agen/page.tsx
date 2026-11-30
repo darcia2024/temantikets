@@ -326,7 +326,7 @@ export default async function AgenAkunPage() {
               href={`https://wa.me/?text=${encodeURIComponent(templates[0].text)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full bg-[#1fa855] px-4 py-2 text-sm font-medium text-white hover:bg-[#178a45]"
+              className="rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
               Bagikan ke WA
             </a>
@@ -429,7 +429,7 @@ export default async function AgenAkunPage() {
                 href={`https://wa.me/?text=${encodeURIComponent(t.text)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-[#1fa855] px-4 py-2 text-sm font-medium text-white hover:bg-[#178a45]"
+                className="rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
               >
                 Kirim ke WA
               </a>

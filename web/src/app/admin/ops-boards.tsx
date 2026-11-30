@@ -5,13 +5,14 @@ import { routeTimeZone, TZ_CAIRO } from "@/lib/time";
 
 type Tone = "amber" | "green" | "cyan" | "blue" | "violet" | "red" | "gray";
 const toneClass: Record<Tone, string> = {
-  amber: "bg-amber-400/15 text-amber-300 ring-amber-400/30",
-  green: "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30",
-  cyan: "bg-cyan-400/15 text-cyan-300 ring-cyan-400/30",
-  blue: "bg-sky-400/15 text-sky-300 ring-sky-400/30",
-  violet: "bg-violet-400/15 text-violet-300 ring-violet-400/30",
-  red: "bg-red-400/15 text-red-300 ring-red-400/30",
-  gray: "bg-white/5 text-white/45 ring-white/10",
+  // On the dark board: white solid = urgent, light blue solid = attention, outlines = fine.
+  red: "bg-white text-ink ring-white",
+  amber: "bg-sky-brand text-ink ring-sky-brand",
+  cyan: "bg-sky-brand/20 text-sky-brand ring-sky-brand/50",
+  blue: "bg-white/10 text-white ring-white/25",
+  violet: "bg-sky-brand/10 text-sky-brand ring-sky-brand/30",
+  green: "bg-transparent text-white ring-white/60",
+  gray: "bg-transparent text-white/40 ring-white/10",
 };
 
 const HOUR = 3_600_000;

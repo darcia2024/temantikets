@@ -155,7 +155,7 @@ export function PublicShell({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1fa855] px-4 py-2 font-medium text-white hover:bg-[#178a45]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
             >
               Chat WhatsApp
             </a>

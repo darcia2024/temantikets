@@ -95,7 +95,7 @@ export async function PaymentsSection({
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-[#178a45] underline"
+                    className="font-semibold text-[#0a6ea3] underline"
                   >
                     Kirim WA
                   </a>
