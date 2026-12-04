@@ -293,7 +293,7 @@ export default async function AgenAkunPage() {
             href="/akun/poin"
             className="rounded-2xl bg-brand-50 px-4 py-2 text-right ring-1 ring-brand-100"
           >
-            <span className="block text-[11px] text-ink/65">Poin kamu</span>
+            <span className="block text-xs text-ink/65">Poin kamu</span>
             <span className="block text-lg font-semibold tracking-tight text-brand-800">
               {points.toLocaleString("id-ID")}
               <span className="ml-1 text-xs font-normal text-ink/65">
@@ -371,7 +371,7 @@ export default async function AgenAkunPage() {
                 key={b.key}
                 className="flex h-full flex-1 flex-col items-center justify-end gap-2"
               >
-                <span className="text-[10px] font-medium text-ink/65">
+                <span className="text-xs font-medium text-ink/65">
                   {b.idr
                     ? `${Math.round(b.idr / 1000).toLocaleString("id-ID")}rb`
                     : ""}
@@ -393,7 +393,7 @@ export default async function AgenAkunPage() {
           <p className="font-semibold">Link & kode agen</p>
           <div className="mt-4 rounded-2xl bg-canvas p-4">
             <p className="text-xs text-ink/65">Kode agen</p>
-            <p className="font-mono text-2xl font-bold tracking-widest">
+            <p className="text-2xl font-bold tracking-wide tabular-nums">
               {code}
             </p>
             <p className="mt-1 break-all text-xs text-ink/65">{link}</p>

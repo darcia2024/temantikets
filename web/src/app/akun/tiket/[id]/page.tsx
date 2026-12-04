@@ -59,7 +59,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
           </p>
         </div>
         <div className="flex min-w-20 flex-col items-center text-ink/50">
-          <span className="text-[11px] text-ink/65">{dur ?? ""}</span>
+          <span className="text-xs text-ink/65">{dur ?? ""}</span>
           <div className="flex w-full items-center gap-1">
             <span className="h-px flex-1 bg-current" />
             <span className="rotate-90 text-brand-600">
@@ -67,7 +67,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
             </span>
             <span className="h-px flex-1 bg-current" />
           </div>
-          <span className="text-[11px]">langsung</span>
+          <span className="text-xs">langsung</span>
         </div>
         <div className="text-right">
           <p className="text-2xl font-semibold tracking-tight">
@@ -85,7 +85,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
         </div>
       </div>
       {nextDay && (
-        <p className="mt-2 text-right text-[11px] text-amber-700">
+        <p className="mt-2 text-right text-xs text-amber-700">
           Tiba {arr.date}
         </p>
       )}
@@ -156,7 +156,7 @@ export default async function ItineraryPage({
               <p className="text-xs text-white/85">
                 {b.airline ?? "Tiket pesawat"}
               </p>
-              <p className="font-mono text-sm text-white/90">{b.code}</p>
+              <p className="tabular-nums text-sm text-white/90">{b.code}</p>
             </div>
             <Badge tone={meta.tone}>{meta.label}</Badge>
           </div>
@@ -206,7 +206,7 @@ export default async function ItineraryPage({
             <div key={d.l}>
               <dt className="text-xs text-ink/60">{d.l}</dt>
               <dd
-                className={`mt-0.5 font-semibold ${d.mono ? "font-mono tracking-wider" : ""}`}
+                className={`mt-0.5 font-semibold ${d.mono ? "tabular-nums tracking-wide" : ""}`}
               >
                 {d.v}
               </dd>
@@ -293,7 +293,7 @@ export default async function ItineraryPage({
             </div>
             <div className="text-right">
               <p className="text-xs text-ink/60">No. tiket</p>
-              <p className="font-mono text-sm">{tickets[i] ?? "-"}</p>
+              <p className="tabular-nums text-sm">{tickets[i] ?? "-"}</p>
             </div>
           </div>
         ))}

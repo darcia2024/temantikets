@@ -67,7 +67,7 @@ export default async function PoinPage() {
         </p>
         <div className="rounded-xl bg-brand-50 p-3 text-center ring-1 ring-brand-100">
           <p className="text-xs text-ink/65">Kode ajakan kamu</p>
-          <p className="font-mono text-2xl font-bold tracking-widest text-brand-700">
+          <p className="text-2xl font-bold tracking-wide tabular-nums text-brand-700">
             {code}
           </p>
         </div>

@@ -97,8 +97,8 @@ export default async function LacakPage({
         >
           <p className="text-sm leading-relaxed text-ink/75">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
-            <span className="font-mono font-medium">VOA-DES26-003</span> atau{" "}
-            <span className="font-mono font-medium">TIKET-DES26-007</span>.
+            <span className="tabular-nums font-medium">VOA-DES26-003</span> atau{" "}
+            <span className="tabular-nums font-medium">TIKET-DES26-007</span>.
             Tiket yang belum issued belum bisa dilacak.
           </p>
           <Link
@@ -119,7 +119,8 @@ export default async function LacakPage({
   const pct = r.cancelled
     ? 0
     : Math.round(((doneCount + (currentIdx >= 0 ? 0.5 : 0)) / total) * 100);
-  const finished = doneCount === total;
+  // The last step ("selesai") is the current step once the order is done, so check the status too.
+  const finished = doneCount === total || r.status === "selesai";
 
   const detail =
     r.kind === "tiket"
@@ -147,8 +148,8 @@ export default async function LacakPage({
 
   return (
     <PublicShell
-      eyebrow={<span className="font-mono">{r.code}</span>}
       top={r.kind === "tiket" ? "Tiket pesawat." : "VOA Mesir Express."}
+      bottom={r.code}
       width="lg"
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -164,7 +165,9 @@ export default async function LacakPage({
                 <p className="mt-1 text-sm text-ink/65">
                   {r.cancelled
                     ? "Hubungi kami kalau ada pertanyaan."
-                    : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
+                    : finished
+                      ? `Semua ${total} langkah selesai`
+                      : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
                 </p>
               </div>
               <p className="shrink-0 text-3xl font-semibold tracking-tight text-brand-700">
@@ -176,7 +179,7 @@ export default async function LacakPage({
                 {r.steps.map((s) => (
                   <span
                     key={s.key}
-                    className={`h-2 flex-1 rounded-full ${s.done ? "bg-emerald-500" : s.current ? "animate-pulse bg-brand-500" : "bg-ink/[0.07]"}`}
+                    className={`h-2 flex-1 rounded-full ${s.done || finished ? "bg-emerald-500" : s.current ? "animate-pulse bg-brand-500" : "bg-ink/[0.07]"}`}
                   />
                 ))}
               </div>
@@ -248,7 +251,7 @@ export default async function LacakPage({
                           <div className="rounded-2xl bg-brand-50/70 p-4 ring-1 ring-brand-100">
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="font-semibold">{s.label}</p>
-                              <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-white">
+                              <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-white">
                                 Sekarang
                               </span>
                             </div>

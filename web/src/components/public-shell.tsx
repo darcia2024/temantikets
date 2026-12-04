@@ -37,7 +37,7 @@ export function PublicShell({
   const max =
     width === "md" ? "max-w-xl" : width === "xl" ? "max-w-6xl" : "max-w-4xl";
   return (
-    <div className="min-h-dvh bg-canvas text-[15px] text-ink">
+    <div className="min-h-dvh bg-canvas text-base text-ink">
       <div className="p-2 sm:p-3">
         <header className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
           <Image
@@ -57,12 +57,7 @@ export function PublicShell({
           <div
             className={`mx-auto ${max} px-4 pb-8 pt-4 sm:px-6 sm:pb-24 sm:pt-10`}
           >
-            {eyebrow && (
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs ring-1 ring-white/20 backdrop-blur">
-                {eyebrow}
-              </p>
-            )}
-            <h1 className="max-w-2xl text-[1.75rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem]">
+            <h1 className="max-w-2xl text-[2rem] font-semibold leading-[1.08] tracking-tight sm:text-[2.75rem]">
               {top}
               {bottom && (
                 <>
@@ -71,17 +66,23 @@ export function PublicShell({
                 </>
               )}
             </h1>
+            {/* Facts about this page (an order code) sit under the title as plain text, not as a badge. */}
+            {eyebrow && (
+              <p className="mt-3 text-base font-medium tabular-nums text-white/85">
+                {eyebrow}
+              </p>
+            )}
             {lead && (
-              <p className="mt-4 max-w-xl leading-relaxed text-white/90">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90">
                 {lead}
               </p>
             )}
             {chips && chips.length > 0 && (
-              <ul className="mt-6 flex flex-wrap gap-2">
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
                 {chips.map((c) => (
                   <li
                     key={c}
-                    className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/95 ring-1 ring-white/15"
+                    className="flex items-center gap-1.5 text-sm font-medium text-white/95"
                   >
                     <Check />
                     {c}
@@ -98,9 +99,7 @@ export function PublicShell({
         className={`relative z-10 mx-auto mt-3 ${max} px-4 sm:-mt-20 sm:px-6`}
       >
         {sheet ? (
-          <div className="rounded-[28px] bg-canvas p-4 shadow-2xl shadow-ink/10 ring-1 ring-ink/5 sm:p-6">
-            {children}
-          </div>
+          <div className="rounded-[28px] bg-canvas p-4 sm:p-6">{children}</div>
         ) : (
           children
         )}

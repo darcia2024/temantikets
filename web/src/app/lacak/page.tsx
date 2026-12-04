@@ -48,7 +48,7 @@ export default function LacakForm() {
               placeholder="VOA-DES26-003"
               required
               autoCapitalize="characters"
-              className="font-mono uppercase tracking-wider"
+              className="uppercase tracking-wide tabular-nums"
             />
           </Field>
           <SubmitButton className="w-full">Lacak</SubmitButton>
@@ -65,7 +65,7 @@ export default function LacakForm() {
             </span>
             <p className="mt-3 font-semibold">{k.title}</p>
             <p className="mt-1 text-sm leading-relaxed text-ink/65">{k.body}</p>
-            <p className="mt-3 inline-block rounded-lg bg-canvas px-2.5 py-1 font-mono text-xs text-ink/75">
+            <p className="mt-3 inline-block rounded-lg bg-canvas px-2.5 py-1 tabular-nums text-xs text-ink/75">
               {k.code}
             </p>
           </div>

@@ -266,7 +266,7 @@ function Heading({
   return (
     <h2
       id={id}
-      className={`scroll-mt-8 text-3xl font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem] ${
+      className={`scroll-mt-8 text-[1.75rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.6rem] ${
         center ? "text-center" : ""
       } ${light ? "text-white" : "text-ink"}`}
     >
@@ -318,7 +318,7 @@ function GlassButton({
   return (
     <a
       href={href}
-      className="inline-flex items-center rounded-full bg-white/10 px-5 py-3 text-sm font-medium text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20"
+      className="inline-flex items-center rounded-full bg-white/15 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/25 active:scale-[0.98]"
     >
       {children}
     </a>
@@ -432,18 +432,12 @@ export default async function Home() {
           <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
 
           <div className="mx-auto max-w-6xl px-4 pb-6 pt-10 text-center sm:px-6 sm:pt-14">
-            <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-xs ring-1 ring-white/20 backdrop-blur">
-              <span className="rounded-full bg-sky-brand px-2 py-0.5 font-semibold text-ink">
-                Baru
-              </span>
-              Akun member, link bayar & poin ajak teman
-            </p>
-            <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
               Jakarta ⇄ Kairo.
               <br />
               <span className="text-white/95">Tanpa ribet.</span>
             </h1>
-            <p className="mx-auto mt-5 max-w-xl leading-relaxed text-white/90">
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
               Tiket pesawat dari berbagai maskapai dan VOA Mesir Express untuk
               Masisir dan keluarga. Pesan, bayar, dan lacak semuanya di satu
               tempat, tetap lewat WhatsApp.
@@ -471,7 +465,7 @@ export default async function Home() {
               title="Mandub siap di gate"
               sub="Terminal 2 · Bandara Kairo"
             />
-            <div className="rounded-[26px] bg-white/15 p-1.5 ring-1 ring-white/25 backdrop-blur sm:p-2.5">
+            <div>
               <SearchBox
                 tiers={tiers}
                 ownerWa={ownerWa}
@@ -490,9 +484,7 @@ export default async function Home() {
             <h2 className="text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
               Dipercaya Masisir sejak 2019
               <br />
-              <span className="text-ink/60">
-                untuk pulang dan kembali ke Kairo
-              </span>
+              <span className="text-ink/60">spesialis Jakarta ⇄ Kairo</span>
             </h2>
             <dl className="grid grid-cols-3 gap-6 sm:gap-12">
               {[
@@ -509,17 +501,17 @@ export default async function Home() {
                   <dt className="whitespace-nowrap text-lg font-semibold tracking-tight sm:text-2xl">
                     {s.v}
                   </dt>
-                  <dd className="mt-1 text-xs text-ink/65">{s.l}</dd>
+                  <dd className="mt-1 text-sm text-ink/70">{s.l}</dd>
                 </div>
               ))}
             </dl>
           </div>
           {/* Phone: tidy wrapping chips. Desktop: one spread-out row with dots. */}
-          <div className="mt-10 border-y border-ink/[0.07] py-5">
-            <p className="mb-3 text-center text-xs font-medium uppercase tracking-[0.14em] text-ink/60 sm:hidden">
+          <div className="mt-10 rounded-3xl bg-white px-4 py-5 sm:bg-transparent sm:px-0">
+            <p className="mb-3 text-center text-sm font-medium text-ink/60 sm:hidden">
               Cocok untuk
             </p>
-            <div className="flex flex-wrap justify-center gap-2 text-[13px] text-ink/75 sm:justify-between sm:gap-x-8 sm:gap-y-3 sm:text-sm">
+            <div className="flex flex-wrap justify-center gap-2 text-sm text-ink/80 sm:justify-between sm:gap-x-8 sm:gap-y-3">
               {[
                 "Mahasiswa Al-Azhar",
                 "Maba",
@@ -530,7 +522,7 @@ export default async function Home() {
               ].map((t) => (
                 <span
                   key={t}
-                  className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/[0.07] sm:bg-transparent sm:p-0 sm:ring-0"
+                  className="flex items-center gap-2 rounded-full bg-canvas px-3 py-1.5 sm:bg-transparent sm:p-0"
                 >
                   <span className="hidden h-1.5 w-1.5 rounded-full bg-brand-500/60 sm:block" />
                   {t}
@@ -560,7 +552,7 @@ export default async function Home() {
                     <details
                       name="tiket-steps"
                       open={i === 0}
-                      className="group rounded-2xl p-4 transition open:bg-white open:shadow-lg open:shadow-ink/5 open:ring-1 open:ring-ink/5"
+                      className="group rounded-2xl p-4 transition open:bg-white"
                     >
                       <summary className="flex cursor-pointer list-none items-center gap-4 [&::-webkit-details-marker]:hidden">
                         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink/[0.04] text-sm font-semibold text-ink/75 group-open:bg-ink group-open:text-white">
@@ -568,7 +560,7 @@ export default async function Home() {
                         </span>
                         <span className="font-medium">{s.title}</span>
                       </summary>
-                      <p className="mt-2 pl-[52px] text-sm leading-relaxed text-ink/75">
+                      <p className="mt-2 pl-[52px] text-base leading-relaxed text-ink/90">
                         {s.body}
                       </p>
                     </details>
@@ -598,7 +590,7 @@ export default async function Home() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
               {/* mini offer card */}
-              <div className="absolute inset-x-5 bottom-5 rounded-2xl bg-white/95 p-4 shadow-2xl backdrop-blur sm:inset-x-8 sm:bottom-8">
+              <div className="absolute inset-x-5 bottom-5 rounded-2xl bg-white p-4 sm:inset-x-8 sm:bottom-8">
                 <div className="flex items-center justify-between text-xs text-ink/65">
                   <span>Penawaran via WhatsApp</span>
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">
@@ -641,11 +633,7 @@ export default async function Home() {
 
         {/* ===== Untuk siapa ===== */}
         <section className="mx-auto max-w-6xl overflow-x-clip px-4 pt-28 sm:px-6">
-          <Heading
-            center
-            top="Mahasiswa, keluarga, rombongan."
-            bottom="Satu tim untuk perjalananmu."
-          />
+          <Heading center top="Mahasiswa, keluarga," bottom="dan rombongan." />
           <p className="mx-auto mt-5 max-w-lg text-center text-ink/75">
             Dari maba yang pertama kali berangkat sampai keluarga yang menjenguk
             di Kairo.
@@ -661,7 +649,7 @@ export default async function Home() {
             ].map((p, i) => (
               <div
                 key={p.src}
-                className={`absolute top-0 h-48 w-40 overflow-hidden rounded-3xl bg-brand-100 shadow-xl ring-4 ring-white sm:h-56 sm:w-48 ${
+                className={`absolute top-0 h-48 w-40 overflow-hidden rounded-3xl bg-brand-100 ring-4 ring-white sm:h-56 sm:w-48 ${
                   [
                     "-translate-x-[70%] -rotate-[9deg]",
                     "z-10 -translate-y-2",
@@ -680,7 +668,7 @@ export default async function Home() {
             ))}
           </div>
           <div className="relative z-20 mx-auto -mt-6 max-w-xl">
-            <p className="mb-3 text-center text-xs font-medium uppercase tracking-[0.2em] text-ink/60">
+            <p className="mb-3 text-center text-sm font-medium text-ink/60">
               Kami melayani
             </p>
             <TabCard
@@ -725,9 +713,9 @@ export default async function Home() {
                 <Heading
                   light
                   top="VOA Mesir Express."
-                  bottom="Dari OK to Board sampai gate."
+                  bottom="Sampai gate Kairo."
                 />
-                <p className="text-sm leading-relaxed text-white/85">
+                <p className="text-base leading-relaxed text-white/90">
                   Untuk yang masuk Mesir dengan Visa on Arrival. Kami urus OK to
                   Board sebelum kamu terbang, lalu Mandub menunggu di gate
                   kedatangan, mengurus VOA, dan menemanimu sampai keluar.
@@ -781,9 +769,7 @@ export default async function Home() {
                 {/* Left: tariff */}
                 <div className="flex flex-col justify-between rounded-2xl bg-white/[0.06] p-6">
                   <div>
-                    <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/90">
-                      Tarif per orang
-                    </span>
+                    <h3 className="text-lg font-semibold">Tarif per orang</h3>
                     <ul className="mt-6 divide-y divide-white/10">
                       {tiers.map((t) => (
                         <li
@@ -873,9 +859,9 @@ export default async function Home() {
             <Heading
               id="galeri-voa"
               top="Sudah sampai di Kairo."
-              bottom="Bersama Temantiket VOA."
+              bottom="Bersama Temantiket."
             />
-            <p className="text-sm leading-relaxed text-ink/75">
+            <p className="text-base leading-relaxed text-ink/90">
               Foto asli customer VOA kami di Bandara Internasional Kairo:
               mahasiswa, keluarga, sampai rombongan.
               <span className="lg:hidden"> Geser untuk lihat semua.</span>
@@ -889,7 +875,7 @@ export default async function Home() {
                 className="w-[68%] shrink-0 snap-start sm:w-[42%] lg:w-auto"
               >
                 <figure>
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-brand-100 shadow-lg shadow-ink/10 ring-1 ring-ink/5">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-brand-100">
                     <Image
                       src={p.src}
                       alt={p.alt}
@@ -917,7 +903,7 @@ export default async function Home() {
         >
           <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-end">
             <Heading top="Semua layanan." bottom="Satu tim Temantiket." />
-            <p className="text-sm leading-relaxed text-ink/75">
+            <p className="text-base leading-relaxed text-ink/90">
               Pesan, bayar, dan pantau order di akun Temantiket. Masuk lewat
               link yang kami kirim ke WhatsApp, tanpa password.
             </p>
@@ -1004,7 +990,7 @@ export default async function Home() {
                       cta: "Pesan tiket void",
                       art: (
                         <div className="mx-auto w-44 rounded-xl bg-white p-3 shadow-sm ring-1 ring-ink/5">
-                          <div className="flex items-center justify-between text-[10px] text-ink/60">
+                          <div className="flex items-center justify-between text-xs text-ink/60">
                             <span>E-ticket</span>
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">
                               VOID
@@ -1013,7 +999,7 @@ export default async function Home() {
                           <p className="mt-1 text-sm font-semibold">
                             CAI → CGK
                           </p>
-                          <p className="text-[10px] text-ink/60">
+                          <p className="text-xs text-ink/60">
                             Untuk kebutuhan dokumen
                           </p>
                         </div>
@@ -1034,17 +1020,24 @@ export default async function Home() {
                   key={c.name}
                   className="flex flex-col rounded-3xl bg-white p-2 ring-1 ring-ink/5"
                 >
-                  <div className="relative grid h-40 place-items-center rounded-2xl bg-canvas">
+                  <div className="relative hidden h-40 place-items-center rounded-2xl bg-canvas sm:grid">
                     {c.badge && (
-                      <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white">
+                      <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
                         {c.badge}
                       </span>
                     )}
                     {c.art}
                   </div>
                   <div className="flex flex-1 flex-col p-4">
-                    <h3 className="font-semibold">{c.name}</h3>
-                    <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/75">
+                    <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                      {c.name}
+                      {c.badge && (
+                        <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold text-white sm:hidden">
+                          {c.badge}
+                        </span>
+                      )}
+                    </h3>
+                    <p className="mt-2 flex-1 text-base leading-relaxed text-ink/90">
                       {c.body}
                     </p>
                     <a
@@ -1063,10 +1056,7 @@ export default async function Home() {
         {/* ===== Testimonials (only real ones, entered by the owner) ===== */}
         {proof.testimonials.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-            <Heading
-              top="Kata mereka."
-              bottom="Yang sudah berangkat bareng kami."
-            />
+            <Heading top="Kata mereka." bottom="Yang sudah berangkat." />
             <div className="mt-10 grid gap-4 md:grid-cols-3">
               {proof.testimonials.map((t) => (
                 <figure
@@ -1101,22 +1091,17 @@ export default async function Home() {
           id="agen"
           className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-28 sm:px-6"
         >
-          <Heading
-            top="Ajak teman, dapat bonus."
-            bottom="Atau jadi agen, dapat komisi."
-          />
+          <Heading top="Ajak teman," bottom="atau jadi agen." />
           <div className="mt-10 grid gap-4 lg:grid-cols-2">
             <div className="flex flex-col rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
-              <span className="w-fit rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-                Untuk customer
-              </span>
-              <p className="mt-5 text-3xl font-semibold tracking-tight">
+              <h3 className="text-lg font-semibold">Ajak teman</h3>
+              <p className="mt-3 text-3xl font-semibold tracking-tight">
                 {rupiah(referralIdr)}
               </p>
               <p className="text-sm text-ink/65">
                 per teman yang order pertama kali
               </p>
-              <p className="mt-4 flex-1 text-sm leading-relaxed text-ink/75">
+              <p className="mt-4 flex-1 text-base leading-relaxed text-ink/90">
                 Bagikan kode ajakan dari akunmu. Begitu order pertama temanmu
                 jadi, bonus masuk sebagai poin dan bisa dipakai memotong pesanan
                 berikutnya. Kamu juga dapat poin dari setiap tiket dan VOA.
@@ -1128,10 +1113,8 @@ export default async function Home() {
               </div>
             </div>
             <div className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-ocean-card p-6 text-white sm:p-8">
-              <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-medium ring-1 ring-white/20">
-                Program agen
-              </span>
-              <p className="mt-5 text-3xl font-semibold tracking-tight">
+              <h3 className="text-lg font-semibold">Jadi agen</h3>
+              <p className="mt-3 text-3xl font-semibold tracking-tight">
                 Sampai {rupiah(maxAgentIdr)}
               </p>
               <p className="text-sm text-white/85">
@@ -1164,7 +1147,7 @@ export default async function Home() {
           <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
             <div>
               <Heading id="faq" top="Sering" bottom="ditanya." />
-              <p className="mt-5 max-w-xs text-sm leading-relaxed text-ink/75">
+              <p className="mt-5 max-w-xs text-base leading-relaxed text-ink/90">
                 Yang biasanya ditanyakan Masisir dan orang tua sebelum pesan.
               </p>
               <p className="mt-10 text-sm font-medium">
@@ -1200,7 +1183,7 @@ export default async function Home() {
                       </svg>
                     </span>
                   </summary>
-                  <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink/75">
+                  <p className="mt-3 max-w-prose text-base leading-relaxed text-ink/90">
                     {f.a}
                   </p>
                 </details>
@@ -1224,9 +1207,9 @@ export default async function Home() {
                 <Heading
                   light
                   top="Rencana ke Kairo?"
-                  bottom="Kirim tanggalnya sekarang."
+                  bottom="Kirim tanggalnya."
                 />
-                <p className="mt-4 max-w-md text-sm leading-relaxed text-white/85">
+                <p className="mt-4 max-w-md text-base leading-relaxed text-white/90">
                   Kami carikan pilihan maskapai dan kirim penawarannya lewat
                   WhatsApp, biasanya di hari yang sama.
                 </p>

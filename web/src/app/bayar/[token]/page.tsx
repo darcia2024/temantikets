@@ -101,7 +101,7 @@ export default async function PayPage({
 
   return (
     <PublicShell
-      eyebrow={<span className="font-mono">{code}</span>}
+      eyebrow={`Kode order ${code}`}
       top="Pembayaran."
       bottom={`${o.kind === "booking" ? "Tiket pesawat" : "VOA Mesir Express"} · ${firstName}`}
       lead="Link ini boleh diteruskan ke orang tua atau keluarga yang membayar."

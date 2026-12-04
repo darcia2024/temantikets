@@ -269,29 +269,16 @@
   --color-stone-950: #071328;
 }
 
-/* Shared sky surfaces (owner's choice: sky blue, but text must stay easy to read).
-   Where text sits the blue is #0369a1â€“#0277b8, so white text keeps a 4.5:1+ contrast;
-   only the far corner fades lighter. Every coloured block uses these. */
+/* Shared sky surfaces: flat fields of colour, no gradients (they read as a template).
+   #0369a1 keeps white text above 5:1. Every coloured block uses these. */
 @utility bg-ocean {
-  background:
-    radial-gradient(
-      60% 60% at 92% 0%,
-      rgb(255 255 255 / 0.1),
-      transparent 60%
-    ),
-    linear-gradient(165deg, #035f93 0%, #0373b0 50%, #0a86c6 100%);
+  background: #0369a1;
 }
 @utility bg-ocean-card {
-  background:
-    radial-gradient(
-      80% 90% at 100% 0%,
-      rgb(255 255 255 / 0.1),
-      transparent 58%
-    ),
-    linear-gradient(140deg, #035f93 0%, #0373b0 60%, #0a84c4 100%);
+  background: #0373b0;
 }
 @utility bg-ocean-deep {
-  background: linear-gradient(180deg, #045786 0%, #034a73 100%);
+  background: #034a73;
 }
 @utility bg-ocean-bar {
   background: linear-gradient(180deg, #7ccbfb 0%, #0284c7 100%);
@@ -342,6 +329,24 @@ html {
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+}
+
+/* Public pages are read on phones: nothing meant to be read under 13px, running text 16px.
+   Tailwind reads these variables, so this lifts every text-xs / text-sm on the site.
+   The back-office keeps the tighter app scale below. */
+:root {
+  --text-xs: 0.8125rem; /* 13px */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem; /* 15px */
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+}
+.admin-app {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
 }
 
 input,

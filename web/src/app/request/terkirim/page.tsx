@@ -31,7 +31,7 @@ export default async function SentPage({
           {code && (
             <p className="mt-2 text-sm text-ink/65">
               Kode request
-              <span className="mt-1 block rounded-xl bg-canvas px-4 py-2 font-mono text-lg font-semibold tracking-wider text-ink">
+              <span className="mt-1 block rounded-xl bg-canvas px-4 py-2 tabular-nums text-lg font-semibold tracking-wider text-ink">
                 {code}
               </span>
             </p>

@@ -22,7 +22,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ring-1 before:h-1.5 before:w-1.5 before:rounded-full ${toneClass[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 before:h-1.5 before:w-1.5 before:rounded-full ${toneClass[tone]}`}
     >
       {children}
     </span>
@@ -200,7 +200,7 @@ export function Row({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2.5 mt-7 text-xs font-medium uppercase tracking-[0.15em] text-ink/60">
+    <h2 className="mb-3 mt-8 text-base font-semibold tracking-tight text-ink">
       {children}
     </h2>
   );

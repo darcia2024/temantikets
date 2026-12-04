@@ -108,7 +108,6 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
   ];
   return (
     <PublicShell
-      eyebrow={<>Program agen Temantiket</>}
       top="Jadi agen."
       bottom="Dapat komisi tiap order."
       lead="Cocok untuk Masisir, pengurus kekeluargaan, atau siapa saja yang sering ditanya soal tiket dan VOA. Kamu cukup bagikan link; kami yang urus semuanya."

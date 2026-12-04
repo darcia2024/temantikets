@@ -85,7 +85,6 @@ export default async function RequestPage({
   const pax = Math.min(Math.max(parseInt(q("pax"), 10) || 1, 1), 99);
   return (
     <PublicShell
-      eyebrow={<>Gratis · tanpa komitmen</>}
       top="Request tiket."
       bottom="Jakarta ⇄ Kairo."
       lead="Isi kebutuhanmu, kami bandingkan beberapa maskapai dan kirim penawaran harga terbaru lewat WhatsApp."

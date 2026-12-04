@@ -58,7 +58,7 @@ export default async function KwitansiPage({
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-gray-500">No.</dt>
-            <dd className="font-mono">KW-{String(p.id).padStart(5, "0")}</dd>
+            <dd className="tabular-nums">KW-{String(p.id).padStart(5, "0")}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-gray-500">Tanggal</dt>
@@ -73,7 +73,7 @@ export default async function KwitansiPage({
             <dd className="text-right">
               {desc}
               <br />
-              <span className="font-mono text-xs text-gray-500">
+              <span className="tabular-nums text-xs text-gray-500">
                 {order?.code}
               </span>
             </dd>
@@ -86,7 +86,7 @@ export default async function KwitansiPage({
           </div>
         </dl>
         <div className="mt-5 rounded-xl bg-brand-50 p-4 text-center">
-          <p className="text-xs uppercase tracking-wide text-gray-500">
+          <p className="text-sm text-gray-500">
             Jumlah
           </p>
           <p className="text-2xl font-bold">{fmtMoney(p.amount, p.currency)}</p>

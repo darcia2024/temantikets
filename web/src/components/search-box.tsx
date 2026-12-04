@@ -183,10 +183,10 @@ export function SearchBox({
   ];
 
   const submit =
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 active:scale-[0.98]";
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-7 py-3.5 font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]";
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white text-left text-ink shadow-2xl shadow-ink/15 ring-1 ring-ink/5">
+    <div className="overflow-hidden rounded-3xl bg-white text-left text-ink">
       {/* Tabs */}
       <div
         role="tablist"

@@ -54,12 +54,12 @@ export function OrderTimeline({
                 {fmtDateTime(u.createdAt)}
               </time>
               {showVisibility && !u.isPublic && (
-                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11px] font-medium text-ink/70">
+                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-xs font-medium text-ink/70">
                   internal
                 </span>
               )}
               {u.statusTo && (
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-brand-100">
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100">
                   langkah ditandai
                 </span>
               )}

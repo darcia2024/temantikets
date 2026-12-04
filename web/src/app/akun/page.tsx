@@ -34,7 +34,7 @@ function Files({ files, label }: { files: FileRow[]; label: string }) {
   if (files.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">
+      <p className="text-sm font-medium text-ink/65">
         {label}
       </p>
       <ul className="mt-1 space-y-1">
@@ -91,7 +91,7 @@ function News({ items }: { items: OrderUpdateView[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mt-4 rounded-2xl bg-canvas p-4">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink/65">
+      <p className="mb-3 text-sm font-medium text-ink/65">
         Kabar terbaru
       </p>
       <OrderTimeline updates={items.slice(0, 3)} />
@@ -260,7 +260,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 {b.pnr && (
                   <p className="mt-2 text-sm">
                     Kode booking (PNR):{" "}
-                    <span className="font-mono font-semibold">{b.pnr}</span>
+                    <span className="tabular-nums font-semibold">{b.pnr}</span>
                   </p>
                 )}
                 {b.status === "hold" && b.timeLimitAt && (

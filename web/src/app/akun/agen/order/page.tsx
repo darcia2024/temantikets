@@ -44,7 +44,7 @@ function OrderList({ items }: { items: Row[] }) {
             </span>
             <span className="flex shrink-0 items-center gap-2">
               {r.canStep && (
-                <span className="rounded-full bg-sky-brand/15 px-2 py-0.5 text-[11px] font-medium text-brand-700">
+                <span className="rounded-full bg-sky-brand/15 px-2 py-0.5 text-xs font-medium text-brand-700">
                   bisa ditandai
                 </span>
               )}
