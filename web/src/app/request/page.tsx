@@ -15,7 +15,6 @@ import { int, str } from "@/lib/form";
 import { normalizeReferralCode } from "@/lib/member";
 import { normalizeWa } from "@/lib/phone";
 import { todayWib } from "@/lib/time";
-import { trackServer } from "@/lib/analytics-server";
 import { cookies } from "next/headers";
 
 export const metadata = {
@@ -63,10 +62,6 @@ async function submitRequest(formData: FormData) {
       referralCode: normalizeReferralCode(str(formData, "ref")),
     });
     return code;
-  });
-  await trackServer("Request terkirim", {
-    agen: normalizeReferralCode(str(formData, "ref")),
-    voa: formData.get("wantsVoa") === "on",
   });
   redirect(`/request/terkirim?kode=${code}`);
 }

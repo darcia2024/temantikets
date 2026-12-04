@@ -17,8 +17,6 @@ import { str } from "@/lib/form";
 import { normalizeWa } from "@/lib/phone";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/settings";
 import { todayWib } from "@/lib/time";
-import { trackServer } from "@/lib/analytics-server";
-
 export const metadata = {
   title: "Jadi agen Temantiket",
   description:
@@ -85,7 +83,6 @@ async function daftar(formData: FormData) {
       "customer",
     );
   }
-  await trackServer("Daftar agen");
   redirect("/agen?ok=agen_terkirim");
 }
 

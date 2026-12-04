@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
 import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
-import { trackWa } from "./site-analytics";
-
 type Tab = "tiket" | "voa" | "lacak";
 
 const CITY = {
@@ -243,7 +241,6 @@ export function SearchBox({
                   ? `Mohon info pilihan maskapai yang bisa VOA (${VOA_AIRLINES_TEXT}) dan harganya.`
                   : "Mohon info pilihan maskapai dan harganya.",
               ];
-              trackWa(withVoa ? "Cari tiket + VOA" : "Cari tiket");
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
             }}
           >
@@ -422,11 +419,7 @@ export function SearchBox({
                   </span>
                 )}
               </div>
-              <a
-                href={voaHref}
-                className={submit}
-                data-track={bundle ? "Pesan VOA (paket hemat)" : "Pesan VOA"}
-              >
+              <a href={voaHref} className={submit}>
                 Pesan via WhatsApp
               </a>
             </div>
