@@ -125,19 +125,13 @@ function NavPanel({
           href={it.href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
-          className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition active:scale-[0.98] ${
+          className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition active:scale-[0.98] ${
             active
-              ? "bg-white/[0.08] text-white"
-              : "text-white/85 hover:bg-white/[0.05] hover:text-white"
+              ? "bg-brand-200 text-brand-900"
+              : "text-ink/70 hover:bg-brand-50 hover:text-ink"
           }`}
         >
-          {active && (
-            <span
-              className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-sky-brand"
-              aria-hidden
-            />
-          )}
-          <span className={active ? "text-sky-brand" : ""}>
+          <span className={active ? "text-brand-700" : "text-ink/50"}>
             <NavIcon d={it.icon} size={18} />
           </span>
           {it.label}
@@ -146,23 +140,29 @@ function NavPanel({
     );
   };
   return (
-    <div className="flex h-full flex-col overflow-y-auto rounded-[20px] bg-ocean-deep p-3 text-white ring-1 ring-white/5">
+    <div className="flex h-full flex-col overflow-y-auto bg-white p-3 text-ink">
       <Link href="/admin" onClick={onNavigate} className="px-3 pb-1 pt-3">
         {logo}
       </Link>
-      <p className="px-3 pb-4 font-mono text-[10px] tracking-[0.2em] text-white/70">
-        OPS CONSOLE · CGK⇄CAI
-      </p>
+      <p className="px-3 pb-3 text-xs text-ink/55">Back-office CGK ⇄ CAI</p>
       {groups.map((g) => (
-        <div key={g.title} className="border-t border-white/[0.06] pb-3 pt-3">
-          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
+        <div key={g.title} className="pb-2 pt-3">
+          <p className="px-3 pb-1.5 text-xs font-medium text-ink/50">
             {g.title}
           </p>
           <ul className="space-y-0.5">{g.items.map(link)}</ul>
         </div>
       ))}
-      <div className="mt-auto space-y-2 border-t border-white/[0.06] px-3 pt-3">
-        <p className="flex items-center gap-2 text-[11px] text-white/80">
+      <div className="mt-auto space-y-3 px-1 pt-4">
+        <Link
+          href="/admin/tiket/baru"
+          onClick={onNavigate}
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand-300 text-sm font-semibold text-brand-900 transition hover:bg-brand-200 active:scale-[0.98]"
+        >
+          <NavIcon d="M12 5v14M5 12h14" size={16} />
+          Booking baru
+        </Link>
+        <p className="flex items-center gap-2 px-2 text-xs text-ink/60">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -172,7 +172,7 @@ function NavPanel({
         <Link
           href="/"
           target="_blank"
-          className="block text-[11px] text-white/70 hover:text-white"
+          className="block px-2 text-xs text-ink/60 hover:text-ink"
         >
           Buka website ↗
         </Link>
@@ -210,18 +210,15 @@ export function DesktopBar({ today }: { today: string }) {
     ? [sub.parent ?? section?.label, sub.title].filter(Boolean)
     : [section?.label ?? "Admin"];
   return (
-    <header className="sticky top-0 z-20 hidden border-b border-ink/[0.06] bg-canvas/85 backdrop-blur-xl lg:block">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-8">
+    <header className="sticky top-0 z-20 hidden bg-brand-50 lg:block">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-8">
         <nav
           aria-label="Lokasi"
           className="flex min-w-0 items-center gap-2 text-sm"
         >
-          <span className="font-mono text-xs tracking-[0.15em] text-ink/60">
-            TMT-OPS
-          </span>
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-2">
-              <span className="text-ink/45">/</span>
+              {i > 0 && <span className="text-ink/45">/</span>}
               <span
                 className={
                   i === crumbs.length - 1
@@ -236,7 +233,7 @@ export function DesktopBar({ today }: { today: string }) {
         </nav>
         <form
           action="/admin/cari"
-          className="ml-auto flex w-full max-w-xs items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/10 focus-within:ring-2 focus-within:ring-brand-500"
+          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-full bg-white px-4 text-brand-800 ring-1 ring-brand-100 focus-within:ring-2 focus-within:ring-brand-400"
         >
           <NavIcon
             d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
@@ -248,9 +245,6 @@ export function DesktopBar({ today }: { today: string }) {
             className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/50"
             aria-label="Cari"
           />
-          <kbd className="hidden rounded bg-ink/[0.05] px-1.5 text-[10px] text-ink/60 xl:block">
-            Enter
-          </kbd>
         </form>
         <span className="sr-only">{today}</span>
         <WorldClock />
@@ -259,7 +253,7 @@ export function DesktopBar({ today }: { today: string }) {
             type="button"
             onClick={() => setAddOpen((v) => !v)}
             aria-expanded={addOpen}
-            className="flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white hover:bg-brand-800"
+            className="flex h-10 items-center gap-2 rounded-full bg-brand-300 px-4 text-sm font-semibold text-brand-900 hover:bg-brand-200"
           >
             <NavIcon d="M12 5v14M5 12h14" size={16} />
             Baru
@@ -272,7 +266,7 @@ export function DesktopBar({ today }: { today: string }) {
                 className="fixed inset-0 z-0 cursor-default"
                 onClick={() => setAddOpen(false)}
               />
-              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-2xl bg-white p-1.5 shadow-2xl shadow-ink/15 ring-1 ring-ink/5">
+              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-2xl bg-white p-1.5 shadow-lg shadow-brand-900/10 ring-1 ring-brand-100">
                 {[
                   { href: "/admin/tiket/baru", l: "Booking tiket" },
                   { href: "/admin/voa/baru", l: "Order VOA" },
@@ -281,7 +275,7 @@ export function DesktopBar({ today }: { today: string }) {
                   <Link
                     key={a.href}
                     href={a.href}
-                    className="block rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-ink/[0.04]"
+                    className="block rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-brand-50"
                   >
                     {a.l}
                   </Link>
@@ -290,8 +284,8 @@ export function DesktopBar({ today }: { today: string }) {
             </>
           )}
         </div>
-        <div className="flex items-center gap-2 border-l border-ink/10 pl-4">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-ocean-card text-xs font-semibold text-white">
+        <div className="flex items-center gap-2 pl-2">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-200 text-xs font-semibold text-brand-900">
             TT
           </span>
           <span className="hidden text-sm xl:block">
@@ -308,7 +302,7 @@ export function DesktopBar({ today }: { today: string }) {
 export function SideNav({ logo }: { logo: ReactNode }) {
   const path = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 p-3 lg:block">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-brand-100 bg-white lg:block">
       <NavPanel logo={logo} path={path} />
     </aside>
   );
@@ -346,7 +340,7 @@ export function MobileBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 bg-brand-50 pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 px-2">
           <button
             type="button"
@@ -371,7 +365,7 @@ export function MobileBar({
               onClick={() => setAddOpen((v) => !v)}
               aria-label="Tambah"
               aria-expanded={addOpen}
-              className="grid h-11 w-11 place-items-center rounded-full bg-ink text-white shadow-md shadow-ink/20 transition active:scale-90"
+              className="grid h-11 w-11 place-items-center rounded-full bg-brand-300 text-brand-900 transition active:scale-90"
             >
               <NavIcon d="M12 5v14M5 12h14" size={20} />
             </button>
@@ -383,7 +377,7 @@ export function MobileBar({
                   className="fixed inset-0 z-0 cursor-default"
                   onClick={() => setAddOpen(false)}
                 />
-                <div className="absolute right-0 top-12 z-10 w-52 origin-top-right animate-[pop_.14s_ease-out] overflow-hidden rounded-2xl bg-white p-1.5 shadow-2xl shadow-ink/20 ring-1 ring-ink/5">
+                <div className="absolute right-0 top-12 z-10 w-52 origin-top-right animate-[pop_.14s_ease-out] overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg shadow-brand-900/10 ring-1 ring-brand-100">
                   {[
                     { href: "/admin/tiket/baru", l: "Booking tiket" },
                     { href: "/admin/voa/baru", l: "Order VOA" },
@@ -392,7 +386,7 @@ export function MobileBar({
                     <Link
                       key={a.href}
                       href={a.href}
-                      className="block rounded-xl px-3.5 py-3 text-sm font-medium active:bg-ink/[0.05]"
+                      className="block rounded-xl px-3.5 py-3 text-sm font-medium active:bg-brand-50"
                     >
                       {a.l}
                     </Link>
@@ -414,11 +408,11 @@ export function MobileBar({
           aria-label="Tutup menu"
           tabIndex={open ? 0 : -1}
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-brand-900/30 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
         />
         <nav
           aria-label="Menu admin"
-          className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+          className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] overflow-hidden rounded-r-3xl bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
         >

@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 const ZONES = [
   { label: "WIB", tz: "Asia/Jakarta" },
   { label: "CAI", tz: "Africa/Cairo" },
-  { label: "UTC", tz: "UTC" },
 ];
 
 const fmt = (d: Date, tz: string) =>
@@ -16,7 +15,7 @@ const fmt = (d: Date, tz: string) =>
     hour12: false,
   }).format(d);
 
-/** Ops-room clocks: Jakarta, Cairo and UTC, ticking every 15 seconds. */
+/** Jakarta and Cairo clocks as two small chips, ticking every 15 seconds. */
 export function WorldClock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -27,18 +26,16 @@ export function WorldClock() {
   }, []);
   return (
     <div
-      className="flex items-center divide-x divide-ink/10 rounded-xl bg-white ring-1 ring-ink/10"
-      aria-label="Jam dunia"
+      className="flex items-center gap-1.5"
+      aria-label="Jam Jakarta dan Kairo"
     >
       {ZONES.map((z) => (
-        <div key={z.label} className="px-3 py-1.5 text-center leading-none">
-          <span className="block text-[9px] font-semibold tracking-[0.15em] text-ink/60">
-            {z.label}
-          </span>
-          <span className="mt-0.5 block font-mono text-sm font-semibold tabular-nums">
-            {now ? fmt(now, z.tz) : "--:--"}
-          </span>
-        </div>
+        <span
+          key={z.label}
+          className="rounded-full bg-white px-3 py-1.5 text-xs font-medium tabular-nums text-brand-800 ring-1 ring-brand-100"
+        >
+          {z.label} {now ? fmt(now, z.tz) : "--:--"}
+        </span>
       ))}
     </div>
   );
