@@ -69,12 +69,14 @@ export default async function KasPage({
     <>
       <PageHeader title="Kas & pembayaran" back="/admin/lainnya" />
       <Flash sp={sp} />
-      <Card>
-        <p className="text-xs uppercase tracking-wide text-gray-500">
+      <Card className="bg-brand-100 ring-brand-200">
+        <p className="text-sm font-medium text-brand-900">
           Masuk bulan ini (setara Rupiah)
         </p>
-        <p className="text-2xl font-bold">{fmtMoney(monthIdr, "IDR")}</p>
-        <p className="text-xs text-gray-500">
+        <p className="mt-1 text-3xl font-bold tabular-nums text-ink">
+          {fmtMoney(monthIdr, "IDR")}
+        </p>
+        <p className="mt-1 text-xs text-ink/70">
           {recent.length} transaksi · kurs USD{" "}
           {fmtMoney(settings.rates.USD, "IDR")}, EGP{" "}
           {fmtMoney(settings.rates.EGP, "IDR")}
@@ -88,10 +90,10 @@ export default async function KasPage({
         <>
           <div className="mb-3 grid grid-cols-2 gap-2">
             {[...balances.entries()].map(([holder, m]) => (
-              <Card key={holder}>
-                <p className="text-sm text-gray-500">{holder}</p>
+              <Card key={holder} className="bg-brand-50 ring-brand-100">
+                <p className="text-sm text-ink/70">{holder}</p>
                 {[...m.entries()].map(([c, amt]) => (
-                  <p key={c} className="font-semibold">
+                  <p key={c} className="font-semibold tabular-nums">
                     {fmtMoney(amt, c)}
                   </p>
                 ))}
@@ -106,7 +108,7 @@ export default async function KasPage({
                     type="checkbox"
                     name="paymentIds"
                     value={p.id}
-                    className="h-4 w-4"
+                    className="h-5 w-5 accent-brand-600"
                   />
                   <span className="flex-1">
                     {fmtMoney(p.amount, p.currency)}{" "}
@@ -123,9 +125,7 @@ export default async function KasPage({
                   </Link>
                 </label>
               ))}
-              <SubmitButton variant="secondary">
-                Tandai sudah disetor
-              </SubmitButton>
+              <SubmitButton>Tandai sudah disetor</SubmitButton>
             </form>
           </Card>
         </>
@@ -191,7 +191,7 @@ export default async function KasPage({
               defaultValue={settings.cashHolders.join(", ")}
             />
           </Field>
-          <SubmitButton variant="secondary">Simpan</SubmitButton>
+          <SubmitButton>Simpan</SubmitButton>
         </form>
       </Card>
     </>

@@ -38,10 +38,10 @@ export function Card({
 }) {
   // Default padding only when the caller sets none (lists pass p-0), so the two never fight.
   const pad = /(^|\s)p-\d/.test(className) ? "" : "p-5";
+  const bg = /(^|\s)bg-/.test(className) ? "" : "bg-white";
+  const ring = /(^|\s)ring-/.test(className) ? "" : "ring-ink/5";
   return (
-    <section
-      className={`rounded-3xl bg-white ring-1 ring-ink/5 ${pad} ${className}`}
-    >
+    <section className={`rounded-3xl ring-1 ${bg} ${ring} ${pad} ${className}`}>
       {children}
     </section>
   );

@@ -35,10 +35,10 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <Card>
-      <p className="text-xs uppercase tracking-wide text-gray-500">{label}</p>
-      <p className="text-xl font-bold">{value}</p>
-      {sub && <p className="text-xs text-gray-500">{sub}</p>}
+    <Card className="bg-brand-50 ring-brand-100">
+      <p className="text-sm font-medium text-ink/70">{label}</p>
+      <p className="mt-0.5 text-xl font-bold tabular-nums text-ink">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
     </Card>
   );
 }
@@ -177,10 +177,10 @@ export default async function ReportPage({
   return (
     <>
       <PageHeader title="Laporan" back="/admin/lainnya" />
-      <div className="mb-4 flex items-center justify-between rounded-2xl bg-white px-2 py-1 shadow-sm ring-1 ring-black/5">
+      <div className="mb-4 flex items-center justify-between rounded-full bg-brand-100 px-2 py-1">
         <Link
           href={`/admin/laporan?bulan=${shiftMonth(ym, -1)}`}
-          className="rounded-lg px-3 py-2 text-brand-700"
+          className="rounded-full px-4 py-2 text-lg text-brand-900 hover:bg-brand-200"
           aria-label="Bulan sebelumnya"
         >
           ‹
@@ -188,7 +188,7 @@ export default async function ReportPage({
         <p className="font-semibold capitalize">{monthLabel}</p>
         <Link
           href={`/admin/laporan?bulan=${shiftMonth(ym, 1)}`}
-          className="rounded-lg px-3 py-2 text-brand-700"
+          className="rounded-full px-4 py-2 text-lg text-brand-900 hover:bg-brand-200"
           aria-label="Bulan berikutnya"
         >
           ›
@@ -210,8 +210,8 @@ export default async function ReportPage({
         />
         <Stat
           label="Order VOA"
-          value={`${voas.length} order · ${voaPax} org`}
-          sub={`${fmtMoney(voaUsd, "USD")} ≈ ${fmtMoney(convert(voaUsd, "USD", "IDR", settings.rates), "IDR")}`}
+          value={`${voas.length} order`}
+          sub={`${voaPax} org · ${fmtMoney(voaUsd, "USD")} ≈ ${fmtMoney(convert(voaUsd, "USD", "IDR", settings.rates), "IDR")}`}
         />
         <Stat
           label="Request → terjual"
@@ -234,7 +234,7 @@ export default async function ReportPage({
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-gray-500">
+            <thead className="bg-brand-50 text-left text-xs font-semibold text-ink/70">
               <tr>
                 <th className="px-4 py-2">Maskapai</th>
                 <th className="px-2 py-2 text-right">Tiket</th>
