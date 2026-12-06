@@ -47,6 +47,38 @@ export function Card({
   );
 }
 
+/**
+ * Free-text notes shown tidily: a blank line starts a new group, and each group
+ * becomes a small card whose first line is the heading. A single line stays plain text.
+ */
+export function NoteBlock({ text }: { text: string }) {
+  const groups = text
+    .split(/\n\s*\n/)
+    .map((g) =>
+      g
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean),
+    )
+    .filter((g) => g.length > 0);
+  if (groups.length === 1 && groups[0].length === 1)
+    return <p className="mt-3 text-sm text-ink/75">{groups[0][0]}</p>;
+  return (
+    <div className="mt-4 space-y-2">
+      {groups.map((lines, i) => (
+        <div key={i} className="rounded-2xl bg-brand-50 p-3.5 text-sm">
+          <p className="font-semibold text-ink">{lines[0]}</p>
+          {lines.slice(1).map((l, j) => (
+            <p key={j} className="mt-1 leading-relaxed text-ink/75">
+              {l}
+            </p>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   back,

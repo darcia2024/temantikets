@@ -10,6 +10,7 @@ import {
   Card,
   Empty,
   Input,
+  NoteBlock,
   PageHeader,
   Row,
   SectionTitle,
@@ -154,11 +155,7 @@ export default async function VoaPage({
           {v.mandubNote && <Row label="Catatan Mandub">{v.mandubNote}</Row>}
           {v.cancelReason && <Row label="Alasan batal">{v.cancelReason}</Row>}
         </dl>
-        {v.notes && (
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink/75">
-            {v.notes}
-          </p>
-        )}
+        {v.notes && <NoteBlock text={v.notes} />}
         <p className="mt-3 text-xs text-gray-500">
           Lacak Order:{" "}
           <a

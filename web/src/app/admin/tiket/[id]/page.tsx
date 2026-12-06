@@ -13,6 +13,7 @@ import {
   Card,
   Empty,
   Input,
+  NoteBlock,
   PageHeader,
   Row,
   SectionTitle,
@@ -174,11 +175,7 @@ export default async function BookingPage({
           {b.ticketNumbers && <Row label="No. tiket">{b.ticketNumbers}</Row>}
           {b.cancelReason && <Row label="Alasan batal">{b.cancelReason}</Row>}
         </dl>
-        {b.notes && (
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink/75">
-            {b.notes}
-          </p>
-        )}
+        {b.notes && <NoteBlock text={b.notes} />}
       </Card>
 
       {bookingNext[b.status].length > 0 && (
