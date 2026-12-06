@@ -3,25 +3,91 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Member area tabs on the gradient header; the open page is highlighted. */
-export function AkunTabs({
-  tabs,
-}: {
-  tabs: { href: string; label: string }[];
-}) {
+type Tab = { href: string; label: string };
+
+function useActiveHref(tabs: Tab[]) {
   const path = usePathname();
   // The most specific tab wins, so /akun/agen/order highlights "Tracking", not "Agen".
   const match = (href: string) =>
     href === "/akun"
       ? path === "/akun"
       : path === href || path.startsWith(`${href}/`);
-  const activeHref = tabs
+  return tabs
     .filter((t) => match(t.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
+
+const ICONS: Record<string, string> = {
+  "/akun":
+    "M2 9V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Zm11-4v14",
+  "/akun/penumpang":
+    "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8",
+  "/akun/poin":
+    "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z",
+  "/akun/agen": "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+  "/akun/agen/order":
+    "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-8.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+};
+
+/** Phone only: app-style bottom tab bar for the member area. */
+export function AkunBottomBar({ tabs }: { tabs: Tab[] }) {
+  const activeHref = useActiveHref(tabs);
+  return (
+    <nav
+      aria-label="Navigasi akun"
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 sm:hidden"
+    >
+      <ul
+        className="mx-auto grid h-[68px] max-w-md items-center px-2"
+        style={{
+          gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {tabs.map((t) => {
+          const active = t.href === activeHref;
+          return (
+            <li key={t.href}>
+              <Link
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex w-full flex-col items-center gap-0.5 py-1 text-xs font-medium transition active:scale-95 ${
+                  active ? "text-brand-900" : "text-ink/55"
+                }`}
+              >
+                <span
+                  className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-brand-200" : ""}`}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d={ICONS[t.href] ?? ICONS["/akun"]} />
+                  </svg>
+                </span>
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** Member area tabs on the gradient header; the open page is highlighted. */
+export function AkunTabs({ tabs }: { tabs: Tab[] }) {
+  const activeHref = useActiveHref(tabs);
   return (
     <nav
       aria-label="Menu akun"
-      className="mt-7 flex gap-1 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur [scrollbar-width:none] sm:w-fit"
+      className="mt-7 hidden gap-1 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur [scrollbar-width:none] sm:flex sm:w-fit"
     >
       {tabs.map((t) => {
         const active = t.href === activeHref;

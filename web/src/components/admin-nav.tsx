@@ -309,8 +309,8 @@ export function SideNav({ logo }: { logo: ReactNode }) {
 }
 
 /**
- * Phone/tablet: an app-style top bar (menu, logo, quick add) and a drawer
- * that slides in from the left. No bottom navigation bar.
+ * Phone/tablet: an app-style top bar (logo, search), a bottom tab bar with a
+ * centre "new" button, and the full menu as a drawer from the left.
  */
 export function MobileBar({
   logo,
@@ -341,62 +341,160 @@ export function MobileBar({
   return (
     <>
       <header className="sticky top-0 z-30 bg-brand-50 pt-[env(safe-area-inset-top)] lg:hidden">
-        <div className="flex h-14 items-center justify-between gap-2 px-2">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Buka menu"
-            aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-full text-ink transition active:scale-90 active:bg-ink/[0.06]"
-          >
-            <NavIcon d="M4 7h16M4 12h10M4 17h16" size={22} />
-          </button>
+        <div className="flex h-14 items-center justify-between gap-2 px-4">
           <Link href="/admin" className="flex min-w-0 items-center gap-2">
             {logo}
             {current && current.href !== "/admin" && (
-              <span className="truncate text-sm font-medium text-ink/65">
+              <span className="truncate text-sm font-semibold text-ink/70">
                 · {current.label}
               </span>
             )}
           </Link>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setAddOpen((v) => !v)}
-              aria-label="Tambah"
-              aria-expanded={addOpen}
-              className="grid h-11 w-11 place-items-center rounded-full bg-brand-300 text-brand-900 transition active:scale-90"
-            >
-              <NavIcon d="M12 5v14M5 12h14" size={20} />
-            </button>
-            {addOpen && (
-              <>
-                <button
-                  type="button"
-                  aria-label="Tutup"
-                  className="fixed inset-0 z-0 cursor-default"
-                  onClick={() => setAddOpen(false)}
-                />
-                <div className="absolute right-0 top-12 z-10 w-52 origin-top-right animate-[pop_.14s_ease-out] overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg shadow-brand-900/10 ring-1 ring-brand-100">
-                  {[
-                    { href: "/admin/tiket/baru", l: "Booking tiket" },
-                    { href: "/admin/voa/baru", l: "Order VOA" },
-                    { href: "/admin/customer/baru", l: "Customer baru" },
-                  ].map((a) => (
-                    <Link
-                      key={a.href}
-                      href={a.href}
-                      className="block rounded-xl px-3.5 py-3 text-sm font-medium active:bg-brand-50"
-                    >
-                      {a.l}
-                    </Link>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+          <Link
+            href="/admin/cari"
+            aria-label="Cari"
+            className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-800 ring-1 ring-brand-100 transition active:scale-90"
+          >
+            <NavIcon
+              d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
+              size={20}
+            />
+          </Link>
         </div>
       </header>
+
+      {/* Bottom tab bar (phone) */}
+      <nav
+        aria-label="Navigasi utama"
+        className="fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 lg:hidden"
+      >
+        <ul className="mx-auto grid h-[68px] max-w-md grid-cols-5 items-center px-2">
+          {[
+            { href: "/admin", label: "Beranda", d: allItems[0].icon },
+            { href: "/admin/tiket", label: "Tiket", d: allItems[1].icon },
+            null,
+            { href: "/admin/voa", label: "VOA", d: allItems[2].icon },
+            { href: "menu", label: "Menu", d: "M4 7h16M4 12h10M4 17h16" },
+          ].map((t) => {
+            if (!t)
+              return (
+                <li key="add" className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setAddOpen(true)}
+                    aria-label="Buat baru"
+                    aria-expanded={addOpen}
+                    className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-brand-300 text-brand-900 ring-4 ring-white transition active:scale-90"
+                  >
+                    <NavIcon d="M12 5v14M5 12h14" size={26} />
+                  </button>
+                </li>
+              );
+            const isMenu = t.href === "menu";
+            const active = isMenu
+              ? open
+              : isActive(path, t.href) && !addOpen && !open;
+            const cls = `flex w-full flex-col items-center gap-0.5 py-1 text-xs font-medium transition active:scale-95 ${
+              active ? "text-brand-900" : "text-ink/55"
+            }`;
+            const icon = (
+              <span
+                className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-brand-200" : ""}`}
+              >
+                <NavIcon d={t.d} size={22} />
+              </span>
+            );
+            return (
+              <li key={t.href}>
+                {isMenu ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-expanded={open}
+                    className={cls}
+                  >
+                    {icon}
+                    {t.label}
+                  </button>
+                ) : (
+                  <Link
+                    href={t.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cls}
+                  >
+                    {icon}
+                    {t.label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* "Buat baru" sheet */}
+      <div
+        className={`fixed inset-0 z-40 lg:hidden ${addOpen ? "" : "pointer-events-none"}`}
+        aria-hidden={!addOpen}
+      >
+        <button
+          type="button"
+          aria-label="Tutup"
+          tabIndex={addOpen ? 0 : -1}
+          onClick={() => setAddOpen(false)}
+          className={`absolute inset-0 bg-brand-900/30 transition-opacity duration-300 ${addOpen ? "opacity-100" : "opacity-0"}`}
+        />
+        <div
+          className={`absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+            addOpen ? "translate-y-0" : "translate-y-full"
+          }`}
+        >
+          <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-brand-200" />
+          <p className="px-1 pb-2 text-base font-semibold text-ink">
+            Buat baru
+          </p>
+          <ul className="space-y-2">
+            {[
+              {
+                href: "/admin/tiket/baru",
+                l: "Booking tiket",
+                s: "Tiket pesawat CGK ⇄ CAI",
+                d: allItems[1].icon,
+              },
+              {
+                href: "/admin/voa/baru",
+                l: "Order VOA",
+                s: "VOA Mesir Express",
+                d: allItems[2].icon,
+              },
+              {
+                href: "/admin/customer/baru",
+                l: "Customer baru",
+                s: "Simpan data pelanggan",
+                d: allItems.find((i) => i.href === "/admin/customer")!.icon,
+              },
+            ].map((a) => (
+              <li key={a.href}>
+                <Link
+                  href={a.href}
+                  onClick={() => setAddOpen(false)}
+                  className="flex items-center gap-3 rounded-2xl bg-brand-50 p-3 transition active:scale-[0.98]"
+                >
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-200 text-brand-900">
+                    <NavIcon d={a.d} size={20} />
+                  </span>
+                  <span>
+                    <span className="block text-base font-semibold text-ink">
+                      {a.l}
+                    </span>
+                    <span className="block text-sm text-ink/65">{a.s}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
 
       {/* Drawer */}
       <div
