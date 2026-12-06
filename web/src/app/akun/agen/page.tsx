@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/public-shell";
-import { Card, Empty, SectionTitle } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import {
   agentBalance,
@@ -53,10 +53,12 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
-      <p className="text-xs text-ink/65">{label}</p>
-      <p className="mt-1.5 text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
+    <div className="rounded-3xl bg-white p-5">
+      <p className="text-sm text-ink/70">{label}</p>
+      <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">
+        {value}
+      </p>
+      {sub && <p className="mt-0.5 text-xs text-ink/65">{sub}</p>}
     </div>
   );
 }
@@ -229,147 +231,285 @@ export default async function AgenAkunPage() {
     },
   ];
 
-  return (
-    <>
-      {/* Top: balance + key numbers */}
-      <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr] [&>*]:min-w-0">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-ocean-card p-5 text-white sm:p-6 lg:row-span-1">
-          <p className="text-xs text-white/85">
-            Saldo komisi (belum dicairkan)
-          </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {fmtCommission(balance.IDR, "IDR")}
-          </p>
-          {balance.USD !== 0 && (
-            <p className="text-lg font-semibold text-white/95">
-              + {fmtCommission(balance.USD, "USD")}
-            </p>
-          )}
-          <a
-            href={cair}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-brand-50"
-          >
-            Minta pencairan
-          </a>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-          <Stat
-            label="Komisi bulan ini"
-            value={fmtCommission(month.IDR, "IDR")}
-            sub={`${month.USD ? `+ ${fmtCommission(month.USD, "USD")} · ` : ""}${ordersThisMonth} order`}
-          />
-          <Stat
-            label="Total komisi"
-            value={fmtCommission(total.IDR, "IDR")}
-            sub={
-              total.USD
-                ? `+ ${fmtCommission(total.USD, "USD")}`
-                : "sejak jadi agen"
-            }
-          />
-          <Stat
-            label="Customer kamu"
-            value={String(myCustomers.length)}
-            sub={`${buyers} sudah order`}
-          />
-        </div>
-      </div>
+  const initialsOf = (name: string) =>
+    name
+      .replace(/\(.*?\)/g, "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("");
+  const firstName = me.name
+    .replace(/\(.*?\)/g, "")
+    .trim()
+    .split(/\s+/)[0];
 
-      {/* Missions */}
-      <div className="mt-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]">
+      {/* ============ kolom utama ============ */}
+      <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="flex items-center gap-2 font-semibold">
-              <Icon name="star" size={18} />
-              Misi agen
-            </p>
-            <p className="text-sm text-ink/65">
-              Selesaikan misi, Temantiket kirim poinnya ke akunmu.
+            <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              Halo, {firstName}
+            </h2>
+            <p className="mt-0.5 text-sm text-ink/70">
+              Bulan ini {ordersThisMonth} order masuk dari customermu.
             </p>
           </div>
           <Link
-            href="/akun/poin"
-            className="rounded-2xl bg-brand-50 px-4 py-2 text-right ring-1 ring-brand-100"
+            href="/akun/agen/order"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-200 px-4 text-sm font-semibold text-brand-900 transition hover:bg-brand-300"
           >
-            <span className="block text-xs text-ink/65">Poin kamu</span>
-            <span className="block text-lg font-semibold tracking-tight text-brand-800">
-              {points.toLocaleString("id-ID")}
-              <span className="ml-1 text-xs font-normal text-ink/65">
-                ≈ {fmtCommission(points * settings.points.pointValueIdr, "IDR")}
-              </span>
-            </span>
+            Tracking order customer
+            <span aria-hidden>→</span>
           </Link>
         </div>
-        {missions.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-canvas p-4 text-sm text-ink/65">
-            Belum ada misi aktif. Nanti misi baru muncul di sini.
-          </p>
-        ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {missions.map((m) => {
-              const at = m.doneBy.get(me.id);
-              const expired = !at && missionExpired(m.endsOn);
-              return (
-                <li
-                  key={m.id}
-                  className={`flex flex-col rounded-2xl p-4 ring-1 ${at ? "bg-ink text-white ring-ink" : expired ? "bg-canvas opacity-60 ring-ink/5" : "bg-white ring-brand-200"}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold leading-snug">{m.title}</p>
-                    <span
-                      className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${at ? "bg-white/15 text-white" : "bg-brand-500 text-white"}`}
-                    >
-                      +{m.points.toLocaleString("id-ID")}
-                    </span>
-                  </div>
-                  {m.description && (
-                    <p
-                      className={`mt-1.5 text-sm ${at ? "text-white/90" : "text-ink/65"}`}
-                    >
-                      {m.description}
-                    </p>
-                  )}
-                  <p
-                    className={`mt-auto pt-3 text-xs font-medium ${at ? "text-sky-brand" : "text-ink/60"}`}
+
+        {/* Saldo + angka penting */}
+        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr] [&>*]:min-w-0">
+          <div className="rounded-3xl bg-brand-300 p-5 text-brand-900 sm:p-6">
+            <p className="text-sm font-medium">Saldo komisi</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+              {fmtCommission(balance.IDR, "IDR")}
+            </p>
+            {balance.USD !== 0 && (
+              <p className="text-lg font-semibold tabular-nums">
+                + {fmtCommission(balance.USD, "USD")}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-brand-900/80">belum dicairkan</p>
+            <a
+              href={cair}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand-900 transition hover:bg-brand-50 active:scale-[0.98]"
+            >
+              Minta pencairan
+            </a>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+            <Stat
+              label="Komisi bulan ini"
+              value={fmtCommission(month.IDR, "IDR")}
+              sub={`${month.USD ? `+ ${fmtCommission(month.USD, "USD")} · ` : ""}${ordersThisMonth} order`}
+            />
+            <Stat
+              label="Total komisi"
+              value={fmtCommission(total.IDR, "IDR")}
+              sub={
+                total.USD
+                  ? `+ ${fmtCommission(total.USD, "USD")}`
+                  : "sejak jadi agen"
+              }
+            />
+            <Stat
+              label="Customer kamu"
+              value={String(myCustomers.length)}
+              sub={`${buyers} sudah order`}
+            />
+          </div>
+        </div>
+
+        {/* Misi */}
+        <section>
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">
+                Misi agen
+              </h2>
+              <p className="text-sm text-ink/70">
+                Selesaikan misi, Temantiket kirim poinnya ke akunmu.
+              </p>
+            </div>
+            <Link
+              href="/akun/poin"
+              className="rounded-2xl bg-brand-100 px-4 py-2 text-right transition hover:bg-brand-200"
+            >
+              <span className="block text-xs text-ink/70">Poin kamu</span>
+              <span className="block text-lg font-semibold tracking-tight text-brand-900">
+                {points.toLocaleString("id-ID")}
+                <span className="ml-1 text-xs font-normal text-ink/70">
+                  ≈{" "}
+                  {fmtCommission(points * settings.points.pointValueIdr, "IDR")}
+                </span>
+              </span>
+            </Link>
+          </div>
+          {missions.length === 0 ? (
+            <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+              Belum ada misi aktif. Nanti misi baru muncul di sini.
+            </p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {missions.map((m) => {
+                const at = m.doneBy.get(me.id);
+                const expired = !at && missionExpired(m.endsOn);
+                return (
+                  <li
+                    key={m.id}
+                    className={`flex flex-col rounded-3xl p-4 ${at ? "bg-brand-200 text-brand-900" : expired ? "bg-white opacity-60" : "bg-white"}`}
                   >
-                    {at
-                      ? `✓ Selesai · poin masuk ${fmtDate(at)}`
-                      : expired
-                        ? "Waktu habis"
-                        : m.endsOn
-                          ? `Berlaku sampai ${fmtDate(m.endsOn)}`
-                          : "Sedang berjalan"}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold leading-snug">{m.title}</p>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${at ? "bg-white text-brand-900" : "bg-brand-100 text-brand-900"}`}
+                      >
+                        +{m.points.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    {m.description && (
+                      <p
+                        className={`mt-1.5 text-sm ${at ? "text-brand-900/85" : "text-ink/70"}`}
+                      >
+                        {m.description}
+                      </p>
+                    )}
+                    <p
+                      className={`mt-auto pt-3 text-sm font-medium ${at ? "text-brand-900" : "text-ink/65"}`}
+                    >
+                      {at
+                        ? `✓ Selesai · poin masuk ${fmtDate(at)}`
+                        : expired
+                          ? "Waktu habis"
+                          : m.endsOn
+                            ? `Berlaku sampai ${fmtDate(m.endsOn)}`
+                            : "Sedang berjalan"}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* Customer + riwayat */}
+        <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
+          <section>
+            <h2 className="mb-3 text-lg font-semibold tracking-tight">
+              Customer kamu
+              <sup className="ml-1 text-xs font-medium text-ink/55">
+                {myCustomers.length}
+              </sup>
+            </h2>
+            {myCustomers.length === 0 ? (
+              <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+                Belum ada. Bagikan link agenmu ke grup WA atau kenalan.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {myCustomers.slice(0, 30).map((c) => {
+                  const o = orders.get(c.id);
+                  const n = (o?.tiket ?? 0) + (o?.voa ?? 0);
+                  return (
+                    <li
+                      key={c.id}
+                      className="flex items-center gap-3 rounded-3xl bg-white px-4 py-3"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
+                        {initialsOf(c.name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {c.name}
+                        </span>
+                        <span className="block truncate text-xs text-ink/65">
+                          {n
+                            ? `${o!.tiket} tiket · ${o!.voa} VOA · terakhir ${fmtDate(o!.last)}`
+                            : `Bergabung ${fmtDate(c.createdAt)}`}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${n ? "bg-brand-200 text-brand-900" : "bg-brand-50 text-ink/65"}`}
+                      >
+                        {n ? `${n} order` : "Belum order"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-3 text-lg font-semibold tracking-tight">
+              Riwayat komisi
+            </h2>
+            {history.length === 0 ? (
+              <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+                Belum ada komisi. Komisi masuk otomatis setelah order customermu
+                diproses.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {history.map((h) => (
+                  <li
+                    key={h.id}
+                    className="flex items-center justify-between gap-3 rounded-3xl bg-white px-4 py-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">
+                        {agentKindLabel[h.kind] ?? h.kind}
+                      </span>
+                      <span className="block truncate text-xs text-ink/65">
+                        {h.note ?? ""} · {fmtDate(h.createdAt)}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-semibold tabular-nums ${h.amount > 0 ? "text-brand-800" : "text-ink/70"}`}
+                    >
+                      {h.amount > 0 ? "+" : "-"}
+                      {fmtCommission(Math.abs(h.amount), h.currency)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
 
-      {/* Chart + share */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="font-semibold">Komisi 6 bulan terakhir</p>
-            <p className="text-xs text-ink/60">
-              dalam Rupiah
-              {earnings.some((e) => e.currency === "USD")
-                ? ", VOA dihitung pakai kurs hari ini"
-                : ""}
-            </p>
+      {/* ============ panel kanan ============ */}
+      <aside className="min-w-0 space-y-4 lg:border-l lg:border-brand-100 lg:pl-6">
+        <div className="rounded-3xl bg-brand-100 p-5">
+          <p className="text-sm font-medium text-brand-900">Kode agenmu</p>
+          <p className="mt-1 text-3xl font-semibold tracking-wide tabular-nums text-brand-900">
+            {code}
+          </p>
+          <p className="mt-1 break-all text-xs text-ink/70">{link}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <CopyButton text={link} label="Salin link" />
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(templates[0].text)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center rounded-full bg-brand-300 px-4 text-sm font-semibold text-brand-900 transition hover:bg-brand-200"
+            >
+              Bagikan ke WA
+            </a>
           </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink/70">
+            Customer yang membuka link ini lalu chat atau pesan, tercatat
+            sebagai customermu.
+          </p>
+        </div>
+
+        <div className="rounded-3xl bg-white p-5">
+          <p className="font-semibold">Komisi 6 bulan terakhir</p>
+          <p className="text-xs text-ink/65">
+            dalam Rupiah
+            {earnings.some((e) => e.currency === "USD")
+              ? ", VOA pakai kurs hari ini"
+              : ""}
+          </p>
           <div
-            className="mt-6 flex h-44 items-end gap-2 sm:gap-4"
+            className="mt-5 flex h-36 items-end gap-2"
             role="img"
             aria-label="Grafik komisi per bulan"
           >
             {buckets.map((b, i) => (
               <div
                 key={b.key}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
               >
                 <span className="text-xs font-medium text-ink/65">
                   {b.idr
@@ -377,10 +517,10 @@ export default async function AgenAkunPage() {
                     : ""}
                 </span>
                 <div
-                  className={`w-full max-w-12 rounded-t-xl ${i === buckets.length - 1 ? "bg-brand-500" : "bg-ink/80"}`}
+                  className={`w-full max-w-9 rounded-t-lg ${i === buckets.length - 1 ? "bg-brand-400" : "bg-brand-200"}`}
                   style={{
                     height: `${Math.max(b.idr ? 6 : 2, (b.idr / peak) * 100)}%`,
-                    opacity: b.idr ? 1 : 0.15,
+                    opacity: b.idr ? 1 : 0.4,
                   }}
                 />
                 <span className="text-xs text-ink/65">{b.label}</span>
@@ -389,149 +529,50 @@ export default async function AgenAkunPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
-          <p className="font-semibold">Link & kode agen</p>
-          <div className="mt-4 rounded-2xl bg-canvas p-4">
-            <p className="text-xs text-ink/65">Kode agen</p>
-            <p className="text-2xl font-bold tracking-wide tabular-nums">
-              {code}
-            </p>
-            <p className="mt-1 break-all text-xs text-ink/65">{link}</p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <CopyButton text={link} label="Salin link" />
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(templates[0].text)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Bagikan ke WA
-            </a>
-          </div>
-          <p className="mt-4 text-xs leading-relaxed text-ink/65">
-            Customer yang membuka link ini lalu chat atau pesan, tercatat
-            sebagai customermu.
+        <div className="rounded-3xl bg-white p-5">
+          <p className="font-semibold">Teks promosi siap kirim</p>
+          <ul className="mt-3 space-y-4">
+            {templates.map((t) => (
+              <li key={t.title}>
+                <p className="text-sm font-medium">{t.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink/75 [overflow-wrap:anywhere]">
+                  {t.text}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <CopyButton text={t.text} />
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(t.text)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center rounded-full bg-brand-300 px-4 text-sm font-semibold text-brand-900 transition hover:bg-brand-200"
+                  >
+                    Kirim ke WA
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-3xl bg-white p-5 text-sm text-ink/75">
+          <p className="mb-2 flex items-center gap-2 font-semibold text-ink">
+            <Icon name="gift" size={18} />
+            Komisi per order
+          </p>
+          <ul className="space-y-1">
+            <li>
+              Pulang-pergi {fmtCommission(r.ticketReturnIdr, "IDR")}/penumpang
+            </li>
+            <li>
+              Sekali jalan {fmtCommission(r.ticketOnewayIdr, "IDR")}/penumpang
+            </li>
+            <li>VOA {fmtCommission(r.voaPerPaxUsd, "USD")}/orang</li>
+          </ul>
+          <p className="mt-2 text-xs text-ink/65">
+            Tiket: saat issued · VOA: saat lunas · refund menarik komisi
           </p>
         </div>
-      </div>
-
-      {/* Customers + history */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-        <div>
-          <SectionTitle>Customer kamu ({myCustomers.length})</SectionTitle>
-          {myCustomers.length === 0 ? (
-            <Empty>
-              Belum ada. Bagikan link agenmu ke grup WA atau kenalan.
-            </Empty>
-          ) : (
-            <Card className="divide-y divide-ink/5 p-0">
-              {myCustomers.slice(0, 30).map((c) => {
-                const o = orders.get(c.id);
-                const n = (o?.tiket ?? 0) + (o?.voa ?? 0);
-                return (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{c.name}</p>
-                      <p className="text-xs text-ink/65">
-                        {n
-                          ? `${o!.tiket} tiket · ${o!.voa} VOA · terakhir ${fmtDate(o!.last)}`
-                          : `Bergabung ${fmtDate(c.createdAt)}`}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${n ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/65"}`}
-                    >
-                      {n ? `${n} order` : "Belum order"}
-                    </span>
-                  </div>
-                );
-              })}
-            </Card>
-          )}
-        </div>
-        <div>
-          <SectionTitle>Riwayat komisi</SectionTitle>
-          {history.length === 0 ? (
-            <Empty>
-              Belum ada komisi. Komisi masuk otomatis setelah order customermu
-              diproses.
-            </Empty>
-          ) : (
-            <Card className="divide-y divide-ink/5 p-0">
-              {history.map((h) => (
-                <div
-                  key={h.id}
-                  className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {agentKindLabel[h.kind] ?? h.kind}
-                    </p>
-                    <p className="truncate text-xs text-ink/65">
-                      {h.note ?? ""} · {fmtDate(h.createdAt)}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 font-semibold ${h.amount > 0 ? "text-emerald-700" : "text-red-700"}`}
-                  >
-                    {h.amount > 0 ? "+" : "-"}
-                    {fmtCommission(Math.abs(h.amount), h.currency)}
-                  </span>
-                </div>
-              ))}
-            </Card>
-          )}
-        </div>
-      </div>
-
-      {/* Ready-made promo texts */}
-      <SectionTitle>Teks promosi siap kirim</SectionTitle>
-      <div className="grid gap-3 md:grid-cols-3 [&>*]:min-w-0">
-        {templates.map((t) => (
-          <div
-            key={t.title}
-            className="flex flex-col rounded-3xl bg-white p-5 ring-1 ring-ink/5"
-          >
-            <p className="font-semibold">{t.title}</p>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/75 [overflow-wrap:anywhere]">
-              {t.text}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <CopyButton text={t.text} />
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(t.text)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-              >
-                Kirim ke WA
-              </a>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Rules */}
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-3xl bg-white p-5 text-sm text-ink/75 ring-1 ring-ink/5">
-        <span className="flex items-center gap-2 font-medium text-ink">
-          <Icon name="gift" size={18} />
-          Komisi
-        </span>
-        <span>
-          Pulang-pergi {fmtCommission(r.ticketReturnIdr, "IDR")}/penumpang
-        </span>
-        <span>
-          Sekali jalan {fmtCommission(r.ticketOnewayIdr, "IDR")}/penumpang
-        </span>
-        <span>VOA {fmtCommission(r.voaPerPaxUsd, "USD")}/orang</span>
-        <span className="text-xs text-ink/60">
-          Tiket: saat issued · VOA: saat lunas · refund menarik komisi
-        </span>
-      </div>
-    </>
+      </aside>
+    </div>
   );
 }
