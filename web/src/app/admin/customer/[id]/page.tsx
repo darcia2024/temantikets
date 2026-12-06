@@ -105,7 +105,9 @@ export default async function CustomerPage({
             Orang tua: {displayWa(c.waParent)}
           </p>
         )}
-        {c.notes && <p className="mt-2 text-sm">{c.notes}</p>}
+        {c.notes && (
+          <p className="mt-2 whitespace-pre-line text-sm">{c.notes}</p>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
           <WaButton href={waLink(c.wa, `Assalamualaikum ${c.name}, `)}>
             Chat

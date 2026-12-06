@@ -60,7 +60,9 @@ export default async function RequestsPage({
                 {r.wantsVoa && " · mau VOA Mesir Express"}
               </p>
               {r.notes && (
-                <p className="mt-1 text-sm italic text-gray-600">{r.notes}</p>
+                <p className="mt-1 whitespace-pre-line text-sm italic text-gray-600">
+                  {r.notes}
+                </p>
               )}
               <p className="mt-1 text-xs text-gray-400">
                 {r.code} · masuk {fmtDateTime(r.createdAt)}
