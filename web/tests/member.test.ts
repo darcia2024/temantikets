@@ -46,8 +46,8 @@ async function booking(over: Partial<typeof schema.bookings.$inferInsert> = {}) 
 describe("points", () => {
   it("earn 1 point per Rp10.000 margin, converting other currencies", () => {
     expect(bookingPoints({ sellPrice: 12_500_000, costPrice: 12_000_000, currency: "IDR" }, settings.points, settings.rates)).toBe(50);
-    // $40 margin × 16.500 = Rp660.000 → 66 points
-    expect(bookingPoints({ sellPrice: 840, costPrice: 800, currency: "USD" }, settings.points, settings.rates)).toBe(66);
+    // $40 margin × 18.500 = Rp740.000 → 74 points
+    expect(bookingPoints({ sellPrice: 840, costPrice: 800, currency: "USD" }, settings.points, settings.rates)).toBe(74);
     expect(bookingPoints({ sellPrice: 100, costPrice: 120, currency: "IDR" }, settings.points, settings.rates)).toBe(0);
     expect(bookingPoints({ sellPrice: 100, costPrice: null, currency: "IDR" }, settings.points, settings.rates)).toBe(0);
   });
