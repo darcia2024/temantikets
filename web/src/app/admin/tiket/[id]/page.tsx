@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
 import { AdminTrackingSection } from "@/components/admin-tracking-section";
+import { ItineraryCard } from "@/components/itinerary-card";
 import { Flash } from "@/components/flash";
 import { ChangesSection } from "./changes-section";
 import { getDb, schema } from "@/db";
@@ -232,6 +233,19 @@ export default async function BookingPage({
             </p>
           </Card>
         </>
+      )}
+
+      {b.segments.length > 0 && (
+        <div className="mt-4">
+          <ItineraryCard
+            code={b.code}
+            segments={b.segments}
+            pnr={b.pnr}
+            ticketNumbers={b.ticketNumbers}
+            baggage={b.baggage}
+            passengers={linked.map((l) => l.p.fullName)}
+          />
+        </div>
       )}
 
       <AdminTrackingSection kind="tiket" orderId={id} />

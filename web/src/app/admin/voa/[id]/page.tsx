@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { ItineraryCard } from "@/components/itinerary-card";
 import { getDb, schema } from "@/db";
 import { PaymentsSection } from "@/components/payments-section";
 import { ProofsSection } from "@/components/proofs-section";
@@ -85,6 +86,39 @@ export default async function VoaPage({
     getSettings(),
   ]);
   if (!customer) notFound();
+  const passportPhotos = allPax.length
+    ? await db
+        .select({
+          passengerId: schema.files.passengerId,
+          filename: schema.files.filename,
+          shareToken: schema.files.shareToken,
+        })
+        .from(schema.files)
+        .where(
+          and(
+            eq(schema.files.kind, "paspor"),
+            inArray(
+              schema.files.passengerId,
+              allPax.map((p) => p.id),
+            ),
+          ),
+        )
+    : [];
+  const booking = v.bookingId
+    ? await db.query.bookings.findFirst({
+        where: eq(schema.bookings.id, v.bookingId),
+      })
+    : null;
+  const bookingPax = booking
+    ? await db
+        .select({ name: schema.passengers.fullName })
+        .from(schema.bookingPassengers)
+        .innerJoin(
+          schema.passengers,
+          eq(schema.passengers.id, schema.bookingPassengers.passengerId),
+        )
+        .where(eq(schema.bookingPassengers.bookingId, booking.id))
+    : [];
   const meta = voaStatusMeta[v.status];
   const linkedIds = new Set(linked.map((l) => l.id));
   const otbLinks = fileRows
@@ -265,6 +299,20 @@ export default async function VoaPage({
         )}
       </Card>
 
+      {booking && booking.segments.length > 0 && (
+        <div className="mt-4">
+          <ItineraryCard
+            code={booking.code}
+            href={`/admin/tiket/${booking.id}`}
+            segments={booking.segments}
+            pnr={booking.pnr}
+            ticketNumbers={booking.ticketNumbers}
+            baggage={booking.baggage}
+            passengers={bookingPax.map((p) => p.name)}
+          />
+        </div>
+      )}
+
       <AdminTrackingSection kind="voa" orderId={id} />
 
       <SectionTitle>Pemohon</SectionTitle>
@@ -283,25 +331,53 @@ export default async function VoaPage({
           <form action={setVoaPassengers.bind(null, id)} className="space-y-2">
             {allPax.map((p) => {
               const warn = passportWarning(p.passportExpiry, v.arrivalAt);
+              const photos = passportPhotos.filter(
+                (f) => f.passengerId === p.id,
+              );
               return (
-                <label key={p.id} className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="passengerIds"
-                    value={p.id}
-                    defaultChecked={linkedIds.has(p.id)}
-                    className="mt-0.5 h-4 w-4"
-                  />
-                  <span>
-                    {p.fullName}{" "}
-                    <span className="text-gray-400">{p.passportNo}</span>
-                    {warn && (
-                      <span className="block text-xs font-medium text-red-700">
-                        {warn}
-                      </span>
-                    )}
-                  </span>
-                </label>
+                <div key={p.id} className="rounded-2xl bg-brand-50 p-3.5">
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="passengerIds"
+                      value={p.id}
+                      defaultChecked={linkedIds.has(p.id)}
+                      className="mt-0.5 h-4 w-4"
+                    />
+                    <span>
+                      <span className="font-semibold text-ink">
+                        {p.fullName}
+                      </span>{" "}
+                      <span className="text-ink/60">{p.passportNo}</span>
+                      {warn && (
+                        <span className="block text-xs font-medium text-red-700">
+                          {warn}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                  {photos.length > 0 && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto">
+                      {photos.map((f) => (
+                        <a
+                          key={f.shareToken}
+                          href={`/f/${f.shareToken}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/f/${f.shareToken}`}
+                            alt={`Paspor ${p.fullName}`}
+                            loading="lazy"
+                            className="h-40 w-auto rounded-xl bg-white ring-1 ring-ink/10 sm:h-48"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
             <SubmitButton variant="secondary">Simpan pemohon</SubmitButton>
