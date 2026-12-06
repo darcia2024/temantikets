@@ -93,7 +93,7 @@ export function PageHeader({
 const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition active:scale-[0.98] disabled:opacity-50";
 export const btn = {
-  primary: `${btnBase} bg-ink text-white hover:bg-brand-800`,
+  primary: `${btnBase} btn-primary`,
   secondary: `${btnBase} bg-white text-ink ring-1 ring-ink/15 hover:bg-ink/[0.03]`,
   danger: `${btnBase} bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
   wa: `${btnBase} bg-brand-600 text-white hover:bg-brand-700`,

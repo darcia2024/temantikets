@@ -95,7 +95,7 @@ export default async function CustomersPage({
                     <td className="px-4 py-3 capitalize text-ink/75">
                       {c.source}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink/65">
+                    <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-ink/65">
                       {c.referralCode ?? "-"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink/65">

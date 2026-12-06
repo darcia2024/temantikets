@@ -68,7 +68,7 @@ export default async function BookingsPage({
           <Link
             key={t.key}
             href={`/admin/tiket?tab=${t.key}`}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${t.key === tab.key ? "bg-ink text-white" : "bg-white text-gray-600 ring-1 ring-gray-200"}`}
+            className={`rounded-full px-3 py-1.5 text-sm font-medium ${t.key === tab.key ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
           >
             {t.label}
           </Link>
@@ -110,7 +110,7 @@ export default async function BookingsPage({
                       <td className="px-4 py-3">
                         <Link
                           href={`/admin/tiket/${b.id}`}
-                          className="font-mono text-xs font-medium text-brand-700 group-hover:underline"
+                          className="whitespace-nowrap text-sm font-medium tabular-nums text-brand-700 group-hover:underline"
                         >
                           {b.code}
                         </Link>

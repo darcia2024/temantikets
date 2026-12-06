@@ -300,6 +300,21 @@ html {
   font-size: 15px;
   line-height: 1.5;
 }
+/* Main button: dark navy on public pages, light sky blue inside the back-office. */
+.btn-primary {
+  background: var(--color-ink);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--color-brand-800);
+}
+.admin-app .btn-primary {
+  background: var(--color-brand-300);
+  color: var(--color-brand-900);
+}
+.admin-app .btn-primary:hover {
+  background: var(--color-brand-200);
+}
 .admin-app h1,
 .admin-app h2 {
   letter-spacing: -0.022em;

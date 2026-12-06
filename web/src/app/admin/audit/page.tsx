@@ -87,7 +87,7 @@ export default async function AuditPage({
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
           href="/admin/audit"
-          className={`rounded-full px-3 py-1 text-xs font-medium ${!entity ? "bg-ink text-white" : "bg-white ring-1 ring-gray-200"}`}
+          className={`rounded-full px-3 py-1 text-xs font-medium ${!entity ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
         >
           Semua
         </Link>
@@ -95,7 +95,7 @@ export default async function AuditPage({
           <Link
             key={k}
             href={`/admin/audit?entity=${k}`}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${entity === k ? "bg-ink text-white" : "bg-white ring-1 ring-gray-200"}`}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${entity === k ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
           >
             {label}
           </Link>
