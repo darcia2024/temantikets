@@ -53,7 +53,7 @@ export type PointRules = {
 
 // Tariffs from voatemantiket.site (Nov 2026). Grup 12+ is negotiated.
 export const DEFAULT_SETTINGS: Settings = {
-  rates: { USD: 16500, EGP: 330 },
+  rates: { USD: 18500, EGP: 330 },
   voaTiers: [
     { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 270 },
     { label: "Keluarga", minPax: 2, maxPax: 6, rateUsd: 185 },
