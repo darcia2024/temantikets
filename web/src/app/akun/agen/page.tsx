@@ -239,10 +239,6 @@ export default async function AgenAkunPage() {
       .slice(0, 2)
       .map((w) => w[0]?.toUpperCase() ?? "")
       .join("");
-  const firstName = me.name
-    .replace(/\(.*?\)/g, "")
-    .trim()
-    .split(/\s+/)[0];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]">
@@ -251,7 +247,7 @@ export default async function AgenAkunPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              Halo, {firstName}
+              Dashboard agen
             </h2>
             <p className="mt-0.5 text-sm text-ink/70">
               Bulan ini {ordersThisMonth} order masuk dari customermu.
@@ -267,28 +263,30 @@ export default async function AgenAkunPage() {
         </div>
 
         {/* Saldo + angka penting */}
-        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr] [&>*]:min-w-0">
-          <div className="rounded-3xl bg-brand-300 p-5 text-brand-900 sm:p-6">
-            <p className="text-sm font-medium">Saldo komisi</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-              {fmtCommission(balance.IDR, "IDR")}
-            </p>
-            {balance.USD !== 0 && (
-              <p className="text-lg font-semibold tabular-nums">
-                + {fmtCommission(balance.USD, "USD")}
+        <div className="space-y-3 [&>*]:min-w-0">
+          <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-brand-300 p-5 text-brand-900 sm:p-6">
+            <div>
+              <p className="text-sm font-medium">Saldo komisi</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+                {fmtCommission(balance.IDR, "IDR")}
               </p>
-            )}
-            <p className="mt-1 text-xs text-brand-900/80">belum dicairkan</p>
+              {balance.USD !== 0 && (
+                <p className="text-lg font-semibold tabular-nums">
+                  + {fmtCommission(balance.USD, "USD")}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-brand-900/80">belum dicairkan</p>
+            </div>
             <a
               href={cair}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand-900 transition hover:bg-brand-50 active:scale-[0.98]"
+              className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand-900 transition hover:bg-brand-50 active:scale-[0.98]"
             >
               Minta pencairan
             </a>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             <Stat
               label="Komisi bulan ini"
               value={fmtCommission(month.IDR, "IDR")}
@@ -341,7 +339,7 @@ export default async function AgenAkunPage() {
               Belum ada misi aktif. Nanti misi baru muncul di sini.
             </p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {missions.map((m) => {
                 const at = m.doneBy.get(me.id);
                 const expired = !at && missionExpired(m.endsOn);
@@ -384,7 +382,7 @@ export default async function AgenAkunPage() {
         </section>
 
         {/* Customer + riwayat */}
-        <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
+        <div className="grid gap-6 [&>*]:min-w-0">
           <section>
             <h2 className="mb-3 text-lg font-semibold tracking-tight">
               Customer kamu

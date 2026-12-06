@@ -8,7 +8,10 @@ const MAX_AGE_DAYS = 30;
 
 function secret(): Uint8Array {
   const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET harus diisi (minimal 32 karakter) di .env.local");
+  if (!s || s.length < 32)
+    throw new Error(
+      "SESSION_SECRET harus diisi (minimal 32 karakter) di .env.local",
+    );
   return new TextEncoder().encode(s);
 }
 
@@ -43,7 +46,16 @@ export async function destroySession(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
+/**
+ * Local development only: `next dev` on this computer skips the admin login.
+ * Never true in a production build or on Vercel (NODE_ENV is "production" there),
+ * so the live site always asks for the password.
+ */
+export const DEV_LOGIN_BYPASS =
+  process.env.NODE_ENV === "development" && !process.env.VERCEL;
+
 export async function isOwner(): Promise<boolean> {
+  if (DEV_LOGIN_BYPASS) return true;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return false;
   try {
