@@ -38,6 +38,7 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       bottom="Semua ordermu di satu tempat."
       width="lg"
       sheet
+      tabBar={false}
       headerExtra={
         <div className="flex flex-wrap items-end justify-between gap-3">
           <AkunTabs tabs={allTabs} />
@@ -50,7 +51,6 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       }
     >
       {children}
-      <div className="h-24 sm:hidden" aria-hidden />
       <AkunBottomBar tabs={allTabs} />
     </PublicShell>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { SiteTabBar } from "@/components/site-tabbar";
 import { waLink } from "@/lib/wa";
 
 const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
@@ -47,14 +48,18 @@ const COLUMNS = [
 export function SiteFooter({
   maxWidth = "max-w-6xl",
   credits,
+  tabBar = true,
 }: {
   maxWidth?: string;
   credits?: ReactNode;
+  /** Show the phone bottom tab bar (member pages bring their own). */
+  tabBar?: boolean;
 }) {
   const wa = OWNER_WA();
   const waHref = waLink(wa, "Assalamualaikum Temantiket, saya mau tanya.");
   return (
-    <div className="p-2 pt-10 sm:p-3 sm:pt-16">
+    <div className="p-2 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-10 sm:p-3 sm:pt-16">
+      {tabBar && <SiteTabBar />}
       <footer className="relative isolate overflow-hidden rounded-[28px] bg-navy text-white">
         <div className={`mx-auto ${maxWidth} px-5 pt-10 sm:px-8 sm:pt-14`}>
           <div className="grid gap-8 lg:grid-cols-[1.2fr_2fr] lg:gap-16">

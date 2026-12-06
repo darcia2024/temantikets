@@ -20,8 +20,11 @@ export function PublicShell({
   headerExtra,
   width = "lg",
   sheet,
+  tabBar = true,
   children,
 }: {
+  /** Phone bottom tab bar; member pages turn it off because they have their own. */
+  tabBar?: boolean;
   /** Wrap the content in a raised light panel (for pages whose first element is text, not a card). */
   sheet?: boolean;
   eyebrow?: ReactNode;
@@ -105,7 +108,7 @@ export function PublicShell({
         )}
       </main>
 
-      <SiteFooter />
+      <SiteFooter tabBar={tabBar} />
     </div>
   );
 }
