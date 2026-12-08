@@ -14,6 +14,7 @@ import {
   fmtDepart,
   TZ_CAIRO,
 } from "@/lib/time";
+import { LacakPassengers } from "./passengers";
 
 export const metadata = { title: "Lacak Order", robots: { index: false } };
 
@@ -157,23 +158,34 @@ export default async function LacakPage({
           {/* Progress summary */}
           <Panel>
             {r.holder && (
-              <div className="mb-4 flex items-center gap-3 border-b border-ink/5 pb-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800">
-                  <Icon name="user" size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs text-ink/60">Atas nama</p>
-                  <p className="truncate font-semibold">
-                    {r.holder}
-                    {r.pax > 1 && (
-                      <span className="font-normal text-ink/60">
-                        {" "}
-                        · {r.pax} orang
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
+              <details className="group mb-4 border-b border-ink/5 pb-4">
+                <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800">
+                    <Icon name="user" size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-ink/60">Atas nama</span>
+                    <span className="block truncate font-semibold">
+                      {r.holder}
+                      {r.pax > 1 && (
+                        <span className="font-normal text-ink/60">
+                          {" "}
+                          · {r.pax} orang
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  {r.people.length > 0 && (
+                    <span className="shrink-0 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 group-open:bg-brand-200">
+                      <span className="group-open:hidden">Detail</span>
+                      <span className="hidden group-open:inline">Tutup</span>
+                    </span>
+                  )}
+                </summary>
+                {r.people.length > 0 && (
+                  <LacakPassengers code={r.code} names={r.people} />
+                )}
+              </details>
             )}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">

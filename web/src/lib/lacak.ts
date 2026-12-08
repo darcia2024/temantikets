@@ -11,6 +11,8 @@ export type LacakResult = {
   /** Shortened on purpose ("Fitri L. J."): order codes are sequential, so this page is guessable. */
   holder: string;
   pax: number;
+  /** Shortened passenger names. */
+  people: string[];
   status: string;
   statusLabel: string;
   cancelled: boolean;
@@ -53,8 +55,26 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
 
 /** First name plus initials: enough for the customer to recognise the order, not a full identity. */
 export function shortName(name: string): string {
-  const [first = "", ...rest] = name.trim().split(/\s+/);
+  // Words like "-" or "(contoh)" are labels, not part of the name.
+  const [first = "", ...rest] = name
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w));
   return [first, ...rest.map((w) => `${w[0].toUpperCase()}.`)].join(" ");
+}
+
+async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
+  const db = await getDb();
+  const link = kind === "voa" ? schema.voaPassengers : schema.bookingPassengers;
+  const orderId =
+    kind === "voa"
+      ? schema.voaPassengers.voaId
+      : schema.bookingPassengers.bookingId;
+  const rows = await db
+    .select({ name: schema.passengers.fullName })
+    .from(link)
+    .innerJoin(schema.passengers, eq(schema.passengers.id, link.passengerId))
+    .where(eq(orderId, id));
+  return rows.map((r) => shortName(r.name));
 }
 
 async function holderOf(customerId: number): Promise<string> {
@@ -82,6 +102,7 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     code: v.code,
     holder: await holderOf(v.customerId),
     pax: v.pax,
+    people: await peopleOf("voa", v.id),
     status: v.status,
     statusLabel: voaStatusMeta[v.status].public,
     cancelled: v.status === "batal",
@@ -124,6 +145,7 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     code: b.code,
     holder: await holderOf(b.customerId),
     pax: n,
+    people: await peopleOf("tiket", b.id),
     status: b.status,
     statusLabel: label,
     cancelled: false,
