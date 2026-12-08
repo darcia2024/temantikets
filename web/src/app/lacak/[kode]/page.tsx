@@ -156,6 +156,25 @@ export default async function LacakPage({
         <div className="min-w-0 space-y-5">
           {/* Progress summary */}
           <Panel>
+            {r.holder && (
+              <div className="mb-4 flex items-center gap-3 border-b border-ink/5 pb-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800">
+                  <Icon name="user" size={18} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-ink/60">Atas nama</p>
+                  <p className="truncate font-semibold">
+                    {r.holder}
+                    {r.pax > 1 && (
+                      <span className="font-normal text-ink/60">
+                        {" "}
+                        · {r.pax} orang
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs text-ink/60">Status saat ini</p>

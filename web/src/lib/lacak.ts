@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
 import { ORDER_CODE } from "./codes";
@@ -8,6 +8,9 @@ import { orderUpdates, type OrderKind } from "./tracking";
 export type LacakResult = {
   kind: "voa" | "tiket";
   code: string;
+  /** Shortened on purpose ("Fitri L. J."): order codes are sequential, so this page is guessable. */
+  holder: string;
+  pax: number;
   status: string;
   statusLabel: string;
   cancelled: boolean;
@@ -48,7 +51,22 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
   perubahan: "Sedang diproses perubahan jadwal / refund",
 };
 
-/** Public order status. Deliberately contains no names, phone numbers or passport data. */
+/** First name plus initials: enough for the customer to recognise the order, not a full identity. */
+export function shortName(name: string): string {
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return [first, ...rest.map((w) => `${w[0].toUpperCase()}.`)].join(" ");
+}
+
+async function holderOf(customerId: number): Promise<string> {
+  const db = await getDb();
+  const c = await db.query.customers.findFirst({
+    where: eq(schema.customers.id, customerId),
+    columns: { name: true },
+  });
+  return c ? shortName(c.name) : "";
+}
+
+/** Public order status. No full names, phone numbers or passport data. */
 export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   const code = rawCode.trim().toUpperCase();
   if (ORDER_CODE.tiket.test(code)) return lacakTicket(code);
@@ -62,6 +80,8 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   return {
     kind: "voa",
     code: v.code,
+    holder: await holderOf(v.customerId),
+    pax: v.pax,
     status: v.status,
     statusLabel: voaStatusMeta[v.status].public,
     cancelled: v.status === "batal",
@@ -95,9 +115,15 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     b.status === "perubahan"
       ? 0
       : TICKET_STEPS.findIndex((s) => s.key === b.status);
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(schema.bookingPassengers)
+    .where(eq(schema.bookingPassengers.bookingId, b.id));
   return {
     kind: "tiket",
     code: b.code,
+    holder: await holderOf(b.customerId),
+    pax: n,
     status: b.status,
     statusLabel: label,
     cancelled: false,
