@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrivalGallery } from "./arrival-gallery";
 import { notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { ItineraryCard } from "@/components/itinerary-card";
@@ -21,6 +22,7 @@ import { deleteFile } from "@/app/admin/tiket/actions";
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
+import { orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { mandubStatusMeta, voaNext, voaStatusMeta } from "@/lib/status";
 import { addBusinessDays, fmtDateTime, TZ_CAIRO } from "@/lib/time";
@@ -79,6 +81,7 @@ export default async function VoaPage({
         id: schema.files.id,
         kind: schema.files.kind,
         filename: schema.files.filename,
+        mime: schema.files.mime,
         shareToken: schema.files.shareToken,
       })
       .from(schema.files)
@@ -86,6 +89,7 @@ export default async function VoaPage({
     getSettings(),
   ]);
   if (!customer) notFound();
+  const balance = await orderBalance({ voaId: id }, settings);
   const passportPhotos = allPax.length
     ? await db
         .select({
@@ -120,7 +124,17 @@ export default async function VoaPage({
         .where(eq(schema.bookingPassengers.bookingId, booking.id))
     : [];
   const meta = voaStatusMeta[v.status];
+  const finished = v.status === "selesai";
+  const closed = finished || v.status === "batal";
+  const hasItinerary = Boolean(booking?.segments.length);
+  const paymentMismatch =
+    (v.status === "lunas" || v.status === "dijemput" || finished) &&
+    balance.due !== null && balance.due > 0;
   const linkedIds = new Set(linked.map((l) => l.id));
+  const arrivalPhotos = fileRows.filter(
+    (file) => file.kind === "boarding" && /^image\/(jpeg|png|webp)$/.test(file.mime),
+  );
+  const otherFiles = fileRows.filter((file) => !arrivalPhotos.includes(file));
   const otbLinks = fileRows
     .filter((f) => f.kind === "otb")
     .map((f) => appUrl(`/f/${f.shareToken}`));
@@ -141,7 +155,7 @@ export default async function VoaPage({
 
   return (
     <>
-      <PageHeader title={v.code} back="/admin/voa" />
+      <PageHeader title={customer.name} back="/admin/voa" />
       <Flash sp={sp} legacy={errors} />
       {tooClose && (
         <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
@@ -151,29 +165,47 @@ export default async function VoaPage({
       )}
 
       <Card>
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Link
-              href={`/admin/customer/${customer.id}`}
-              className="font-semibold hover:underline"
-            >
-              {customer.name}
+            <p className="text-sm font-semibold text-ink">{v.code}</p>
+            <Link href={`/admin/customer/${customer.id}`} className="text-sm text-brand-800 hover:underline">
+              Detail pelanggan
             </Link>
-            <p className="text-sm text-gray-500">{displayWa(customer.wa)}</p>
+            <p className="text-xs text-ink/65">{displayWa(customer.wa)}</p>
           </div>
           <Badge tone={meta.tone}>{meta.label}</Badge>
         </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-brand-50 p-3">
+            <dt className="text-xs text-ink/70">Penumpang</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink">{v.pax} orang</dd>
+          </div>
+          <div className="rounded-xl bg-brand-50 p-3">
+            <dt className="text-xs text-ink/70">Tiba di Kairo</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink">{fmtDateTime(v.arrivalAt, TZ_CAIRO)}</dd>
+          </div>
+          <div className="col-span-2 rounded-xl bg-brand-50 p-3 sm:col-span-1">
+            <dt className="text-xs text-ink/70">Pembayaran tercatat</dt>
+            <dd className="mt-1 text-sm font-semibold text-ink">
+              {fmtMoney(balance.paid, balance.currency)}
+              {balance.total !== null && ` / ${fmtMoney(balance.total, balance.currency)}`}
+            </dd>
+          </div>
+        </dl>
+        {paymentMismatch && (
+          <p className="mt-3 text-sm text-brand-900">
+            Status layanan sudah melewati tahap pelunasan. Catatan pembayaran masih menyisakan {fmtMoney(balance.due, balance.currency)}.
+          </p>
+        )}
         <dl className="mt-3 divide-y divide-gray-100">
-          <Row label="Jumlah">{v.pax} orang</Row>
           <Row label="Tarif">
             {v.rateUsd != null ? `${fmtMoney(v.rateUsd, "USD")}/orang` : "Nego"}
           </Row>
           <Row label="Total">{fmtMoney(v.totalUsd, "USD")}</Row>
-          <Row label="Tiba di Kairo">{fmtDateTime(v.arrivalAt, TZ_CAIRO)}</Row>
-          <Row label="Penerbangan">
+          {!hasItinerary && <Row label="Penerbangan">
             {[v.airline, v.flightNo, v.terminal].filter(Boolean).join(" · ") ||
               "-"}
-          </Row>
+          </Row>}
           {v.dpAt && <Row label="DP masuk">{fmtDateTime(v.dpAt)}</Row>}
           {otbEta && (
             <Row label="Estimasi OTB terbit">{fmtDateTime(otbEta)}</Row>
@@ -189,47 +221,42 @@ export default async function VoaPage({
           {v.mandubNote && <Row label="Catatan Mandub">{v.mandubNote}</Row>}
           {v.cancelReason && <Row label="Alasan batal">{v.cancelReason}</Row>}
         </dl>
-        {v.notes && <NoteBlock text={v.notes} />}
-        <p className="mt-3 text-xs text-gray-500">
-          Lacak Order:{" "}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {finished && arrivalPhotos.length > 0 && (
+            <a href="#dokumentasi" className="inline-flex min-h-11 items-center rounded-xl bg-ink px-3.5 text-sm font-semibold text-white hover:bg-brand-900">
+              Lihat dokumentasi
+            </a>
+          )}
           <a
-            className="text-brand-600 underline"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             href={`/lacak/${v.code}`}
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Buka halaman lacak di tab baru"
           >
-            {appUrl(`/lacak/${v.code}`)}
+            Buka halaman lacak <span aria-hidden="true">↗</span>
           </a>
-        </p>
+        </div>
       </Card>
 
-      <SectionTitle>Checklist dokumen</SectionTitle>
-      <Card>
-        <form action={setVoaDocs.bind(null, id)} className="space-y-2">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="docsPassport"
-              defaultChecked={v.docsPassport}
-              className="h-4 w-4"
+      {arrivalPhotos.length > 0 && (
+        <div id="dokumentasi" className="mt-4 scroll-mt-24">
+          <Card>
+            <ArrivalGallery
+              key={arrivalPhotos.map((file) => file.id).join(",")}
+              photos={arrivalPhotos.map((file) => ({
+                id: file.id,
+                src: `/f/${file.shareToken}`,
+                removeAction: deleteFile.bind(null, file.id, back),
+              }))}
             />
-            Paspor semua pemohon (masa berlaku min. 6 bulan)
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="docsTicket"
-              defaultChecked={v.docsTicket}
-              className="h-4 w-4"
-            />
-            Tiket masuk & keluar Mesir (pelajar Mesir tidak wajib tiket keluar)
-          </label>
-          <SubmitButton variant="secondary">Simpan checklist</SubmitButton>
-        </form>
-      </Card>
+          </Card>
+        </div>
+      )}
 
       {voaNext[v.status].length > 0 && (
         <>
-          <SectionTitle>Ubah status</SectionTitle>
+          <SectionTitle>Langkah berikutnya</SectionTitle>
           <Card>
             <form
               action={setVoaStatus.bind(null, id)}
@@ -238,7 +265,7 @@ export default async function VoaPage({
               {voaNext[v.status]
                 .filter((s) => s !== "batal")
                 .map((s) => (
-                  <SubmitButton key={s} name="to" value={s} variant="secondary">
+                  <SubmitButton key={s} name="to" value={s}>
                     → {voaStatusMeta[s].label}
                   </SubmitButton>
                 ))}
@@ -266,38 +293,44 @@ export default async function VoaPage({
         </>
       )}
 
-      <SectionTitle>Kirim lewat WhatsApp</SectionTitle>
-      <Card className="flex flex-wrap gap-2">
-        <WaButton
-          href={waLink(customer.wa, voaTemplates.konfirmasi(customer.name, v))}
-        >
-          Konfirmasi + minta dokumen
-        </WaButton>
-        {v.status === "dokumen" && (
-          <WaButton
-            href={waLink(customer.wa, voaTemplates.tagihanDp(customer.name, v))}
-          >
-            Tagihan DP 50%
-          </WaButton>
-        )}
-        {v.status === "otb_terbit" && (
-          <WaButton
-            href={waLink(
-              customer.wa,
-              voaTemplates.otb(customer.name, v, otbLinks),
+      {!closed && (
+        <>
+          <SectionTitle>Kirim lewat WhatsApp</SectionTitle>
+          <Card className="flex flex-wrap gap-2">
+            {["konfirmasi", "dokumen", "dp"].includes(v.status) && (
+            <WaButton
+              href={waLink(customer.wa, voaTemplates.konfirmasi(customer.name, v))}
+            >
+              Konfirmasi + minta dokumen
+            </WaButton>
             )}
-          >
-            Kirim OTB + pelunasan
-          </WaButton>
-        )}
-        {v.status === "lunas" && (
-          <WaButton
-            href={waLink(customer.wa, voaTemplates.hariH(customer.name, v))}
-          >
-            Instruksi hari H
-          </WaButton>
-        )}
-      </Card>
+            {v.status === "dokumen" && (
+              <WaButton
+                href={waLink(customer.wa, voaTemplates.tagihanDp(customer.name, v))}
+              >
+                Tagihan DP 50%
+              </WaButton>
+            )}
+            {v.status === "otb_terbit" && (
+              <WaButton
+                href={waLink(
+                  customer.wa,
+                  voaTemplates.otb(customer.name, v, otbLinks),
+                )}
+              >
+                Kirim OTB + pelunasan
+              </WaButton>
+            )}
+            {(v.status === "lunas" || v.status === "dijemput") && (
+              <WaButton
+                href={waLink(customer.wa, voaTemplates.hariH(customer.name, v))}
+              >
+                Instruksi hari H
+              </WaButton>
+            )}
+          </Card>
+        </>
+      )}
 
       {booking && booking.segments.length > 0 && (
         <div className="mt-4">
@@ -312,8 +345,43 @@ export default async function VoaPage({
           />
         </div>
       )}
+      <AdminTrackingSection
+        kind="voa"
+        orderId={id}
+        documentationHref={finished && arrivalPhotos.length > 0 ? "#dokumentasi" : undefined}
+      />
 
-      <AdminTrackingSection kind="voa" orderId={id} />
+      {v.notes?.trim() && (
+        <details className="mt-4 rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/5">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">Catatan internal</summary>
+          <NoteBlock text={v.notes} />
+        </details>
+      )}
+
+      <SectionTitle>Checklist dokumen</SectionTitle>
+      <Card>
+        <form action={setVoaDocs.bind(null, id)} className="space-y-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="docsPassport"
+              defaultChecked={v.docsPassport}
+              className="h-4 w-4"
+            />
+            Paspor semua pemohon (masa berlaku min. 6 bulan)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="docsTicket"
+              defaultChecked={v.docsTicket}
+              className="h-4 w-4"
+            />
+            Tiket masuk & keluar Mesir (pelajar Mesir tidak wajib tiket keluar)
+          </label>
+          <SubmitButton variant="secondary">Simpan checklist</SubmitButton>
+        </form>
+      </Card>
 
       <SectionTitle>Pemohon</SectionTitle>
       <Card>
@@ -385,7 +453,7 @@ export default async function VoaPage({
         )}
       </Card>
 
-      <SectionTitle>File (OK to Board, dokumen, foto hari H)</SectionTitle>
+      <SectionTitle>File pendukung</SectionTitle>
       <Card className="space-y-3">
         {v.status === "otb_terbit" && otbLinks.length === 0 && (
           <Empty>
@@ -394,9 +462,9 @@ export default async function VoaPage({
         )}
         {fileRows.length === 0 ? (
           <p className="text-sm text-gray-500">Belum ada file.</p>
-        ) : (
+        ) : otherFiles.length > 0 && (
           <ul className="divide-y divide-gray-100">
-            {fileRows.map((f) => (
+            {otherFiles.map((f) => (
               <li
                 key={f.id}
                 className="flex items-center justify-between gap-2 py-2 text-sm"
@@ -455,6 +523,7 @@ export default async function VoaPage({
         customer={customer}
         code={v.code}
         defaultKind={suggestedKind}
+        currentBalance={balance}
       />
 
       <PaymentsSection
