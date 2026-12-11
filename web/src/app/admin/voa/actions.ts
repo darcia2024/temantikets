@@ -16,11 +16,11 @@ import { getSettings, voaTierFor } from "@/lib/settings";
 import {
   isVoaAirline,
   VOA_AIRLINES,
-  VOA_AIRLINES_TEXT,
   voaNext,
   voaStatusMeta,
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO } from "@/lib/time";
+import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 
 /** True when the customer has a ticket bought at Temantiket (anything past an offer, not cancelled). */
 async function hasTemantiketTicket(customerId: number) {
@@ -61,11 +61,11 @@ async function voaFields(formData: FormData, customerId: number) {
   if (rawArrival && !arrivalAt) fail("Format jadwal tiba tidak valid.");
   const airlineIn = str(formData, "airline");
   if (airlineIn && !isVoaAirline(airlineIn))
-    fail(`VOA hanya untuk penerbangan ${VOA_AIRLINES_TEXT}.`);
+    fail("Isi nama maskapai yang valid.");
   // Store the canonical spelling ("egyptair" -> "EgyptAir").
   const airline =
     VOA_AIRLINES.find((a) => a.toLowerCase() === airlineIn?.toLowerCase()) ??
-    null;
+    airlineIn;
   return {
     pax,
     rateUsd,
@@ -91,6 +91,7 @@ export async function createVoa(formData: FormData) {
       .map(Number)
       .filter(Boolean);
     const fields = await voaFields(formData, customerId);
+    if (fields.arrivalAt && !isVisaSubmissionTimely(fields.arrivalAt)) fail(VISA_SUBMISSION_RULE);
     const v = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.voaOrders)
@@ -127,10 +128,13 @@ export async function updateVoa(id: number, formData: FormData) {
         where: eq(schema.voaOrders.id, id),
       });
       if (!before) fail("Order tidak ditemukan.");
+      const fields = await voaFields(formData, before.customerId);
+      // Existing dates stay editable; newly changed arrival dates must meet H-5.
+      if (fields.arrivalAt && fields.arrivalAt.getTime() !== before.arrivalAt?.getTime() && !isVisaSubmissionTimely(fields.arrivalAt)) fail(VISA_SUBMISSION_RULE);
       const [after] = await db
         .update(schema.voaOrders)
         .set({
-          ...(await voaFields(formData, before.customerId)),
+          ...fields,
           updatedAt: new Date(),
         })
         .where(eq(schema.voaOrders.id, id))

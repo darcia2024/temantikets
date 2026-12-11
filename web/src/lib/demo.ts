@@ -382,7 +382,7 @@ export async function seedDemo(): Promise<{
           totalUsd: total,
           status: v0.status,
           arrivalAt,
-          // VOA only accepts Etihad, Emirates, EgyptAir and flyadeal.
+          // Example carriers; Munakhabat is available for all airlines.
           airline: pick(["Etihad", "Emirates", "EgyptAir", "flyadeal"]),
           flightNo: `MS ${960 + i}`,
           terminal: "T2",

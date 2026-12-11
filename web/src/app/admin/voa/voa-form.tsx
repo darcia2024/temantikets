@@ -2,7 +2,8 @@ import type { schema } from "@/db";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import type { VoaTier } from "@/lib/settings";
-import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { VOA_AIRLINES } from "@/lib/status";
+import { VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 import { TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 
 type Voa = typeof schema.voaOrders.$inferSelect;
@@ -48,7 +49,7 @@ export function VoaFields({
           )
           .join(" · ")}
       </p>
-      <Field label="Jadwal mendarat di Kairo" hint="Waktu Kairo.">
+      <Field label="Jadwal mendarat di Kairo" hint={VISA_SUBMISSION_RULE}>
         <Input
           name="arrivalAt"
           type="datetime-local"
@@ -56,7 +57,7 @@ export function VoaFields({
         />
       </Field>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Maskapai" hint={`Hanya ${VOA_AIRLINES_TEXT}.`}>
+        <Field label="Maskapai" hint="Bisa diproses untuk semua maskapai. Ketik nama maskapai jika tidak ada di saran.">
           <Input
             name="airline"
             list="voa-airlines"

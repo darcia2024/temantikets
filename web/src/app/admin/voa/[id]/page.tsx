@@ -26,6 +26,7 @@ import { orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { mandubStatusMeta, voaNext, voaStatusMeta } from "@/lib/status";
 import { addBusinessDays, fmtDateTime, TZ_CAIRO } from "@/lib/time";
+import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 import { appUrl, passportWarning, voaTemplates, waLink } from "@/lib/wa";
 import {
   deleteVoa,
@@ -143,12 +144,11 @@ export default async function VoaPage({
   // OK to Board takes 3-4 working days from DP. Warn when the flight is too close.
   const otbEta =
     v.status === "dp" && v.dpAt ? addBusinessDays(v.dpAt, 4) : null;
-  const earliestIfDpNow = addBusinessDays(new Date(), 4);
   const tooClose =
     v.arrivalAt &&
     ((otbEta && v.arrivalAt < otbEta) ||
       (["konfirmasi", "dokumen"].includes(v.status) &&
-        v.arrivalAt < earliestIfDpNow));
+        !isVisaSubmissionTimely(v.arrivalAt)));
 
   const half = v.totalUsd != null ? v.totalUsd / 2 : null;
   const suggestedKind = v.status === "otb_terbit" ? "pelunasan" : "dp";
@@ -159,8 +159,7 @@ export default async function VoaPage({
       <Flash sp={sp} legacy={errors} />
       {tooClose && (
         <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
-          Jadwal tiba terlalu dekat: OK to Board butuh 3-4 hari kerja setelah
-          DP.
+          {VISA_SUBMISSION_RULE} Jadwal order ini terlalu dekat; cek progres pengurusannya.
         </p>
       )}
 

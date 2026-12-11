@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
 import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { earliestVisaArrival, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 type Tab = "tiket" | "voa" | "lacak";
 
 const CITY = {
@@ -143,6 +144,8 @@ export function SearchBox({
   const [voaPax, setVoaPax] = useState(1);
   const [arrive, setArrive] = useState("");
   const [voaAirline, setVoaAirline] = useState("");
+  const [visaDateError, setVisaDateError] = useState(false);
+  const minVisaArrival = earliestVisaArrival();
   const [bundle, setBundle] = useState(false);
   const ref = useRefCode();
   const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
@@ -238,7 +241,7 @@ export function SearchBox({
                 ...refLine,
                 "",
                 withVoa
-                  ? `Mohon info pilihan maskapai yang bisa VOA (${VOA_AIRLINES_TEXT}) dan harganya.`
+                  ? "Mohon info tiket dan visa Munakhabat dengan pendampingan Mandub."
                   : "Mohon info pilihan maskapai dan harganya.",
               ];
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -364,26 +367,31 @@ export function SearchBox({
           <div>
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_auto]">
               <Box label="Maskapai">
-                <select
+                <input
+                  type="text"
+                  list="visa-airline-suggestions"
+                  placeholder="Semua maskapai"
                   value={voaAirline}
                   onChange={(e) => setVoaAirline(e.target.value)}
                   aria-label="Maskapai penerbangan ke Kairo"
                   className={`${dateInput} cursor-pointer`}
-                >
-                  <option value="">Pilih</option>
+                />
+                <datalist id="visa-airline-suggestions">
                   {VOA_AIRLINES.map((a) => (
                     <option key={a} value={a}>
                       {a}
                     </option>
                   ))}
-                </select>
+                </datalist>
               </Box>
               <Box label="Tiba di Kairo (perkiraan)">
                 <input
                   type="date"
-                  min={today}
+                  min={minVisaArrival}
                   value={arrive}
-                  onChange={(e) => setArrive(e.target.value)}
+                  onChange={(e) => { setArrive(e.target.value); setVisaDateError(false); }}
+                  aria-invalid={visaDateError}
+                  aria-describedby="visa-submission-rule"
                   className={dateInput}
                   aria-label="Tanggal tiba di Kairo"
                 />
@@ -419,7 +427,7 @@ export function SearchBox({
                   </span>
                 )}
               </div>
-              <a href={voaHref} className={submit}>
+              <a href={voaHref} className={submit} onClick={(e) => { if (arrive && arrive < earliestVisaArrival()) { e.preventDefault(); setVisaDateError(true); } }}>
                 Pesan via WhatsApp
               </a>
             </div>
@@ -443,7 +451,7 @@ export function SearchBox({
                 <span />
               )}
               <p className="text-sm text-ink/65">
-                OK to Board 3-4 hari kerja, DP 50%, Mandub di gate Kairo.
+                Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%, pendampingan Mandub di Kairo.
               </p>
             </div>
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink/80">
@@ -454,7 +462,7 @@ export function SearchBox({
                 />
               </span>
               <span>
-                VOA hanya untuk penerbangan{" "}
+                Visa Munakhabat dapat diproses untuk{" "}
                 <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
                 Belum punya tiket? Centang paket hemat, kami carikan sekalian.
                 <span className="mt-2 flex flex-wrap gap-1.5">
@@ -477,6 +485,7 @@ export function SearchBox({
                 </span>
               </span>
             </p>
+            <p id="visa-submission-rule" role={visaDateError ? "alert" : undefined} className={`mt-3 text-sm ${visaDateError ? "font-semibold text-red-700" : "text-ink/70"}`}>{VISA_SUBMISSION_RULE}</p>
           </div>
         )}
 

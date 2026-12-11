@@ -17,7 +17,7 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { waLink } from "@/lib/wa";
-import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { airlineLogo, VOA_AIRLINES } from "@/lib/status";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
 export const revalidate = 600;
@@ -158,7 +158,7 @@ const ticketSteps = [
 ];
 
 const voaSteps = [
-  { when: "Hari 0", title: "Kirim dokumen & DP 50%" },
+  { when: "Paling lambat H-5", title: "Ajukan visa, kirim dokumen & DP 50%" },
   { when: "3-4 hari kerja", title: "OK to Board terbit" },
   { when: "Sebelum berangkat", title: "Pelunasan" },
   { when: "Tiba di Kairo", title: "Dijemput Mandub di gate" },
@@ -183,7 +183,7 @@ const faqs = [
   },
   {
     q: "Maskapai apa saja yang bisa pakai Visa Munakhabat Mesir?",
-    a: `Hanya penerbangan ${VOA_AIRLINES_TEXT}. Untuk maskapai lain kami belum bisa mengurus OK to Board dan VOA-nya. Kalau tiketmu belum dibeli, kami bisa carikan tiket dengan salah satu maskapai ini sekalian (paket hemat).`,
+    a: "Visa Munakhabat dengan pendampingan Mandub bisa diproses untuk semua maskapai. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).",
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
@@ -761,7 +761,7 @@ export default async function Home() {
                   ))}
                 </ul>
                 <p className="text-xs leading-relaxed text-ink/65 sm:ml-auto sm:max-w-56 sm:text-right">
-                  Maskapai lain belum bisa kami urus VOA-nya.
+                  Bisa diproses untuk semua maskapai, termasuk yang tidak tercantum di atas.
                 </p>
               </div>
 
@@ -771,6 +771,7 @@ export default async function Home() {
                   <div>
                     <h3 className="text-lg font-semibold">Tarif visa Munakhabat 2027</h3>
                     <p className="mt-2 text-sm text-white/90">Termasuk pendampingan Mandub. 1 orang US$280; mulai 2 orang US$230/orang, tanpa minimum rombongan tambahan.</p>
+                    <p className="mt-3 text-sm font-semibold text-white">Semua maskapai dilayani. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).</p>
                     <ul className="mt-6 divide-y divide-white/10">
                       {tiers.map((t) => (
                         <li
