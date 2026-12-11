@@ -32,9 +32,9 @@ describe("migrations", () => {
   it("updates saved visa tariffs without changing orders or other settings", async () => {
     await db.insert(schema.settings).values({ key: "app", value: { rates: { USD: 19000, EGP: 330 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: null, rateUsd: 185 }] } }).onConflictDoUpdate({ target: schema.settings.key, set: { value: { rates: { USD: 19000, EGP: 330 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: null, rateUsd: 185 }] } } });
     const [order] = await db.insert(schema.voaOrders).values({ code: "VOA-TEST-OLD", customerId, pax: 2, rateUsd: 185, totalUsd: 370 }).returning();
-    await db.execute(sql.raw(readFileSync(path.join(import.meta.dirname, "../drizzle/0009_munakhabat_2027.sql"), "utf8")));
+    await db.execute(sql.raw(readFileSync(path.join(import.meta.dirname, "../drizzle/0010_solo_280.sql"), "utf8")));
     const saved = await db.query.settings.findFirst({ where: eq(schema.settings.key, "app") });
-    expect(saved?.value).toMatchObject({ rates: { USD: 19000 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: 1, rateUsd: 260 }, { minPax: 2, maxPax: null, rateUsd: 230 }] });
+    expect(saved?.value).toMatchObject({ rates: { USD: 19000 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: 1, rateUsd: 280 }, { minPax: 2, maxPax: null, rateUsd: 230 }] });
     const historical = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, order.id) });
     expect(historical?.totalUsd).toBe(370);
     expect(historical?.rateUsd).toBe(185);

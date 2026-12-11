@@ -76,7 +76,7 @@ describe("time zones", () => {
 describe("VOA tariff tiers", () => {
   const tiers = DEFAULT_SETTINGS.voaTiers;
   it.each([
-    [1, 260],
+    [1, 280],
     [2, 230],
     [6, 230],
     [7, 230],

@@ -770,7 +770,7 @@ export default async function Home() {
                 <div className="flex flex-col justify-between rounded-2xl bg-white/[0.06] p-6">
                   <div>
                     <h3 className="text-lg font-semibold">Tarif visa Munakhabat 2027</h3>
-                    <p className="mt-2 text-sm text-white/90">Termasuk pendampingan Mandub. 1 orang US$260; mulai 2 orang US$230/orang, tanpa minimum rombongan tambahan.</p>
+                    <p className="mt-2 text-sm text-white/90">Termasuk pendampingan Mandub. 1 orang US$280; mulai 2 orang US$230/orang, tanpa minimum rombongan tambahan.</p>
                     <ul className="mt-6 divide-y divide-white/10">
                       {tiers.map((t) => (
                         <li

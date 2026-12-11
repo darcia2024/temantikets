@@ -55,7 +55,7 @@ export type PointRules = {
 export const DEFAULT_SETTINGS: Settings = {
   rates: { USD: 18500, EGP: 330 },
   voaTiers: [
-    { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 260 },
+    { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 280 },
     { label: "Dua orang atau lebih", minPax: 2, maxPax: null, rateUsd: 230 },
   ],
   cashHolders: ["owner"],
