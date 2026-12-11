@@ -361,7 +361,7 @@ export async function seedDemo(): Promise<{
       const createdAt = new Date(
         Math.min(now - 3_600_000, arrivalAt.getTime() - 12 * DAY),
       );
-      const rate = voaTierFor(settings.voaTiers, v0.pax)?.rateUsd ?? 175;
+      const rate = voaTierFor(settings.voaTiers, v0.pax)?.rateUsd ?? 230;
       const total = rate * v0.pax;
       const dpAt = [
         "dp",

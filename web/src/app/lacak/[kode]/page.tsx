@@ -149,7 +149,7 @@ export default async function LacakPage({
 
   return (
     <PublicShell
-      top={r.kind === "tiket" ? "Tiket pesawat." : "VOA Mesir Express."}
+      top={r.kind === "tiket" ? "Tiket pesawat." : "Visa Munakhabat Mesir."}
       bottom={r.code}
       width="lg"
     >

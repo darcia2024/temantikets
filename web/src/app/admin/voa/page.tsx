@@ -51,7 +51,7 @@ export default async function VoaListPage({
   return (
     <>
       <PageHeader
-        title="VOA Mesir Express"
+        title="Visa Munakhabat Mesir"
         action={
           <Link href="/admin/voa/baru" className={btn.primary}>
             + Baru

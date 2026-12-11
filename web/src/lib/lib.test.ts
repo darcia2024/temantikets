@@ -76,12 +76,14 @@ describe("time zones", () => {
 describe("VOA tariff tiers", () => {
   const tiers = DEFAULT_SETTINGS.voaTiers;
   it.each([
-    [1, 270],
-    [2, 185],
-    [6, 185],
-    [7, 175],
-    [12, 175],
-    [13, null],
+    [1, 260],
+    [2, 230],
+    [6, 230],
+    [7, 230],
+    [12, 230],
+    [13, 230],
+    [200, 230],
+    [1000, 230],
   ])("%i orang → %s USD", (pax, rate) => {
     expect(voaTierFor(tiers, pax)?.rateUsd ?? null).toBe(rate);
   });

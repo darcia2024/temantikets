@@ -17,7 +17,7 @@ const COLUMNS = [
     h: "Layanan",
     l: [
       { href: "/#tiket", t: "Tiket Jakarta ⇄ Kairo" },
-      { href: "/#voa", t: "VOA Mesir Express" },
+      { href: "/#voa", t: "Visa Munakhabat Mesir" },
       { href: "/#layanan", t: "Paket hemat & tiket void" },
       { href: "/request", t: "Request tiket" },
     ],
@@ -66,7 +66,7 @@ export function SiteFooter({
             <div>
               <Logo tone="white" size={30} />
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/85">
-                Tiket CGK ⇄ CAI dan VOA Mesir Express untuk Masisir dan
+                Tiket CGK ⇄ CAI dan Visa Munakhabat Mesir untuk Masisir dan
                 keluarga, sejak 2019.
               </p>
               <a

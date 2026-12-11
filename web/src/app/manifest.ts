@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Temantiket Back-office",
     short_name: "Temantiket",
-    description: "Booking tiket, VOA Mesir Express, dan kas Temantiket",
+    description: "Booking tiket, Visa Munakhabat Mesir, dan kas Temantiket",
     start_url: "/admin",
     scope: "/",
     display: "standalone",

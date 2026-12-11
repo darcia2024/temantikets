@@ -464,7 +464,7 @@ export function MobileBar({
               {
                 href: "/admin/voa/baru",
                 l: "Order VOA",
-                s: "VOA Mesir Express",
+                s: "Visa Munakhabat Mesir",
                 d: allItems[2].icon,
               },
               {

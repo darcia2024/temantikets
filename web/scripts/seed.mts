@@ -89,8 +89,8 @@ const [v1] = await db
     code: `${codePrefix("VOA")}-001`,
     customerId: budi.id,
     pax: 2,
-    rateUsd: 185,
-    totalUsd: 370,
+    rateUsd: 230,
+    totalUsd: 460,
     status: "dp",
     docsPassport: true,
     docsTicket: true,
@@ -107,7 +107,7 @@ await db.insert(schema.voaPassengers).values([
 ]);
 
 await db.insert(schema.payments).values([
-  { voaId: v1.id, kind: "dp", method: "transfer", currency: "USD", amount: 185, receiptToken: newToken() },
+  { voaId: v1.id, kind: "dp", method: "transfer", currency: "USD", amount: 230, receiptToken: newToken() },
   { bookingId: b2.id, kind: "penuh", method: "tunai", currency: "EGP", amount: 36000, receivedBy: "owner", receiptToken: newToken() },
 ]);
 

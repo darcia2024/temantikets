@@ -299,7 +299,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       )}
 
       <div id="voa" className="scroll-mt-4" />
-      <SectionTitle>VOA Mesir Express</SectionTitle>
+      <SectionTitle>Visa Munakhabat Mesir</SectionTitle>
       {activeVoas.length === 0 ? (
         <Empty>Belum ada order VOA aktif.</Empty>
       ) : (

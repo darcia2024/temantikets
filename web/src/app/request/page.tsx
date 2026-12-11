@@ -262,7 +262,7 @@ export default async function RequestPage({
                 />
                 <span className="text-sm">
                   <span className="font-medium">
-                    Sekalian VOA Mesir Express
+                    Sekalian Visa Munakhabat Mesir
                   </span>
                   <span className="block text-ink/65">
                     OK to Board + dijemput Mandub di gate Bandara Kairo. Ada

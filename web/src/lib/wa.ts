@@ -66,7 +66,7 @@ type VoaMsg = {
 
 export const voaTemplates = {
   konfirmasi: (name: string, v: VoaMsg) =>
-    `Assalamualaikum ${name}, order VOA Mesir Express Anda sudah kami catat.\n\n` +
+    `Assalamualaikum ${name}, order Visa Munakhabat Mesir Anda sudah kami catat.\n\n` +
     `Kode order: ${v.code}\nJumlah: ${v.pax} orang\nEstimasi biaya: ${fmtMoney(v.totalUsd, "USD")}\n\n` +
     `Mohon kirim foto paspor (masa berlaku min. 6 bulan) dan tiket masuk & keluar Mesir.\n` +
     `Status order bisa dicek di: ${appUrl(`/lacak/${v.code}`)}` +

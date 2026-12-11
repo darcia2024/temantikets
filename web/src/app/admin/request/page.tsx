@@ -57,7 +57,7 @@ export default async function RequestsPage({
               </p>
               <p className="text-sm text-gray-600">
                 {priorityLabel[r.priority] ?? r.priority}
-                {r.wantsVoa && " · mau VOA Mesir Express"}
+                {r.wantsVoa && " · mau Visa Munakhabat Mesir"}
               </p>
               {r.notes && (
                 <p className="mt-1 whitespace-pre-line text-sm italic text-gray-600">

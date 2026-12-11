@@ -51,14 +51,12 @@ export type PointRules = {
   pointValueIdr: number;
 };
 
-// Tariffs from voatemantiket.site (Nov 2026). Grup 12+ is negotiated.
+// Owner's 2027 Munakhabat visa tariff, including Mandub assistance.
 export const DEFAULT_SETTINGS: Settings = {
   rates: { USD: 18500, EGP: 330 },
   voaTiers: [
-    { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 270 },
-    { label: "Keluarga", minPax: 2, maxPax: 6, rateUsd: 185 },
-    { label: "Rombongan", minPax: 7, maxPax: 12, rateUsd: 175 },
-    { label: "Grup besar", minPax: 13, maxPax: null, rateUsd: null },
+    { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 260 },
+    { label: "Dua orang atau lebih", minPax: 2, maxPax: null, rateUsd: 230 },
   ],
   cashHolders: ["owner"],
   bankAccounts: "",

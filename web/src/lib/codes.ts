@@ -7,7 +7,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /**
  * Order codes people can read out loud:
  *   TIKET-DES26-007   tiket pesawat, Desember 2026, order ke-7 bulan itu
- *   VOA-DES26-003     VOA Mesir Express
+ *   VOA-DES26-003     Visa Munakhabat Mesir
  *   REQ-DES26-012     request dari website
  * Older random codes (TT-2611-9JRU, VOA-2611-6L54, RQ-2611-4M53) stay valid.
  */

@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 
 // Preview card shown when the site link is shared (WhatsApp, Facebook, Google).
 export const alt =
-  "Temantiket: tiket Jakarta–Kairo dan VOA Mesir Express, foto customer di Bandara Kairo";
+  "Temantiket: tiket Jakarta–Kairo dan Visa Munakhabat Mesir, foto customer di Bandara Kairo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -50,7 +50,7 @@ export default async function Image() {
               color: "#d7efff",
             }}
           >
-            Tiket pesawat + VOA Mesir Express
+            Tiket pesawat + Visa Munakhabat Mesir
           </div>
           <div style={{ fontSize: 26, color: "#e8f5ff", lineHeight: 1.35 }}>
             OK to Board · Mandub di gate Kairo · pesan lewat WhatsApp

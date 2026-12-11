@@ -160,7 +160,7 @@ export function SearchBox({
       ? Math.max(0, tier.rateUsd - (bundle ? bundleDiscountUsd : 0))
       : null;
   const voaText = [
-    "Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express:",
+    "Assalamualaikum Temantiket, saya mau pesan Visa Munakhabat Mesir:",
     `Jumlah orang: ${voaPax}`,
     `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
     `Maskapai: ${voaAirline || "belum ada tiket / belum pilih"}`,
@@ -232,7 +232,7 @@ export function SearchBox({
                 `Penumpang: ${pax} orang`,
                 ...(withVoa
                   ? [
-                      `Sekalian VOA Mesir Express (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
+                      `Sekalian Visa Munakhabat Mesir (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
                     ]
                   : []),
                 ...refLine,
@@ -337,7 +337,7 @@ export function SearchBox({
                     className="h-4 w-4 accent-brand-600"
                   />
                   <span>
-                    Sekalian VOA Mesir Express
+                    Sekalian Visa Munakhabat Mesir
                     {bundleDiscountUsd > 0 && (
                       <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                         hemat ${bundleDiscountUsd}/orang
@@ -499,7 +499,7 @@ export function SearchBox({
               </button>
             </div>
             <p className="mt-4 text-sm text-ink/65">
-              Untuk yang sudah pesan VOA Mesir Express atau tiketnya sudah
+              Untuk yang sudah pesan Visa Munakhabat Mesir atau tiketnya sudah
               issued. Punya akun?{" "}
               <a href="/akun" className="font-medium text-brand-700 underline">
                 Buka Akun saya

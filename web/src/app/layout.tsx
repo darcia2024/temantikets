@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     "tiket Jakarta Kairo",
     "tiket CGK CAI",
     "VOA Mesir",
-    "visa on arrival Mesir",
+    "visa Munakhabat Mesir",
     "OK to Board Mesir",
     "tiket pesawat ke Mesir",
     "Masisir",

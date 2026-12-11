@@ -179,10 +179,10 @@ const faqs = [
   },
   {
     q: "Apa itu OK to Board?",
-    a: "Persetujuan yang diminta maskapai sebelum penumpang VOA boleh terbang ke Mesir. Tanpa itu kamu bisa ditolak saat check-in.",
+    a: "Dokumen persetujuan keberangkatan untuk proses visa Munakhabat. Tim akan mengonfirmasi kebutuhan dan dokumennya sesuai perjalananmu.",
   },
   {
-    q: "Maskapai apa saja yang bisa pakai VOA Mesir Express?",
+    q: "Maskapai apa saja yang bisa pakai Visa Munakhabat Mesir?",
     a: `Hanya penerbangan ${VOA_AIRLINES_TEXT}. Untuk maskapai lain kami belum bisa mengurus OK to Board dan VOA-nya. Kalau tiketmu belum dibeli, kami bisa carikan tiket dengan salah satu maskapai ini sekalian (paket hemat).`,
   },
   {
@@ -199,7 +199,7 @@ const faqs = [
   },
   {
     q: "Apa itu Paket Hemat Tiket + VOA?",
-    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan VOA Mesir Express juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
+    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan Visa Munakhabat Mesir juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
   },
   {
     q: "Gimana cara jadi agen?",
@@ -376,7 +376,7 @@ export default async function Home() {
   const waVoa = ownerWa
     ? waLink(
         ownerWa,
-        "Assalamualaikum Temantiket, saya mau pesan VOA Mesir Express.",
+        "Assalamualaikum Temantiket, saya mau pesan Visa Munakhabat Mesir.",
       )
     : "/request?voa=1";
   const priced = tiers.filter((t) => t.rateUsd != null);
@@ -395,7 +395,7 @@ export default async function Home() {
       telephone: `+${ownerWa}`,
       foundingDate: "2019",
       areaServed: ["Indonesia", "Egypt"],
-      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa on Arrival Mesir"],
+      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa Munakhabat Mesir"],
       priceRange: cheapest?.rateUsd ? `$${cheapest.rateUsd}+` : undefined,
     },
     {
@@ -438,7 +438,7 @@ export default async function Home() {
               <span className="text-white/95">Tanpa ribet.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
-              Tiket pesawat dari berbagai maskapai dan VOA Mesir Express untuk
+              Tiket pesawat dari berbagai maskapai dan Visa Munakhabat Mesir untuk
               Masisir dan keluarga. Pesan, bayar, dan lacak semuanya di satu
               tempat, tetap lewat WhatsApp.
             </p>
@@ -692,7 +692,7 @@ export default async function Home() {
                 {
                   label: "Rombongan",
                   title: "Rombongan & kekeluargaan",
-                  body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Tarif VOA makin murah untuk rombongan.",
+                  body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif visa Munakhabat US$230 per orang tanpa minimum rombongan tambahan.",
                   href: "#voa",
                   cta: "Lihat tarif VOA",
                   img: byFile("rombongan-2"),
@@ -712,13 +712,13 @@ export default async function Home() {
               <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-end">
                 <Heading
                   light
-                  top="VOA Mesir Express."
+                  top="Visa Munakhabat Mesir."
                   bottom="Sampai gate Kairo."
                 />
                 <p className="text-base leading-relaxed text-white/90">
-                  Untuk yang masuk Mesir dengan Visa on Arrival. Kami urus OK to
+                  Visa Munakhabat dengan pendampingan Mandub. Kami urus OK to
                   Board sebelum kamu terbang, lalu Mandub menunggu di gate
-                  kedatangan, mengurus VOA, dan menemanimu sampai keluar.
+                  kedatangan, mendampingi proses imigrasi, dan menemanimu sampai keluar.
                 </p>
               </div>
               <div className="mt-8 flex flex-wrap gap-2">
@@ -769,7 +769,8 @@ export default async function Home() {
                 {/* Left: tariff */}
                 <div className="flex flex-col justify-between rounded-2xl bg-white/[0.06] p-6">
                   <div>
-                    <h3 className="text-lg font-semibold">Tarif per orang</h3>
+                    <h3 className="text-lg font-semibold">Tarif visa Munakhabat 2027</h3>
+                    <p className="mt-2 text-sm text-white/90">Termasuk pendampingan Mandub. 1 orang US$260; mulai 2 orang US$230/orang, tanpa minimum rombongan tambahan.</p>
                     <ul className="mt-6 divide-y divide-white/10">
                       {tiers.map((t) => (
                         <li
@@ -932,7 +933,7 @@ export default async function Home() {
                 ),
               },
               {
-                name: "VOA Mesir Express",
+                name: "Visa Munakhabat Mesir",
                 body: cheapest
                   ? `OK to Board, DP 50%, dan Mandub di gate Kairo. Mulai $${cheapest.rateUsd} per orang.`
                   : "OK to Board, DP 50%, dan Mandub di gate Kairo.",
@@ -955,7 +956,7 @@ export default async function Home() {
                     {
                       name: "Paket hemat Tiket + VOA",
                       badge: `Hemat $${offers.bundleVoaDiscountUsd}/orang`,
-                      body: `Beli tiket di Temantiket sekalian VOA Mesir Express, VOA-nya lebih murah $${offers.bundleVoaDiscountUsd} per orang. Satu tim urus dari Jakarta sampai gate Kairo.`,
+                      body: `Beli tiket di Temantiket sekalian Visa Munakhabat Mesir, VOA-nya lebih murah $${offers.bundleVoaDiscountUsd} per orang. Satu tim urus dari Jakarta sampai gate Kairo.`,
                       href: waLink(
                         ownerWa,
                         `Assalamualaikum Temantiket, saya mau Paket Hemat Tiket + VOA (potongan VOA $${offers.bundleVoaDiscountUsd}/orang).\nBerangkat: \nJumlah orang: `,
@@ -1129,7 +1130,7 @@ export default async function Home() {
                   • Tiket sekali jalan: {rupiah(agent.ticketOnewayIdr)} /
                   penumpang
                 </li>
-                <li>• VOA Mesir Express: ${agent.voaPerPaxUsd} / orang</li>
+                <li>• Visa Munakhabat Mesir: ${agent.voaPerPaxUsd} / orang</li>
                 <li className="pt-1 text-white/85">
                   Harga customer tetap normal. Kamu cukup bagikan link, kami
                   yang urus semuanya.

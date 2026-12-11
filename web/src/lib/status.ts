@@ -91,7 +91,7 @@ export const mandubStatusMeta: Record<MandubStatus, Meta> = {
 };
 
 export const ROUTES = ["CGK-CAI", "CAI-CGK"] as const;
-/** VOA Mesir Express only accepts passengers flying on these airlines (owner's rule). */
+/** Visa Munakhabat Mesir only accepts passengers flying on these airlines (owner's rule). */
 export const VOA_AIRLINES = ["Etihad", "Emirates", "EgyptAir", "flyadeal"];
 export const VOA_AIRLINES_TEXT = "Etihad, Emirates, EgyptAir, dan flyadeal";
 /** Airline logos by IATA code, served by the pics.avs.io airline-logo service (240x80 PNG). */

@@ -20,7 +20,7 @@ import { todayWib } from "@/lib/time";
 export const metadata = {
   title: "Jadi agen Temantiket",
   description:
-    "Dapat komisi dari setiap tiket CGK - CAI dan VOA Mesir Express yang kamu bantu jual.",
+    "Dapat komisi dari setiap tiket CGK - CAI dan Visa Munakhabat Mesir yang kamu bantu jual.",
 };
 
 async function daftar(formData: FormData) {
@@ -103,7 +103,7 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
     },
     {
       v: fmtCommission(rules.voaPerPaxUsd, "USD"),
-      l: "per orang VOA Mesir Express",
+      l: "per orang Visa Munakhabat Mesir",
     },
   ];
   return (

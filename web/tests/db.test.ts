@@ -1,4 +1,5 @@
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -28,6 +29,16 @@ async function newBooking(over: Partial<typeof schema.bookings.$inferInsert> = {
 }
 
 describe("migrations", () => {
+  it("updates saved visa tariffs without changing orders or other settings", async () => {
+    await db.insert(schema.settings).values({ key: "app", value: { rates: { USD: 19000, EGP: 330 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: null, rateUsd: 185 }] } }).onConflictDoUpdate({ target: schema.settings.key, set: { value: { rates: { USD: 19000, EGP: 330 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: null, rateUsd: 185 }] } } });
+    const [order] = await db.insert(schema.voaOrders).values({ code: "VOA-TEST-OLD", customerId, pax: 2, rateUsd: 185, totalUsd: 370 }).returning();
+    await db.execute(sql.raw(readFileSync(path.join(import.meta.dirname, "../drizzle/0009_munakhabat_2027.sql"), "utf8")));
+    const saved = await db.query.settings.findFirst({ where: eq(schema.settings.key, "app") });
+    expect(saved?.value).toMatchObject({ rates: { USD: 19000 }, bankAccounts: "existing account", voaTiers: [{ minPax: 1, maxPax: 1, rateUsd: 260 }, { minPax: 2, maxPax: null, rateUsd: 230 }] });
+    const historical = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, order.id) });
+    expect(historical?.totalUsd).toBe(370);
+    expect(historical?.rateUsd).toBe(185);
+  });
   it("enable row level security on every table", async () => {
     const res = await db.execute<{ relname: string; relrowsecurity: boolean }>(
       sql`select relname, relrowsecurity from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace`,
