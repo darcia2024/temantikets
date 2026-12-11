@@ -16,12 +16,14 @@ export async function ProofsSection({
   customer,
   code,
   defaultKind,
+  currentBalance,
 }: {
   target: PayTarget;
   back: string;
   customer: { name: string; wa: string; waParent: string | null };
   code: string;
   defaultKind: "dp" | "pelunasan" | "penuh";
+  currentBalance?: Awaited<ReturnType<typeof orderBalance>>;
 }) {
   const db = await getDb();
   const settings = await getSettings();
@@ -40,7 +42,7 @@ export async function ProofsSection({
           : eq(schema.paymentProofs.voaId, target.voaId!),
       )
       .orderBy(desc(schema.paymentProofs.createdAt)),
-    orderBalance(target, settings),
+    currentBalance ?? orderBalance(target, settings),
     ensurePayToken(target),
   ]);
   const payUrl = appUrl(`/bayar/${token}`);

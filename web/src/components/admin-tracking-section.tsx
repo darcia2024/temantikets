@@ -8,11 +8,15 @@ import { Card, SectionTitle } from "./ui";
 export async function AdminTrackingSection({
   kind,
   orderId,
+  documentationHref,
 }: {
   kind: OrderKind;
   orderId: number;
+  documentationHref?: string;
 }) {
   const updates = await orderUpdates(kind, orderId);
+  const recent = documentationHref ? updates.slice(0, 1) : updates;
+  const history = documentationHref ? updates.slice(1) : [];
   return (
     <>
       <SectionTitle>
@@ -20,8 +24,30 @@ export async function AdminTrackingSection({
       </SectionTitle>
       <Card className="space-y-5">
         <div id="tracking">
-          <OrderTimeline updates={updates} showVisibility tone="admin" />
+          <OrderTimeline updates={recent} showVisibility tone="admin" showPhotos={!documentationHref} />
         </div>
+        {documentationHref && (
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={documentationHref} className="inline-flex min-h-11 items-center rounded-xl bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100">
+              Lihat dokumentasi kedatangan
+            </a>
+            {recent[0]?.file && (
+              <a href={`/f/${recent[0].file.shareToken}`} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-800 underline">
+                Buka lampiran kabar
+              </a>
+            )}
+          </div>
+        )}
+        {history.length > 0 && (
+          <details className="rounded-xl border border-ink/10 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">
+              Riwayat tracking ({history.length})
+            </summary>
+            <div className="mt-3">
+              <OrderTimeline updates={history} showVisibility tone="admin" />
+            </div>
+          </details>
+        )}
         <div className="border-t border-gray-100 pt-4">
           <TrackingForm
             action={postOwnerUpdate.bind(null, kind, orderId)}

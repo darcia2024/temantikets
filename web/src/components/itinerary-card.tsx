@@ -32,6 +32,7 @@ export function ItineraryCard({
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
+  const bookingRefs = (pnr ?? "").split("/").map((ref) => ref.trim()).filter(Boolean);
   return (
     <Card className="bg-brand-50 ring-brand-100">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -113,40 +114,52 @@ export function ItineraryCard({
         })}
       </ol>
 
-      <dl className="mt-4 space-y-1.5 text-sm">
-        {pnr && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink/60">PNR</dt>
-            <dd className="text-right font-medium text-ink">{pnr}</dd>
-          </div>
-        )}
-        {passengers.length > 0 && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink/60">Penumpang</dt>
-            <dd className="text-right font-medium text-ink">
-              {passengers.join(", ")}
-            </dd>
-          </div>
-        )}
-        {tickets.length > 0 && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink/60">No. e-tiket</dt>
-            <dd className="text-right font-medium text-ink">
-              {tickets.map((t) => (
-                <span key={t} className="block">
-                  {t}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )}
-        {baggage && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink/60">Bagasi</dt>
-            <dd className="text-right font-medium text-ink">{baggage}</dd>
-          </div>
-        )}
-      </dl>
+      {(bookingRefs.length > 0 || passengers.length > 0 || tickets.length > 0 || baggage) && (
+        <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+          {bookingRefs.length > 0 && (
+            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+              <dt className="text-xs font-semibold text-ink/70">Kode booking (PNR)</dt>
+              <dd className="mt-2 flex flex-wrap gap-2">
+                {bookingRefs.map((ref, index) => (
+                  <span key={index} className="max-w-full rounded-lg bg-brand-50 px-2.5 py-1 font-mono font-semibold break-all text-brand-900">
+                    {ref}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
+          {baggage && (
+            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+              <dt className="text-xs font-semibold text-ink/70">Bagasi</dt>
+              <dd className="mt-2 font-medium wrap-break-word text-ink">{baggage}</dd>
+            </div>
+          )}
+          {passengers.length > 0 && (
+            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+              <dt className="text-xs font-semibold text-ink/70">Penumpang ({passengers.length})</dt>
+              <dd className="mt-1">
+                <ul className="divide-y divide-ink/5">
+                  {passengers.map((name, index) => (
+                    <li key={index} className="py-2 font-medium wrap-break-word text-ink">{name}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {tickets.length > 0 && (
+            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+              <dt className="text-xs font-semibold text-ink/70">Nomor e-tiket ({tickets.length})</dt>
+              <dd className="mt-1">
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-1 py-2">
+                  {tickets.map((ticket, index) => (
+                    <li key={index} className="font-mono text-xs font-medium wrap-anywhere text-ink">{ticket}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
     </Card>
   );
 }
