@@ -1,6 +1,6 @@
 /** Public address of the site, used for sitemap, robots and share previews. */
 export const SITE_URL = (
-  process.env.APP_URL ?? "https://temantikets.vercel.app"
+  process.env.APP_URL ?? "https://temantiket.app"
 ).replace(/\/$/, "");
 
 export const SITE_NAME = "Temantiket";
