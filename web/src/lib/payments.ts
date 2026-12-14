@@ -22,6 +22,8 @@ export type NewPayment = {
   currency: Currency;
   amount: number;
   receivedBy?: string;
+  /** When the money came in; now when left out. */
+  receivedAt?: Date;
   note?: string | null;
 };
 
@@ -41,6 +43,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
       currency: p.currency,
       amount: p.amount,
       receivedBy: p.receivedBy ?? "owner",
+      ...(p.receivedAt ? { receivedAt: p.receivedAt } : {}),
       receiptToken: newToken(),
       rates: settings.rates,
       note: p.note ?? null,
@@ -63,7 +66,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
   if (target.voaId) {
     const v = await tx.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, target.voaId) });
     if (v && p.kind === "dp" && (v.status === "konfirmasi" || v.status === "dokumen")) {
-      await tx.update(schema.voaOrders).set({ status: "dp", dpAt: new Date(), updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
+      await tx.update(schema.voaOrders).set({ status: "dp", dpAt: payment.receivedAt, updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
       moved = v.payPlan === "akhir" ? " Status order jadi Diproses." : " Status order jadi DP masuk.";
     }
     if (v && p.kind !== "dp" && settled && v.status === "otb_terbit") {

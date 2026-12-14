@@ -3,6 +3,7 @@ import { Icon, Panel, PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { WaButton } from "@/components/ui";
 import { consumeLoginToken, peekLoginToken } from "@/lib/member";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Masuk", robots: { index: false } };
@@ -20,7 +21,7 @@ export default async function MasukPage({
 }: PageProps<"/masuk/[token]">) {
   const { token } = await params;
   const customer = await peekLoginToken(token);
-  const ownerWa = process.env.OWNER_WA || "6281311506025";
+  const { ownerWa } = await siteInfo();
   if (!customer) {
     return (
       <PublicShell

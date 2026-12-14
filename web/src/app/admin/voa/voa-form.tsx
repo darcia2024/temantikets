@@ -4,7 +4,7 @@ import { SegmentFields } from "@/components/segment-fields";
 import { SubmitButton } from "@/components/submit-button";
 import type { VoaTier } from "@/lib/settings";
 import { PAY_PLAN_LABEL, VOA_AIRLINES } from "@/lib/status";
-import { VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
+import { visaSubmissionRule } from "@/lib/visa-policy";
 import { TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 
 type Voa = typeof schema.voaOrders.$inferSelect;
@@ -12,10 +12,12 @@ type Voa = typeof schema.voaOrders.$inferSelect;
 export function VoaFields({
   v,
   tiers,
+  noticeDays,
   defaultPax,
 }: {
   v?: Voa;
   tiers: VoaTier[];
+  noticeDays: number;
   defaultPax?: number;
 }) {
   return (
@@ -58,7 +60,7 @@ export function VoaFields({
           </Select>
         </Field>
       )}
-      <Field label="Jadwal mendarat di Kairo" hint={VISA_SUBMISSION_RULE}>
+      <Field label="Jadwal mendarat di Kairo" hint={visaSubmissionRule(noticeDays)}>
         <Input
           name="arrivalAt"
           type="datetime-local"

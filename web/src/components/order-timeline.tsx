@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { OrderUpdateView } from "@/lib/tracking";
 import { fmtDateTime } from "@/lib/time";
 
@@ -12,12 +13,15 @@ export function OrderTimeline({
   showVisibility = false,
   showAgentName = true,
   tone = "light",
+  editor,
 }: {
   updates: OrderUpdateView[];
   showPhotos?: boolean;
   showVisibility?: boolean;
   showAgentName?: boolean;
   tone?: "light" | "admin";
+  /** Admin only: controls under each update. */
+  editor?: (u: OrderUpdateView) => ReactNode;
 }) {
   if (updates.length === 0)
     return (
@@ -89,6 +93,7 @@ export function OrderTimeline({
                 )}
               </a>
             )}
+            {editor?.(u)}
           </li>
         );
       })}

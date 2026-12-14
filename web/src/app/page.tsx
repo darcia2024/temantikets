@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { siteDescription, SITE_NAME, SITE_URL } from "@/lib/site";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AirlineMarquee } from "@/components/airline-marquee";
@@ -11,14 +11,9 @@ import { SiteNav } from "@/components/site-nav";
 import { VoaProcess } from "@/components/voa-process";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import {
-  DEFAULT_SETTINGS,
-  getSettings,
-  type Settings,
-  type VoaTier,
-} from "@/lib/settings";
-import { guidePath } from "@/lib/guides";
-import { VISA_ALL_IN_NOTE } from "@/lib/visa-policy";
+import { fillRules, studentVisaTime } from "@/lib/business";
+import type { VoaTier } from "@/lib/settings";
+import { siteSettings } from "@/lib/site-info";
 import { photos } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
@@ -33,14 +28,6 @@ async function lacak(formData: FormData) {
     .trim()
     .toUpperCase();
   redirect(`/lacak/${encodeURIComponent(code || "-")}`);
-}
-
-async function loadSettings(): Promise<Settings> {
-  try {
-    return await getSettings();
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
 }
 
 /** Passengers who actually flew or were served: issued tickets + paid VOA orders. */
@@ -129,68 +116,6 @@ const ticketSteps = [
   },
 ];
 
-const faqs: { q: string; a: string; more?: { href: string; label: string } }[] = [
-  {
-    q: "Maskapai apa saja yang tersedia?",
-    a: "Kami bandingkan beberapa maskapai untuk Jakarta (CGK) ⇄ Kairo (CAI), langsung maupun transit. Pilihan dan harga tergantung tanggal; kirim tanggal rencanamu.",
-  },
-  {
-    q: "Kenapa harga tiket tidak ditampilkan?",
-    a: "Harga maskapai berubah tiap hari dan tiap tanggal. Penawaran yang kami kirim lewat WA selalu harga terbaru untuk tanggalmu.",
-  },
-  {
-    q: "Bisa bayar pakai apa?",
-    a: "Visa on Arrival Mesir: transfer Rupiah. Tiket pesawat: transfer Rupiah, atau tunai Pound Mesir (EGP) kalau kamu di Kairo. Setiap pembayaran dapat kwitansi digital. Nomor rekening hanya dari WhatsApp resmi Temantiket atau link bayar di temantiket.app.",
-  },
-  {
-    q: "Apa itu OK to Board?",
-    a: "Dokumen persetujuan keberangkatan untuk proses Visa on Arrival. Tim akan mengonfirmasi kebutuhan dan dokumennya sesuai perjalananmu.",
-    more: {
-      href: guidePath("apa-itu-ok-to-board"),
-      label: "Baca panduan OK to Board",
-    },
-  },
-  {
-    q: "Maskapai apa saja yang bisa pakai Visa on Arrival Mesir?",
-    a: "Visa on Arrival dengan pendampingan Mandub bisa diproses untuk semua maskapai. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).",
-  },
-  {
-    q: "Apakah tarif VOA sudah termasuk biaya visa?",
-    a: "Sudah. Tarif kami all in: biaya visa, OK to Board, dan pendampingan Mandub di Bandara Kairo. Semua pembayaran ke Temantiket, jadi kamu tidak perlu bayar lagi di bandara.",
-  },
-  {
-    q: "Dokumen apa yang dibutuhkan untuk VOA?",
-    a: "Foto paspor (berlaku minimal 6 bulan) dan tiket masuk & keluar Mesir. Belum punya tiket keluar? Bisa pakai tiket void, dan kami menyediakan layanannya. Pelajar Mesir tidak wajib tiket keluar.",
-    more: {
-      href: guidePath("visa-on-arrival-mesir-untuk-pelajar"),
-      label: "Baca panduan visa untuk pelajar",
-    },
-  },
-  {
-    q: "Apa bedanya Visa Entry Student dengan Visa on Arrival?",
-    a: "Visa Entry Student diurus di Jakarta sebelum kamu berangkat dan butuh tadaruj dirasi yang sudah dilegalisir. Visa on Arrival diurus saat kamu tiba di Bandara Kairo. Belum yakin butuh yang mana? Tanya kami dulu.",
-    more: {
-      href: "/visa-student",
-      label: "Lihat syarat Visa Entry Student",
-    },
-  },
-  {
-    q: "Kalau mau ganti jadwal atau batal, bisa refund?",
-    a: "Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal. Ganti jadwal mengikuti aturan maskapai; biayanya kami kabarkan sebelum diproses. Lengkapnya ada di Syarat & Ketentuan di bagian bawah halaman.",
-  },
-  {
-    q: "Apa itu tiket void?",
-    a: "Bukti tiket untuk kebutuhan dokumen, misalnya syarat tiket pulang atau keluar. Tiket diterbitkan atas namamu lalu di-void (dibatalkan). Chat kami dengan rute, tanggal, nama sesuai paspor, dan keperluannya.",
-  },
-  {
-    q: "Gimana cara jadi agen?",
-    a: "Daftar di halaman Jadi agen. Setelah kami setujui, kamu dapat link dan kode agen. Setiap customer yang pesan lewat link/kodemu memberimu komisi per penumpang, bisa dicek di akun dan dicairkan ke rekeningmu.",
-  },
-  {
-    q: "Apa itu akun Temantiket?",
-    a: "Tempat melihat e-ticket, OK to Board, sisa tagihan, data paspor, dan poin. Masuk lewat link yang kami kirim ke WA, tanpa password.",
-  },
-];
 
 /* ---------- small pieces ---------- */
 
@@ -246,17 +171,17 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 
 export default async function Home() {
   const [settings, dbTravelers] = await Promise.all([
-    loadSettings(),
+    siteSettings(),
     countTravelers(),
   ]);
   const tiers = settings.voaTiers;
-  const { offers, proof, agent } = settings;
+  const { offers, proof, agent, business } = settings;
+  const { ownerWa } = business;
+  const faqs = settings.faqs.map((f) => ({ ...f, a: fillRules(f.a, business) }));
   const travelers = proof.travelersBefore + dbTravelers;
   const referralIdr =
     settings.points.referralBonus * settings.points.pointValueIdr;
   const maxAgentIdr = Math.max(agent.ticketReturnIdr, agent.ticketOnewayIdr);
-  // Owner's WhatsApp (0813-1150-6025) unless OWNER_WA says otherwise.
-  const ownerWa = process.env.OWNER_WA || "6281311506025";
   const waTiket = ownerWa
     ? waLink(
         ownerWa,
@@ -271,6 +196,9 @@ export default async function Home() {
     : "/request?voa=1";
   const priced = tiers.filter((t) => t.rateUsd != null);
   const cheapest = [...priced].sort((a, b) => a.rateUsd! - b.rateUsd!)[0];
+  const groupPrice = cheapest
+    ? ` ${cheapest.minPax > 1 ? `Mulai ${cheapest.minPax} orang, tarif` : "Tarif"} visa US$${cheapest.rateUsd} per orang, all in.`
+    : "";
 
   // Structured data so Google understands the business and can show the FAQ.
   const jsonLd = [
@@ -279,7 +207,7 @@ export default async function Home() {
       "@type": "TravelAgency",
       name: SITE_NAME,
       url: SITE_URL,
-      description: SITE_DESCRIPTION,
+      description: siteDescription(settings),
       logo: `${SITE_URL}/icon.png`,
       image: `${SITE_URL}/opengraph-image`,
       telephone: `+${ownerWa}`,
@@ -344,6 +272,8 @@ export default async function Home() {
             <SearchBox
               tiers={tiers}
               ownerWa={ownerWa}
+              noticeDays={business.noticeDays}
+              allInNote={business.allInNote}
               lacak={lacak}
             />
           </div>
@@ -433,7 +363,7 @@ export default async function Home() {
               },
               {
                 title: "Rombongan & kekeluargaan",
-                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif visa US$230 per orang, all in.",
+                body: `Berangkat bareng satu angkatan atau kekeluargaan daerah.${groupPrice}`,
                 href: "#voa",
                 cta: "Lihat tarif VOA",
                 img: byFile("rombongan-1"),
@@ -481,7 +411,7 @@ export default async function Home() {
             <div className="mt-7 sm:mt-12 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-20">
               <div>
                 <h3 className="font-semibold sm:text-xl">
-                  Tarif visa 2027, all in
+                  Tarif visa {business.tariffYear}, all in
                 </h3>
                 <ul className="mt-2 divide-y divide-white/25 border-y border-white/25 sm:mt-4">
                   {tiers.map((t) => (
@@ -515,11 +445,11 @@ export default async function Home() {
                 <p className="text-sm text-white/90 sm:text-base">
                   Sudah termasuk OK to Board dan pendampingan Mandub. Bisa untuk semua maskapai,
                   pengajuan paling lambat{" "}
-                  <span className="whitespace-nowrap">H-5</span> sebelum tiba di
-                  Mesir (5 hari kalender, waktu Kairo).
+                  <span className="whitespace-nowrap">H-{business.noticeDays}</span> sebelum tiba di
+                  Mesir ({business.noticeDays} hari kalender, waktu Kairo).
                 </p>
                 <p className="mt-2 text-sm font-semibold sm:text-base">
-                  {VISA_ALL_IN_NOTE}
+                  {business.allInNote}
                 </p>
                 <div className="mt-4 sm:mt-6">
                   <PillButton href={waVoa}>Pesan VOA via WhatsApp</PillButton>
@@ -528,6 +458,7 @@ export default async function Home() {
             </div>
 
             <VoaProcess
+              business={business}
               voidTicket={
                 offers.voidTicketIdr > 0
                   ? {
@@ -605,7 +536,7 @@ export default async function Home() {
               {
                 name: "Visa Entry Student",
                 price: rupiah(offers.studentVisaIdr),
-                body: "Diurus di Jakarta sebelum berangkat, kurang lebih 1 minggu. Sudah termasuk ongkos kirim paspor.",
+                body: `Diurus di Jakarta sebelum berangkat, ${studentVisaTime(business)}. Sudah termasuk ongkos kirim paspor.`,
                 href: "/visa-student",
               },
               ...(offers.voidTicketIdr > 0

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
 import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
-import { earliestVisaArrival, VISA_ALL_IN_NOTE, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
+import { earliestVisaArrival, visaSubmissionRule } from "@/lib/visa-policy";
 type Tab = "tiket" | "voa" | "lacak";
 
 const CITY = {
@@ -128,10 +128,14 @@ function useRefCode(): string | null {
 export function SearchBox({
   tiers,
   ownerWa,
+  noticeDays,
+  allInNote,
   lacak,
 }: {
   tiers: VoaTier[];
   ownerWa: string;
+  noticeDays: number;
+  allInNote: string;
   lacak: (formData: FormData) => Promise<void>;
 }) {
   const [tab, setTab] = useState<Tab>("tiket");
@@ -143,7 +147,7 @@ export function SearchBox({
   const [arrive, setArrive] = useState("");
   const [voaAirline, setVoaAirline] = useState("");
   const [visaDateError, setVisaDateError] = useState(false);
-  const minVisaArrival = earliestVisaArrival();
+  const minVisaArrival = earliestVisaArrival(new Date(), noticeDays);
   const ref = useRefCode();
   const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
   // Jakarta date, so the date picker doesn't block "today" in the early WIB morning.
@@ -420,7 +424,7 @@ export function SearchBox({
                 href={voaHref}
                 className={submit}
                 onClick={(e) => {
-                  if (arrive && arrive < earliestVisaArrival()) {
+                  if (arrive && arrive < earliestVisaArrival(new Date(), noticeDays)) {
                     e.preventDefault();
                     setVisaDateError(true);
                   }
@@ -430,10 +434,10 @@ export function SearchBox({
               </a>
             </div>
             <p className="mt-4 hidden text-sm text-ink/65 sm:block">
-              Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%,
+              Pengajuan paling lambat H-{noticeDays} sebelum tiba di Mesir. DP 50%,
               pendampingan Mandub di Kairo.
             </p>
-            <p className="mt-3 text-sm font-semibold">{VISA_ALL_IN_NOTE}</p>
+            <p className="mt-3 text-sm font-semibold">{allInNote}</p>
             <p className="mt-3 text-sm text-ink/80">
               <span>
                 Visa on Arrival dapat diproses untuk{" "}
@@ -446,7 +450,7 @@ export function SearchBox({
               role={visaDateError ? "alert" : undefined}
               className={`mt-3 text-sm ${visaDateError ? "font-semibold text-red-700" : "text-ink/70"}`}
             >
-              {VISA_SUBMISSION_RULE}
+              {visaSubmissionRule(noticeDays)}
             </p>
           </div>
         )}

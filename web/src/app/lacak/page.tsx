@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { shortSteps } from "@/components/order-progress";
-import { OWNER_WA, PublicShell } from "@/components/public-shell";
+import { PublicShell } from "@/components/public-shell";
 import { STUDENT_VISA_STEPS, VOA_PUBLIC_STEPS } from "@/lib/status";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 import { LacakSearch } from "./search";
 
@@ -32,7 +33,8 @@ const kinds = [
 const link =
   "font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
-export default function LacakForm() {
+export default async function LacakForm() {
+  const { ownerWa } = await siteInfo();
   return (
     <PublicShell
       top="Lacak order."
@@ -76,7 +78,7 @@ export default function LacakForm() {
         <p>
           Kodenya hilang?{" "}
           <a
-            href={waLink(OWNER_WA(), "Assalamualaikum Temantiket, boleh minta kode order saya?")}
+            href={waLink(ownerWa, "Assalamualaikum Temantiket, boleh minta kode order saya?")}
             target="_blank"
             rel="noopener noreferrer"
             className={link}

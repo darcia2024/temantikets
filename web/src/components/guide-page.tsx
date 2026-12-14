@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { OWNER_WA, PublicShell } from "@/components/public-shell";
+import { PublicShell } from "@/components/public-shell";
 import { getGuide, guidePath, GUIDES, type GuideSlug } from "@/lib/guides";
 import type { PhotoName } from "@/lib/photos";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export type GuideSection = { id: string; title: string; body: ReactNode };
@@ -15,7 +16,7 @@ const longDate = (iso: string) =>
   }).format(new Date(iso));
 
 /** One article: the short answer first, then sections, then a WhatsApp link. Contents on the left on desktop. */
-export function GuidePage({
+export async function GuidePage({
   slug,
   photo,
   answer,
@@ -33,6 +34,7 @@ export function GuidePage({
   cta: { title: string; body: string; label: string; waText: string };
 }) {
   const g = getGuide(slug);
+  const { ownerWa } = await siteInfo();
   const url = `${SITE_URL}${guidePath(slug)}`;
   const jsonLd = [
     {
@@ -101,7 +103,7 @@ export function GuidePage({
           <div className="mt-5 border-l-4 border-brand-300 pl-4 sm:mt-7 sm:pl-5">
             <p className="leading-relaxed">{offer}</p>
             <a
-              href={waLink(OWNER_WA(), cta.waText)}
+              href={waLink(ownerWa, cta.waText)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-3 inline-flex min-h-11 items-center rounded-full bg-brand-300 px-5 font-semibold text-navy hover:bg-brand-200"
@@ -130,7 +132,7 @@ export function GuidePage({
             </p>
             <p className="mt-1.5 sm:mt-2">{cta.body}</p>
             <a
-              href={waLink(OWNER_WA(), cta.waText)}
+              href={waLink(ownerWa, cta.waText)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy px-5 font-semibold text-white hover:bg-navy/90"

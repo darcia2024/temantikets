@@ -127,3 +127,44 @@ export async function postAgentUpdate(
   }
   redirect(`${back}?${result}`);
 }
+
+/** Owner corrects the text of an update, hides it from the customer, or removes it. */
+export async function changeUpdate(updateId: number, formData: FormData) {
+  await requireOwner();
+  const db = await getDb();
+  const u = await db.query.orderUpdates.findFirst({
+    where: eq(schema.orderUpdates.id, updateId),
+  });
+  const kind: OrderKind = u?.bookingId ? "tiket" : u?.studentVisaId ? "student" : "voa";
+  const id = u?.bookingId ?? u?.studentVisaId ?? u?.voaId;
+  if (!u || !id) redirect("/admin");
+  const remove = str(formData, "do") === "hapus";
+  await guard(
+    adminHref(kind, id),
+    async () => {
+      const set = {
+        message: str(formData, "message")?.slice(0, 1000) ?? "",
+        isPublic: bool(formData, "isPublic"),
+      };
+      if (remove) {
+        await db.transaction(async (tx) => {
+          await tx.delete(schema.orderUpdates).where(eq(schema.orderUpdates.id, updateId));
+          // Its photo was uploaded with it and must not stay behind.
+          if (u.fileId) await tx.delete(schema.files).where(eq(schema.files.id, u.fileId));
+        });
+      } else {
+        if (!set.message) fail("Tulis kabarnya dulu.");
+        await db.update(schema.orderUpdates).set(set).where(eq(schema.orderUpdates.id, updateId));
+      }
+      await audit(
+        entityOf[kind],
+        id,
+        remove ? "tracking:hapus" : "tracking:ubah",
+        { message: u.message, isPublic: u.isPublic, fileId: u.fileId },
+        remove ? null : set,
+      );
+      revalidateOrder(kind, id, await orderCode(kind, id));
+    },
+    remove ? "Kabar tracking dihapus." : "Kabar tracking disimpan.",
+  );
+}

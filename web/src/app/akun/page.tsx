@@ -2,7 +2,7 @@ import Link from "next/link";
 import { desc, eq, inArray, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PublicFlash } from "@/components/public-flash";
-import { Check, OWNER_WA, SectionHeading } from "@/components/public-shell";
+import { Check, SectionHeading } from "@/components/public-shell";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, btn, Empty, Tabs } from "@/components/ui";
@@ -357,7 +357,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               Pesan tiket baru
             </Link>
             <a
-              href={waLink(OWNER_WA(), "Assalamualaikum Temantiket, saya mau tanya soal order saya.")}
+              href={waLink(settings.business.ownerWa, "Assalamualaikum Temantiket, saya mau tanya soal order saya.")}
               target="_blank"
               rel="noopener noreferrer"
               className="block py-3 text-sm font-semibold text-brand-700"

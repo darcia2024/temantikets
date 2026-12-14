@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/legal-page";
-import { OWNER_WA } from "@/components/public-shell";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export const metadata = {
@@ -203,7 +203,7 @@ const sections = (wa: string): LegalSection[] => [
   },
 ];
 
-export default function PrivasiPage() {
+export default async function PrivasiPage() {
   return (
     <LegalPage
       title="Kebijakan Privasi"
@@ -211,7 +211,7 @@ export default function PrivasiPage() {
       updated="14 Desember 2026"
       sections={sections(
         waLink(
-          OWNER_WA(),
+          (await siteInfo()).ownerWa,
           "Assalamualaikum Temantiket, saya mau tanya soal data pribadi saya.",
         ),
       )}

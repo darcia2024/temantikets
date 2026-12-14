@@ -1,8 +1,28 @@
-import { postOwnerUpdate } from "@/app/tracking-actions";
-import { orderUpdates, type OrderKind } from "@/lib/tracking";
+import { changeUpdate, postOwnerUpdate } from "@/app/tracking-actions";
+import { orderUpdates, type OrderKind, type OrderUpdateView } from "@/lib/tracking";
 import { OrderTimeline } from "./order-timeline";
 import { TrackingForm } from "./tracking-form";
-import { Card, SectionTitle } from "./ui";
+import { SubmitButton } from "./submit-button";
+import { Card, SectionTitle, Textarea } from "./ui";
+
+const editor = (u: OrderUpdateView) => (
+  <details className="mt-1">
+    <summary className="cursor-pointer py-1 text-xs font-semibold text-brand-700">Ubah</summary>
+    <form action={changeUpdate.bind(null, u.id)} className="mt-2 space-y-3">
+      <Textarea name="message" aria-label="Isi kabar" rows={3} defaultValue={u.message} maxLength={1000} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="isPublic" defaultChecked={u.isPublic} className="h-4 w-4" />
+        Tampil ke customer
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton variant="secondary">Simpan</SubmitButton>
+        <SubmitButton variant="danger" name="do" value="hapus" confirm="Hapus kabar ini?">
+          Hapus
+        </SubmitButton>
+      </div>
+    </form>
+  </details>
+);
 
 /** Admin order page: tracking timeline (owner + agent updates) and a form to post one. */
 export async function AdminTrackingSection({
@@ -24,7 +44,7 @@ export async function AdminTrackingSection({
       </SectionTitle>
       <Card className="space-y-5">
         <div id="tracking">
-          <OrderTimeline updates={recent} showVisibility tone="admin" showPhotos={!documentationHref} />
+          <OrderTimeline updates={recent} showVisibility tone="admin" editor={editor} showPhotos={!documentationHref} />
         </div>
         {documentationHref && (
           <div className="flex flex-wrap items-center gap-3">
@@ -44,7 +64,7 @@ export async function AdminTrackingSection({
               Riwayat tracking ({history.length})
             </summary>
             <div className="mt-3">
-              <OrderTimeline updates={history} showVisibility tone="admin" />
+              <OrderTimeline updates={history} showVisibility tone="admin" editor={editor} />
             </div>
           </details>
         )}

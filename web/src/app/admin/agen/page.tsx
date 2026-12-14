@@ -29,9 +29,53 @@ import {
   recordAgentPayout,
   setAgentStatus,
   toggleMission,
+  updateMission,
 } from "./actions";
 
 export const metadata = { title: "Agen" };
+
+function MissionFields({
+  m,
+}: {
+  m?: { title: string; points: number; endsOn: string | null; description: string | null };
+}) {
+  return (
+    <>
+          <div className="grid gap-3 sm:grid-cols-2 sm:[&>:first-child]:col-span-2">
+            <Field label="Judul misi">
+              <Input
+                name="title"
+                required
+                placeholder="Bawa 3 customer baru bulan ini"
+                maxLength={80}
+                defaultValue={m?.title}
+              />
+            </Field>
+            <Field label="Hadiah (poin)">
+              <Input
+                name="points"
+                type="number"
+                min={1}
+                required
+                placeholder="500"
+                defaultValue={m?.points}
+              />
+            </Field>
+            <Field label="Berlaku sampai (opsional)">
+              <Input name="endsOn" type="date" defaultValue={m?.endsOn ?? ""} />
+            </Field>
+          </div>
+          <Field label="Keterangan (opsional)">
+            <Input
+              name="description"
+              placeholder="Syarat: customer sudah issued / lunas"
+              maxLength={300}
+              defaultValue={m?.description ?? ""}
+            />
+          </Field>
+    </>
+  );
+}
 
 export default async function AgentsPage({
   searchParams,
@@ -194,6 +238,7 @@ export default async function AgentsPage({
                         <Select name="kind" defaultValue="cair">
                           <option value="cair">Dicairkan</option>
                           <option value="koreksi">Tambah (koreksi)</option>
+                          <option value="kurang">Kurangi (koreksi)</option>
                         </Select>
                       </Field>
                       <Field label="Mata uang">
@@ -311,7 +356,11 @@ export default async function AgentsPage({
                     })}
                   </div>
                 )}
-                        <div className="flex flex-wrap gap-2">
+                        <form action={updateMission.bind(null, m.id)} className="space-y-3">
+                          <MissionFields m={m} />
+                          <SubmitButton>Simpan perubahan</SubmitButton>
+                        </form>
+                        <div className="flex flex-wrap gap-2 border-t border-ink/15 pt-3">
                   {m.active && doneCount < active.length && (
                     <form action={giveMissionPointsToAll.bind(null, m.id)}>
                       <SubmitButton
@@ -337,35 +386,7 @@ export default async function AgentsPage({
             <details className="mt-2 rounded-2xl bg-brand-50 p-4">
               <summary className="cursor-pointer font-semibold">Buat misi baru</summary>
         <form action={createMission} className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 sm:[&>:first-child]:col-span-2">
-            <Field label="Judul misi">
-              <Input
-                name="title"
-                required
-                placeholder="Bawa 3 customer baru bulan ini"
-                maxLength={80}
-              />
-            </Field>
-            <Field label="Hadiah (poin)">
-              <Input
-                name="points"
-                type="number"
-                min={1}
-                required
-                placeholder="500"
-              />
-            </Field>
-            <Field label="Berlaku sampai (opsional)">
-              <Input name="endsOn" type="date" />
-            </Field>
-          </div>
-          <Field label="Keterangan (opsional)">
-            <Input
-              name="description"
-              placeholder="Syarat: customer sudah issued / lunas"
-              maxLength={300}
-            />
-          </Field>
+          <MissionFields />
           <SubmitButton>Simpan misi</SubmitButton>
         </form>
             </details>

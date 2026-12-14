@@ -72,7 +72,7 @@ export default async function StudentVisaListPage({
         : "Berkas sudah dicek";
     }
     if (s.status === "diproses" && s.submittedAt)
-      return `Perkiraan jadi ${fmtDate(visaEstimate(s.submittedAt))}`;
+      return `Perkiraan jadi ${fmtDate(visaEstimate(s.submittedAt, settings.business.studentDays))}`;
     if (s.status === "dikirim") return `${s.courier}, resi ${s.trackingNo}`;
     if (s.status === "visa_jadi" && !s.shippingAddress) return "Alamat pengiriman belum diisi";
     return studentTodo[s.status];

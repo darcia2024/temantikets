@@ -362,11 +362,25 @@ export async function updateStudentOrder(id: number, formData: FormData) {
       const s = await load(id);
       const priceIdr = parseAmount(formData.get("priceIdr"));
       if (!priceIdr || priceIdr <= 0) fail("Harga harus lebih dari 0.");
+      // Corrections only: these fields exist once the step that fills them is done.
+      const day = s.submittedAt ? str(formData, "submittedOn") : null;
+      if (day) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayWib())
+          fail("Tanggal berkas masuk tidak valid.");
+        if (!isSubmissionDay(day)) fail("Berkas hanya bisa masuk hari Senin sampai Kamis.");
+      }
       const [after] = await db
         .update(schema.studentVisas)
         .set({
           priceIdr,
           notes: str(formData, "notes"),
+          ...(day ? { submittedAt: localToUtc(`${day}T09:00`, TZ_WIB) } : {}),
+          ...(s.trackingNo
+            ? {
+                courier: reqStr(formData, "courier", "Kurir"),
+                trackingNo: reqStr(formData, "trackingNo", "Nomor resi"),
+              }
+            : {}),
           updatedAt: new Date(),
         })
         .where(eq(schema.studentVisas.id, id))

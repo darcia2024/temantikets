@@ -3,6 +3,7 @@ import { Panel, Steps } from "@/components/public-shell";
 import { PublicFlash } from "@/components/public-flash";
 import { WaButton } from "@/components/ui";
 import { getMember } from "@/lib/member";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Masuk akun" };
@@ -12,7 +13,7 @@ export default async function AkunMasuk({
 }: PageProps<"/akun/masuk">) {
   if (await getMember()) redirect("/akun");
   const sp = await searchParams;
-  const ownerWa = process.env.OWNER_WA || "6281311506025";
+  const { ownerWa } = await siteInfo();
   return (
     <>
       <PublicFlash sp={sp} />

@@ -16,6 +16,7 @@ import {
 import { destroySession, requireOwner } from "@/lib/auth";
 import { demoCount } from "@/lib/demo";
 import { getSettings } from "@/lib/settings";
+import { updateContact, updateFaqs, updateRules, updateTariff } from "./actions";
 import { clearDemoData, fillDemoData } from "../demo-actions";
 import { appUrl } from "@/lib/wa";
 
@@ -29,9 +30,9 @@ async function logout() {
 }
 
 /** One setting: what it is on the left, its controls on the right. */
-function Setting({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+function Setting({ id, title, note, children }: { id?: string; title: string; note: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-14 gap-y-4 border-t border-ink/15 py-7 lg:grid-cols-[18rem_minmax(0,44rem)] lg:py-9">
+    <section id={id} className="grid scroll-mt-20 gap-x-14 gap-y-4 border-t border-ink/15 py-7 lg:grid-cols-[18rem_minmax(0,44rem)] lg:py-9">
       <div>
         <h2 className="text-lg font-bold leading-tight">{title}</h2>
         <p className="mt-1 text-sm text-ink/70">{note}</p>
@@ -40,6 +41,17 @@ function Setting({ title, note, children }: { title: string; note: string; child
     </section>
   );
 }
+
+const sections = [
+  ["kontak", "Kontak"],
+  ["tarif", "Tarif VOA"],
+  ["waktu", "Batas dan lama proses"],
+  ["rekening", "Rekening dan poin"],
+  ["harga", "Harga, komisi, testimoni"],
+  ["faq", "Pertanyaan umum"],
+] as const;
+const jump =
+  "py-1.5 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
 // The sidebar already lists the first six on a computer.
 const links = [
@@ -90,10 +102,16 @@ export default async function MorePage({
 }: PageProps<"/admin/lainnya">) {
   const sp = await searchParams;
   const [settings, demo] = await Promise.all([getSettings(), demoCount()]);
+  const { business } = settings;
+  // Always a spare line to add a tariff.
+  const tierRows = [
+    ...settings.voaTiers,
+    ...Array<null>(Math.max(1, 4 - settings.voaTiers.length)).fill(null),
+  ];
   const mandubToken = process.env.MANDUB_TOKEN;
   return (
     <>
-      <PageHeader title="Pengaturan" note="Harga, poin, komisi, dan link yang dibagikan." />
+      <PageHeader title="Pengaturan" note="Kontak, harga, aturan, dan tulisan yang tampil di website." />
       <Flash sp={sp} />
       <ul className="mb-7 divide-y divide-ink/10 lg:flex lg:gap-8 lg:divide-y-0">
         {links.map((l, i) => (
@@ -112,104 +130,110 @@ export default async function MorePage({
         ))}
       </ul>
 
-      <div id="data-contoh" className="scroll-mt-20" />
-      <Setting title="Data contoh" note="Untuk melihat semua halaman terisi sebelum ada order asli.">
-        <div className="space-y-3 text-sm">
-        <p className="text-ink/75">
-          Isi aplikasi dengan data contoh untuk melihat semua halaman terisi:
-          ±25 customer, 3 agen, 20 tiket, 10 VOA, pembayaran 6 bulan, komisi,
-          misi, request, dan bukti transfer. Semua bertanda{" "}
-          <span className="font-medium">(contoh)</span> dan nomor WA fiktif,
-          jadi tidak ada pesan yang nyasar.
-        </p>
-        <p className="font-medium">
-          {demo > 0
-            ? `Sekarang ada data contoh (${demo} customer).`
-            : "Belum ada data contoh."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {demo === 0 ? (
-            <form action={fillDemoData}>
-              <SubmitButton>Isi data contoh</SubmitButton>
-            </form>
-          ) : (
-            <form action={clearDemoData}>
-              <SubmitButton
-                variant="danger"
-                confirm="Hapus semua data contoh? Data asli tidak tersentuh."
+      <nav aria-label="Bagian pengaturan" className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {sections.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className={jump}>
+            {label}
+          </a>
+        ))}
+        <Link href="/admin/kas" className={jump}>
+          Kurs dan modal VOA
+        </Link>
+      </nav>
+
+      <Setting id="kontak" title="Kontak" note="Tombol WhatsApp dan Instagram di semua halaman website.">
+        <form action={updateContact} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Nomor WhatsApp" hint="Semua tombol chat di website menuju nomor ini.">
+              <Input name="ownerWa" type="tel" required defaultValue={`+${business.ownerWa}`} />
+            </Field>
+            <Field label="Instagram" hint="Kosongkan kalau tidak mau ditampilkan.">
+              <Input name="instagram" defaultValue={business.instagram} placeholder="temantiket.co" />
+            </Field>
+          </div>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </form>
+      </Setting>
+
+      <Setting
+        id="tarif"
+        title="Tarif VOA"
+        note="Dipakai di website dan hitungan order baru. Order lama tetap memakai tarif waktu dibuat."
+      >
+        <form action={updateTariff} className="space-y-3">
+          <div className="space-y-2">
+            <div className="grid grid-cols-[4.5rem_5.5rem_minmax(0,1fr)] gap-2 text-sm font-medium text-ink/80 sm:grid-cols-[7rem_7rem_minmax(0,1fr)] sm:gap-3">
+              <span>Mulai (orang)</span>
+              <span className="self-end">US$ / orang</span>
+              <span className="self-end">Nama tarif</span>
+            </div>
+            {tierRows.map((t, i) => (
+              <div
+                key={i}
+                className="grid grid-cols-[4.5rem_5.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[7rem_7rem_minmax(0,1fr)] sm:gap-3"
               >
-                Hapus semua data contoh
-              </SubmitButton>
-            </form>
-          )}
-        </div>
-        <p className="text-xs text-ink/60">
-          Hapus data contoh sebelum mulai mencatat order asli, supaya laporan
-          dan KPI bersih.
-        </p>
-        </div>
+                <Input
+                  name="tierMin"
+                  inputMode="numeric"
+                  aria-label={`Tarif ${i + 1}: mulai berapa orang`}
+                  defaultValue={t?.minPax ?? ""}
+                />
+                <Input
+                  name="tierRate"
+                  inputMode="decimal"
+                  aria-label={`Tarif ${i + 1}: US$ per orang`}
+                  defaultValue={t?.rateUsd ?? ""}
+                />
+                <Input
+                  name="tierLabel"
+                  maxLength={40}
+                  aria-label={`Tarif ${i + 1}: nama`}
+                  defaultValue={t?.label ?? ""}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-ink/65">
+            Tiap tarif berlaku sampai tarif berikutnya mulai. Harga kosong artinya nego. Kosongkan satu
+            baris untuk menghapusnya.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <Field label="Tahun tarif">
+              <Input name="tariffYear" inputMode="numeric" required defaultValue={business.tariffYear} />
+            </Field>
+            <Field label="Keterangan di bawah tarif">
+              <Input name="allInNote" required maxLength={200} defaultValue={business.allInNote} />
+            </Field>
+          </div>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </form>
       </Setting>
 
-      <Setting title="Link untuk dibagikan" note="Alamat yang lo kirim ke customer dan tim Kairo.">
-        <div className="space-y-3 text-sm">
-        <div>
-          <p className="font-medium">Form request tiket (untuk customer)</p>
-          <a
-            className="break-all text-brand-700 underline"
-            href="/request"
-            target="_blank"
-          >
-            {appUrl("/request")}
-          </a>
-        </div>
-        <div>
-          <p className="font-medium">
-            Papan Mandub (rahasia, hanya untuk tim Kairo)
-          </p>
-          {mandubToken ? (
-            <a
-              className="break-all text-brand-700 underline"
-              href={`/mandub/${mandubToken}`}
-              target="_blank"
-            >
-              {appUrl(`/mandub/${mandubToken}`)}
-            </a>
-          ) : (
-            <p className="text-red-700">MANDUB_TOKEN belum diisi.</p>
-          )}
-        </div>
-        <div>
-          <p className="font-medium">Lacak Order VOA (untuk customer)</p>
-          <a
-            className="break-all text-brand-700 underline"
-            href="/lacak"
-            target="_blank"
-          >
-            {appUrl("/lacak")}
-          </a>
-          <p className="text-xs text-gray-500">
-            Customer masukkan kode order (VOA-xxxx-xxxx). Link per order juga
-            ikut di pesan konfirmasi VOA.
-          </p>
-        </div>
-        <div>
-          <p className="font-medium">Akun member (untuk customer)</p>
-          <a
-            className="break-all text-brand-700 underline"
-            href="/akun"
-            target="_blank"
-          >
-            {appUrl("/akun")}
-          </a>
-          <p className="text-xs text-gray-500">
-            Customer masuk lewat link login yang lo kirim dari halaman customer
-            (tombol &quot;Kirim link login via WA&quot;).
-          </p>
-        </div>
-        </div>
+      <Setting
+        id="waktu"
+        title="Batas dan lama proses"
+        note="Dipakai di website, halaman lacak, pesan WhatsApp, dan peringatan jadwal mepet."
+      >
+        <form action={updateRules} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="VOA paling lambat H-" hint="Hari kalender sebelum tiba.">
+              <Input name="noticeDays" inputMode="numeric" required defaultValue={business.noticeDays} />
+            </Field>
+            <Field label="Visa Entry Student" hint="Berapa hari sampai visa jadi.">
+              <Input name="studentDays" inputMode="numeric" required defaultValue={business.studentDays} />
+            </Field>
+            <Field label="OK to Board tercepat" hint="Hari kerja.">
+              <Input name="otbMinDays" inputMode="numeric" required defaultValue={business.otbMinDays} />
+            </Field>
+            <Field label="OK to Board terlama" hint="Hari kerja.">
+              <Input name="otbMaxDays" inputMode="numeric" required defaultValue={business.otbMaxDays} />
+            </Field>
+          </div>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </form>
       </Setting>
 
-      <Setting title="Akun member, link bayar &amp; poin" note="Rekening transfer dan aturan poin customer.">
+      <Setting id="rekening" title="Akun member, link bayar &amp; poin" note="Rekening transfer dan aturan poin customer.">
         <div>
         <form action={updateMemberSettings} className="space-y-3">
           <Field
@@ -264,7 +288,7 @@ export default async function MorePage({
         </div>
       </Setting>
 
-      <Setting title="Penawaran, agen &amp; testimoni" note="Harga layanan, komisi agen, dan testimoni di halaman depan.">
+      <Setting id="harga" title="Penawaran, agen &amp; testimoni" note="Harga layanan, komisi agen, dan testimoni di halaman depan.">
         <div>
         <form action={updateOfferSettings} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -335,24 +359,140 @@ export default async function MorePage({
         </div>
       </Setting>
 
-      <Setting title="Tarif VOA" note="Harga per orang menurut jumlah rombongan.">
-        <div className="text-sm">
-        {settings.voaTiers.map((t) => (
-          <p key={t.label} className="flex justify-between py-1">
-            <span>
-              {t.label} (
-              {t.maxPax == null
-                ? `${t.minPax}+`
-                : t.minPax === t.maxPax
-                  ? t.minPax
-                  : `${t.minPax}-${t.maxPax}`}{" "}
-              orang)
-            </span>
-            <span className="font-medium">
-              {t.rateUsd != null ? `$${t.rateUsd}/orang` : "Nego"}
-            </span>
+      <Setting id="faq" title="Pertanyaan umum" note="Bagian Sering ditanya di halaman depan.">
+        <form action={updateFaqs} className="space-y-3">
+          <p className="text-sm text-ink/75">
+            Tulis {"{batas}"}, {"{otb}"}, atau {"{visa}"} di jawaban supaya angkanya ikut Batas dan lama
+            proses. Kosongkan pertanyaan dan jawaban untuk menghapus.
           </p>
-        ))}
+          <div className="divide-y divide-ink/15 border-y border-ink/15">
+            {[...settings.faqs, null, null].map((f, i) => (
+              <details key={i} className="py-1">
+                <summary className="cursor-pointer py-2 text-sm font-semibold">
+                  {f?.q ?? "+ Pertanyaan baru"}
+                </summary>
+                <div className="space-y-3 pb-4 pt-1">
+                  <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3">
+                    <Field label="Urutan">
+                      <Input name="faqOrder" inputMode="numeric" defaultValue={i + 1} />
+                    </Field>
+                    <Field label="Pertanyaan">
+                      <Input name="faqQ" maxLength={200} defaultValue={f?.q ?? ""} />
+                    </Field>
+                  </div>
+                  <Field label="Jawaban">
+                    <Textarea name="faqA" rows={4} maxLength={1500} defaultValue={f?.a ?? ""} />
+                  </Field>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Link tambahan (opsional)">
+                      <Input name="faqHref" defaultValue={f?.more?.href ?? ""} placeholder="/visa-student" />
+                    </Field>
+                    <Field label="Tulisan link">
+                      <Input name="faqLabel" maxLength={80} defaultValue={f?.more?.label ?? ""} />
+                    </Field>
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </form>
+      </Setting>
+
+      <Setting title="Link untuk dibagikan" note="Alamat yang lo kirim ke customer dan tim Kairo.">
+        <div className="space-y-3 text-sm">
+        <div>
+          <p className="font-medium">Form request tiket (untuk customer)</p>
+          <a
+            className="break-all text-brand-700 underline"
+            href="/request"
+            target="_blank"
+          >
+            {appUrl("/request")}
+          </a>
+        </div>
+        <div>
+          <p className="font-medium">
+            Papan Mandub (rahasia, hanya untuk tim Kairo)
+          </p>
+          {mandubToken ? (
+            <a
+              className="break-all text-brand-700 underline"
+              href={`/mandub/${mandubToken}`}
+              target="_blank"
+            >
+              {appUrl(`/mandub/${mandubToken}`)}
+            </a>
+          ) : (
+            <p className="text-red-700">MANDUB_TOKEN belum diisi.</p>
+          )}
+        </div>
+        <div>
+          <p className="font-medium">Lacak Order VOA (untuk customer)</p>
+          <a
+            className="break-all text-brand-700 underline"
+            href="/lacak"
+            target="_blank"
+          >
+            {appUrl("/lacak")}
+          </a>
+          <p className="text-xs text-gray-500">
+            Customer masukkan kode order (VOA-xxxx-xxxx). Link per order juga
+            ikut di pesan konfirmasi VOA.
+          </p>
+        </div>
+        <div>
+          <p className="font-medium">Akun member (untuk customer)</p>
+          <a
+            className="break-all text-brand-700 underline"
+            href="/akun"
+            target="_blank"
+          >
+            {appUrl("/akun")}
+          </a>
+          <p className="text-xs text-gray-500">
+            Customer masuk lewat link login yang lo kirim dari halaman customer
+            (tombol &quot;Kirim link login via WA&quot;).
+          </p>
+        </div>
+        </div>
+      </Setting>
+
+      <div id="data-contoh" className="scroll-mt-20" />
+      <Setting title="Data contoh" note="Untuk melihat semua halaman terisi sebelum ada order asli.">
+        <div className="space-y-3 text-sm">
+        <p className="text-ink/75">
+          Isi aplikasi dengan data contoh untuk melihat semua halaman terisi:
+          ±25 customer, 3 agen, 20 tiket, 10 VOA, pembayaran 6 bulan, komisi,
+          misi, request, dan bukti transfer. Semua bertanda{" "}
+          <span className="font-medium">(contoh)</span> dan nomor WA fiktif,
+          jadi tidak ada pesan yang nyasar.
+        </p>
+        <p className="font-medium">
+          {demo > 0
+            ? `Sekarang ada data contoh (${demo} customer).`
+            : "Belum ada data contoh."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {demo === 0 ? (
+            <form action={fillDemoData}>
+              <SubmitButton>Isi data contoh</SubmitButton>
+            </form>
+          ) : (
+            <form action={clearDemoData}>
+              <SubmitButton
+                variant="danger"
+                confirm="Hapus semua data contoh? Data asli tidak tersentuh."
+              >
+                Hapus semua data contoh
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+        <p className="text-xs text-ink/60">
+          Hapus data contoh sebelum mulai mencatat order asli, supaya laporan
+          dan KPI bersih.
+        </p>
         </div>
       </Setting>
 

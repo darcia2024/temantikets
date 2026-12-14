@@ -2,15 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { GuidePage, type GuideSection } from "@/components/guide-page";
 import { guideMetadata, guidePath } from "@/lib/guides";
-import { DEFAULT_SETTINGS, getSettings, type Settings } from "@/lib/settings";
-import { VISA_ALL_IN_NOTE, VISA_NOTICE_DAYS } from "@/lib/visa-policy";
+import { otbTime } from "@/lib/business";
+import type { Settings } from "@/lib/settings";
+import { siteSettings } from "@/lib/site-info";
 
 const SLUG = "visa-on-arrival-mesir-untuk-pelajar";
 
 export const metadata = guideMetadata(SLUG);
 export const revalidate = 600; // prices follow the admin settings, like the homepage
 
-const sections = ({ voaTiers }: Settings): GuideSection[] => [
+const sections = ({ voaTiers, business }: Settings): GuideSection[] => [
   {
     id: "siapa",
     title: "Apakah semua WNI bisa memakai Visa on Arrival?",
@@ -108,7 +109,7 @@ const sections = ({ voaTiers }: Settings): GuideSection[] => [
           halaman bayar di temantiket.app.
         </li>
         <li>
-          <strong>Kami urus OK to Board.</strong> Biasanya 3-4 hari kerja
+          <strong>Kami urus OK to Board.</strong> Biasanya {otbTime(business)}{" "}
           setelah DP masuk. Surat ini yang kamu tunjukkan saat check-in.{" "}
           <Link href={guidePath("apa-itu-ok-to-board")}>
             Baca penjelasan OK to Board
@@ -133,10 +134,10 @@ const sections = ({ voaTiers }: Settings): GuideSection[] => [
     body: (
       <>
         <p>
-          Paling lambat H-{VISA_NOTICE_DAYS} sebelum tiba di Mesir, dihitung
+          Paling lambat H-{business.noticeDays} sebelum tiba di Mesir, dihitung
           hari kalender dengan waktu Kairo. Contohnya, kalau kamu tiba tanggal
           20, dokumen lengkap harus sudah masuk paling lambat tanggal{" "}
-          {20 - VISA_NOTICE_DAYS}.
+          {20 - business.noticeDays}.
         </p>
         <p>
           Itu batas akhir, bukan waktu yang disarankan. Proses OK to Board
@@ -152,7 +153,7 @@ const sections = ({ voaTiers }: Settings): GuideSection[] => [
     body: (
       <>
         <p>
-          Tarif Temantiket 2027 <strong>all in</strong>: sudah termasuk biaya
+          Tarif Temantiket {business.tariffYear} <strong>all in</strong>: sudah termasuk biaya
           visa, OK to Board, dan pendampingan Mandub di Bandara Kairo.
         </p>
         <dl className="divide-y divide-ink/15 border-y border-ink/15">
@@ -225,7 +226,7 @@ const sections = ({ voaTiers }: Settings): GuideSection[] => [
 ];
 
 export default async function VoaStudentGuide() {
-  const settings = await getSettings().catch(() => DEFAULT_SETTINGS);
+  const settings = await siteSettings();
   const rates = settings.voaTiers.flatMap((t) => t.rateUsd ?? []);
   const cheapest = rates.length > 0 ? Math.min(...rates) : null;
   return (
@@ -235,7 +236,7 @@ export default async function VoaStudentGuide() {
       answer={
         <p>
           Siapkan foto paspor dan tiket pesawat, lalu kirim paling lambat{" "}
-          {VISA_NOTICE_DAYS} hari sebelum tiba di Mesir. Sebelum terbang, kamu
+          {settings.business.noticeDays} hari sebelum tiba di Mesir. Sebelum terbang, kamu
           perlu OK to Board dulu. Visanya diurus saat kamu mendarat di Kairo.
         </p>
       }
@@ -244,7 +245,7 @@ export default async function VoaStudentGuide() {
           <strong>Tidak mau repot?</strong> Temantiket mengurus OK to Board dan
           menjemputmu di Bandara Kairo
           {cheapest != null && <>, mulai US${cheapest} per orang</>}.{" "}
-          {VISA_ALL_IN_NOTE}
+          {settings.business.allInNote}
         </>
       }
       sections={sections(settings)}

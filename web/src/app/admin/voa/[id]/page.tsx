@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { ItineraryCard } from "@/components/itinerary-card";
 import { getDb, schema } from "@/db";
+import { MANDUB_STATUS } from "@/db/schema";
 import { PaymentsSection } from "@/components/payments-section";
 import { DetailColumns, NextStep } from "@/components/admin-list";
 import { OrderProgress, voaShortSteps } from "@/components/order-progress";
@@ -15,11 +16,13 @@ import {
   btn,
   Card,
   Empty,
+  Field,
   Input,
   NoteBlock,
   PageHeader,
   Row,
   SectionTitle,
+  Select,
   WaButton,
 } from "@/components/ui";
 import { deleteFile } from "@/app/admin/tiket/actions";
@@ -39,11 +42,12 @@ import {
   voaTodoOf,
 } from "@/lib/status";
 import { addBusinessDays, fmtDate, fmtDateTime, fmtTime, TZ_CAIRO } from "@/lib/time";
-import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
+import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
 import { appUrl, passportWarning, voaTemplates, waLink } from "@/lib/wa";
 import {
   deleteVoa,
   setVoaDocs,
+  setVoaMandub,
   setVoaPassengers,
   setVoaPayPlan,
   setVoaStatus,
@@ -157,14 +161,14 @@ export default async function VoaPage({
     .map((f) => appUrl(`/f/${f.shareToken}`));
   const back = `/admin/voa/${id}`;
 
-  // OK to Board takes 3-4 working days from DP. Warn when the flight is too close.
+  // OK to Board takes a few working days from DP (Pengaturan). Warn when the flight is too close.
   const otbEta =
-    v.status === "dp" && v.dpAt ? addBusinessDays(v.dpAt, 4) : null;
+    v.status === "dp" && v.dpAt ? addBusinessDays(v.dpAt, settings.business.otbMaxDays) : null;
   const tooClose =
     v.arrivalAt &&
     ((otbEta && v.arrivalAt < otbEta) ||
       (["konfirmasi", "dokumen"].includes(v.status) &&
-        !isVisaSubmissionTimely(v.arrivalAt)));
+        !isVisaSubmissionTimely(v.arrivalAt, new Date(), settings.business.noticeDays)));
   const otherPlan = v.payPlan === "dp" ? "akhir" : "dp";
 
   return (
@@ -220,7 +224,7 @@ export default async function VoaPage({
       <Flash sp={sp} legacy={errors} />
       {tooClose && (
         <p className="mb-3 rounded-xl bg-brand-200 p-4 text-sm font-semibold text-navy">
-          {VISA_SUBMISSION_RULE} Jadwal order ini terlalu dekat; cek progres pengurusannya.
+          {visaSubmissionRule(settings.business.noticeDays)} Jadwal order ini terlalu dekat; cek progres pengurusannya.
         </p>
       )}
 
@@ -246,7 +250,7 @@ export default async function VoaPage({
               <>
             {["konfirmasi", "dokumen", "dp"].includes(v.status) && (
             <WaButton
-              href={waLink(customer.wa, voaTemplates.konfirmasi(customer.name, v))}
+              href={waLink(customer.wa, voaTemplates.konfirmasi(customer.name, v, settings.business))}
             >
               Konfirmasi + minta dokumen
             </WaButton>
@@ -255,7 +259,7 @@ export default async function VoaPage({
               <WaButton
                 href={waLink(
                   customer.wa,
-                  voaTemplates.tagihanDp(customer.name, v, bill, invoiceUrl),
+                  voaTemplates.tagihanDp(customer.name, v, bill, invoiceUrl, settings.business),
                 )}
               >
                 Kirim invoice DP
@@ -525,7 +529,7 @@ export default async function VoaPage({
           Ubah detail order
         </summary>
         <form action={updateVoa.bind(null, id)} className="mt-4 space-y-4">
-          <VoaFields v={v} tiers={settings.voaTiers} />
+          <VoaFields v={v} tiers={settings.voaTiers} noticeDays={settings.business.noticeDays} />
         </form>
         {(v.status === "konfirmasi" || v.status === "batal") && (
           <form
@@ -578,6 +582,28 @@ export default async function VoaPage({
           {v.mandubNote && <Row label="Catatan Mandub">{v.mandubNote}</Row>}
           {v.cancelReason && <Row label="Alasan batal">{v.cancelReason}</Row>}
         </dl>
+        {v.status !== "batal" && (
+          <details className="mt-1 text-sm">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4">
+              Ubah status Mandub
+            </summary>
+            <form action={setVoaMandub.bind(null, id)} className="mt-2 space-y-3">
+              <Field label="Status" hint="Order yang sudah lunas ikut pindah tahap.">
+                <Select name="mandubStatus" defaultValue={v.mandubStatus}>
+                  {MANDUB_STATUS.map((m) => (
+                    <option key={m} value={m}>
+                      {mandubStatusMeta[m].label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Catatan Mandub">
+                <Input name="mandubNote" defaultValue={v.mandubNote ?? ""} maxLength={500} />
+              </Field>
+              <SubmitButton variant="secondary">Simpan</SubmitButton>
+            </form>
+          </details>
+        )}
       <a
         className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 sm:hidden"
         href={`/lacak/${v.code}`}

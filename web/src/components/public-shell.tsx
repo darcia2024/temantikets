@@ -4,16 +4,15 @@ import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { photos, type PhotoName } from "@/lib/photos";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
-
-export const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
 
 /**
  * Frame for every customer-facing page, matching the landing page: brand-blue
  * full-width header with a travel photo fading into it, then plain content on
  * white, separated by rules and space rather than cards.
  */
-export function PublicShell({
+export async function PublicShell({
   eyebrow,
   top,
   bottom,
@@ -44,6 +43,7 @@ export function PublicShell({
   children: ReactNode;
 }) {
   const p = photo ? photos[photo] : null;
+  const { ownerWa } = await siteInfo();
   return (
     <div className="public-app min-h-dvh bg-white text-base text-ink">
       <div>
@@ -68,7 +68,7 @@ export function PublicShell({
           <SiteNav
             logo={<Logo tone="white" size={28} />}
             waHref={waLink(
-              OWNER_WA(),
+              ownerWa,
               "Assalamualaikum Temantiket, saya mau tanya.",
             )}
           />
@@ -263,7 +263,7 @@ export function Steps({
 }
 
 /** Help note with a WhatsApp link. */
-export function HelpCard({
+export async function HelpCard({
   title,
   body,
   waText,
@@ -272,6 +272,7 @@ export function HelpCard({
   body: string;
   waText: string;
 }) {
+  const { ownerWa } = await siteInfo();
   return (
     <div className="border-t border-ink/15 pt-5 sm:pt-8">
       <p className="text-lg font-bold leading-tight sm:text-xl tracking-[-0.022em]">
@@ -279,7 +280,7 @@ export function HelpCard({
       </p>
       <p className="mt-0.5 text-sm text-ink/75 sm:mt-1">{body}</p>
       <a
-        href={waLink(OWNER_WA(), waText)}
+        href={waLink(ownerWa, waText)}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-1 inline-block py-1 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700"

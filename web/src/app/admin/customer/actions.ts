@@ -107,7 +107,10 @@ export async function updateCustomer(id: number, formData: FormData) {
     back,
     async () => {
       const db = await getDb();
-      const values = customerFields(formData);
+      const values = {
+        ...customerFields(formData),
+        agentBank: str(formData, "agentBank")?.slice(0, 200) ?? null,
+      };
       const taken = await db.query.customers.findFirst({
         where: eq(schema.customers.wa, values.wa),
       });

@@ -2,13 +2,13 @@ import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Currency } from "@/db/schema";
-import { deletePayment, recordPayment } from "@/app/admin/kas/actions";
+import { deletePayment, recordPayment, updatePayment } from "@/app/admin/kas/actions";
 import { orderLines } from "@/lib/ledger";
 import { OrderMoney } from "./order-table";
 import { fmtMoney } from "@/lib/money";
 import { targetIs, type PayTarget } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDateTime, todayWib } from "@/lib/time";
 import { appUrl, templates, waLink } from "@/lib/wa";
 import { SubmitButton } from "./submit-button";
 import { Badge, Card, Empty, Field, Input, SectionTitle, Select } from "./ui";
@@ -39,6 +39,7 @@ export async function PaymentsSection({
 }) {
   const db = await getDb();
   const settings = await getSettings();
+  const today = todayWib();
   const [line] = await orderLines(settings, target);
   const rows = await db
     .select()
@@ -60,9 +61,10 @@ targetIs(schema.payments, target)    )
             return (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-3 px-4 py-3"
+                className="px-4 py-3"
               >
-                <div>
+                <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="font-medium">
                     {fmtMoney(p.amount, p.currency)}{" "}
                     <Badge tone={p.kind === "refund" ? "red" : "green"}>
@@ -77,6 +79,7 @@ targetIs(schema.payments, target)    )
                         : p.method}{" "}
                     · {fmtDateTime(p.receivedAt)}
                   </p>
+                  {p.note && <p className="text-xs wrap-anywhere text-ink/70">{p.note}</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
                   <Link
@@ -113,6 +116,38 @@ targetIs(schema.payments, target)    )
                     </SubmitButton>
                   </form>
                 </div>
+                </div>
+                <details className="mt-1">
+                  <summary className="cursor-pointer py-1 text-xs font-semibold text-brand-700">
+                    Ubah tanggal atau catatan
+                  </summary>
+                  <form action={updatePayment.bind(null, p.id, back)} className="mt-2 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Tanggal uang masuk">
+                        <Input
+                          name="receivedOn"
+                          type="date"
+                          required
+                          max={today}
+                          defaultValue={todayWib(p.receivedAt)}
+                        />
+                      </Field>
+                      {p.method === "tunai" && (
+                        <Field label="Dipegang oleh">
+                          <Select name="receivedBy" defaultValue={p.receivedBy ?? "owner"}>
+                            {[...new Set([...settings.cashHolders, p.receivedBy ?? "owner"])].map((h) => (
+                              <option key={h}>{h}</option>
+                            ))}
+                          </Select>
+                        </Field>
+                      )}
+                    </div>
+                    <Field label="Catatan" hint="Nominal salah? Hapus lalu catat ulang, supaya sisa tagihan ikut dihitung lagi.">
+                      <Input name="note" defaultValue={p.note ?? ""} />
+                    </Field>
+                    <SubmitButton variant="secondary">Simpan</SubmitButton>
+                  </form>
+                </details>
               </div>
             );
           })}
@@ -161,6 +196,9 @@ targetIs(schema.payments, target)    )
               </Field>
             </div>
           </div>
+          <Field label="Tanggal uang masuk" hint="Ganti kalau uangnya masuk sebelum hari ini.">
+            <Input name="receivedOn" type="date" max={today} defaultValue={today} required />
+          </Field>
           <Field
             label="Uang tunai dipegang oleh"
             hint="Hanya untuk pembayaran tunai."

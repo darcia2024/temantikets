@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { otbTime, type Business } from "@/lib/business";
 import { guidePath } from "@/lib/guides";
 
 /** The visa process, in order. One person acts per step, so nobody has to guess whose turn it is. */
-const VOA_STEPS = [
+const voaSteps = (b: Business) => [
   {
     ours: false,
     title: "Kirim dokumen lewat WhatsApp",
-    when: "Paling lambat 5 hari sebelum tiba di Mesir",
+    when: `Paling lambat ${b.noticeDays} hari sebelum tiba di Mesir`,
     body: "Kami cek dokumennya, lalu kirim kode order untuk melacak prosesnya.",
   },
   {
@@ -18,7 +19,7 @@ const VOA_STEPS = [
   {
     ours: true,
     title: "Kami urus OK to Board",
-    when: "3-4 hari kerja setelah DP masuk",
+    when: `${otbTime(b)} setelah DP masuk`,
     body: "Ini surat persetujuan supaya kamu bisa naik pesawat ke Mesir. Kalau sudah terbit, filenya kami kirim ke WhatsApp-mu.",
   },
   {
@@ -51,9 +52,12 @@ const link =
  */
 export function VoaProcess({
   voidTicket,
+  business,
 }: {
+  business: Business;
   voidTicket?: { price: string; href: string };
 }) {
+  const steps = voaSteps(business);
   return (
     <div className="mt-12 sm:mt-24">
       <h3 className="text-xl font-bold tracking-[-0.02em] sm:text-3xl">
@@ -117,12 +121,12 @@ export function VoaProcess({
         <div>
           <h4 className="font-semibold sm:text-xl">Lalu ikuti 5 langkah ini</h4>
           <ol className="mt-3 sm:mt-5">
-            {VOA_STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <li
                 key={s.title}
                 className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 pb-6 last:pb-0 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-x-5 sm:pb-9"
               >
-                {i < VOA_STEPS.length - 1 && (
+                {i < steps.length - 1 && (
                   <span
                     aria-hidden
                     className="absolute bottom-0 left-4 top-8 w-px bg-white/35 sm:left-5 sm:top-10"

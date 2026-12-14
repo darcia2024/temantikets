@@ -19,6 +19,7 @@ import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, wibMonthStart, wibYearMonth } from "@/lib/time";
 import { appUrl, waLink } from "@/lib/wa";
+import { siteInfo } from "@/lib/site-info";
 
 export const metadata = { title: "Dashboard agen" };
 
@@ -197,7 +198,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
   const buyers = [...orders.values()].filter((o) => o.tiket + o.voa > 0).length;
 
   const link = appUrl(`/?ref=${code}`);
-  const ownerWa = process.env.OWNER_WA || "6281311506025";
+  const { ownerWa } = await siteInfo();
   const cair = waLink(
     ownerWa,
     `Assalamualaikum Temantiket, saya ${me.name} (agen ${code}) mau mencairkan komisi.\nSaldo di akun: ${fmtCommission(balance.IDR, "IDR")}` +

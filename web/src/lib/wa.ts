@@ -1,3 +1,4 @@
+import { otbTime, type Business } from "./business";
 import type { Bill } from "./invoice";
 import { fmtMoney } from "./money";
 import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "./time";
@@ -74,18 +75,18 @@ type VoaMsg = {
 };
 
 export const voaTemplates = {
-  konfirmasi: (name: string, v: VoaMsg) =>
+  konfirmasi: (name: string, v: VoaMsg, b: Business) =>
     `Assalamualaikum ${name}, order Visa on Arrival Mesir Anda sudah kami catat.\n\n` +
     `Kode order: ${v.code}\nJumlah: ${v.pax} orang\nEstimasi biaya: ${fmtMoney(v.totalUsd, "USD")}\n` +
     `Biaya ini all in: sudah termasuk biaya visa, OK to Board, dan pendampingan Mandub. Tidak ada bayar lagi di Bandara Kairo.\n\n` +
-    `Mohon kirim foto paspor (masa berlaku min. 6 bulan) dan tiket masuk & keluar Mesir. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo). Semua maskapai dapat diproses.\n` +
+    `Mohon kirim foto paspor (masa berlaku min. 6 bulan) dan tiket masuk & keluar Mesir. Pengajuan paling lambat H-${b.noticeDays} sebelum kedatangan di Mesir (${b.noticeDays} hari kalender, waktu Kairo). Semua maskapai dapat diproses.\n` +
     `Status order bisa dicek di: ${appUrl(`/lacak/${v.code}`)}` +
     sign,
 
-  tagihanDp: (name: string, v: VoaMsg, bill: Bill, invoice: string) =>
+  tagihanDp: (name: string, v: VoaMsg, bill: Bill, invoice: string, b: Business) =>
     `Assalamualaikum ${name}, dokumen untuk ${v.code} sudah lengkap.\n\n` +
     `Silakan bayar ${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` +
-    `Proses OK to Board dimulai setelah DP masuk (3-4 hari kerja).\n\n` +
+    `Proses OK to Board dimulai setelah DP masuk (${otbTime(b)}).\n\n` +
     `Invoice: ${invoice}\nSetelah transfer, kirim buktinya lewat link itu ya.` +
     sign,
 

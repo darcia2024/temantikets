@@ -100,7 +100,8 @@ export async function recordAgentPayout(
       const currency = str(formData, "currency") === "USD" ? "USD" : "IDR";
       const amount = parseAmount(formData.get("amount"));
       if (!amount || amount <= 0) fail("Isi nominal yang dicairkan.");
-      const kind = str(formData, "kind") === "koreksi" ? "koreksi" : "cair";
+      const typed = str(formData, "kind");
+      const kind = typed === "koreksi" || typed === "kurang" ? "koreksi" : "cair";
       const balance = (await agentBalance(c.id))[currency];
       if (kind === "cair" && amount > balance)
         fail(
@@ -112,7 +113,7 @@ export async function recordAgentPayout(
           agentId: c.id,
           kind,
           currency,
-          amount: kind === "cair" ? -amount : amount,
+          amount: typed === "koreksi" ? amount : -amount,
           note:
             str(formData, "note")?.slice(0, 200) ??
             (kind === "cair" ? "Pencairan komisi" : "Koreksi"),
@@ -127,33 +128,62 @@ export async function recordAgentPayout(
 
 // ---------- Missions ----------
 
+function missionFields(formData: FormData) {
+  const title = str(formData, "title")?.slice(0, 80);
+  if (!title) fail("Isi judul misi.");
+  const points = Math.trunc(Number(str(formData, "points")));
+  if (!Number.isFinite(points) || points <= 0 || points > 100_000)
+    fail("Poin harus angka 1 - 100.000.");
+  const endsOn = str(formData, "endsOn");
+  if (endsOn && !/^\d{4}-\d{2}-\d{2}$/.test(endsOn))
+    fail("Format tanggal tidak valid.");
+  return {
+    title,
+    points,
+    description: str(formData, "description")?.slice(0, 300) ?? null,
+    endsOn: endsOn ?? null,
+  };
+}
+
 export async function createMission(formData: FormData) {
   await requireOwner();
   await guard(
     BACK,
     async () => {
-      const title = str(formData, "title")?.slice(0, 80);
-      if (!title) fail("Isi judul misi.");
-      const points = Math.trunc(Number(str(formData, "points")));
-      if (!Number.isFinite(points) || points <= 0 || points > 100_000)
-        fail("Poin harus angka 1 - 100.000.");
-      const endsOn = str(formData, "endsOn");
-      if (endsOn && !/^\d{4}-\d{2}-\d{2}$/.test(endsOn))
-        fail("Format tanggal tidak valid.");
       const db = await getDb();
       const [m] = await db
         .insert(schema.agentMissions)
-        .values({
-          title,
-          points,
-          description: str(formData, "description")?.slice(0, 300) ?? null,
-          endsOn: endsOn ?? null,
-        })
+        .values(missionFields(formData))
         .returning();
       await audit("agent_mission", m.id, "create", null, m);
       revalidatePath(BACK);
+      revalidatePath("/akun/agen");
     },
     "Misi dibuat.",
+  );
+}
+
+/** Points already handed out keep their old amount. */
+export async function updateMission(missionId: number, formData: FormData) {
+  await requireOwner();
+  await guard(
+    BACK,
+    async () => {
+      const db = await getDb();
+      const before = await db.query.agentMissions.findFirst({
+        where: eq(schema.agentMissions.id, missionId),
+      });
+      if (!before) fail("Misi tidak ditemukan.");
+      const [after] = await db
+        .update(schema.agentMissions)
+        .set(missionFields(formData))
+        .where(eq(schema.agentMissions.id, missionId))
+        .returning();
+      await audit("agent_mission", missionId, "update", before, after);
+      revalidatePath(BACK);
+      revalidatePath("/akun/agen");
+    },
+    "Misi disimpan.",
   );
 }
 

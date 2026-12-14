@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { DEFAULT_BUSINESS, type Business } from "./business";
+import { DEFAULT_FAQS, type Faq } from "./faq";
 
 export type VoaTier = { label: string; minPax: number; maxPax: number | null; rateUsd: number | null };
 
@@ -17,6 +19,8 @@ export type Settings = {
   agent: AgentRules;
   offers: Offers;
   proof: Proof;
+  business: Business;
+  faqs: Faq[];
 };
 
 export type AgentRules = {
@@ -69,12 +73,18 @@ export const DEFAULT_SETTINGS: Settings = {
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
   offers: { voidTicketIdr: 200_000, studentVisaIdr: 1_300_000 },
   proof: { travelersBefore: 0, testimonials: [] },
+  business: DEFAULT_BUSINESS,
+  faqs: DEFAULT_FAQS,
 };
 
-export async function getSettings(): Promise<Settings> {
+async function savedSettings(): Promise<Partial<Settings>> {
   const db = await getDb();
   const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, "app") });
-  const saved = (row?.value as Partial<Settings>) ?? {};
+  return (row?.value as Partial<Settings>) ?? {};
+}
+
+export async function getSettings(): Promise<Settings> {
+  const saved = await savedSettings();
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
@@ -82,12 +92,14 @@ export async function getSettings(): Promise<Settings> {
     agent: { ...DEFAULT_SETTINGS.agent, ...saved.agent },
     offers: { ...DEFAULT_SETTINGS.offers, ...saved.offers },
     proof: { ...DEFAULT_SETTINGS.proof, ...saved.proof },
+    business: { ...DEFAULT_SETTINGS.business, ...saved.business },
   };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const db = await getDb();
-  const value = { ...(await getSettings()), ...patch };
+  // Only what was really typed in is stored, so untouched settings keep following the defaults.
+  const value = { ...(await savedSettings()), ...patch };
   await db
     .insert(schema.settings)
     .values({ key: "app", value })

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { GuidePage, type GuideSection } from "@/components/guide-page";
 import { guideMetadata, guidePath } from "@/lib/guides";
-import { VISA_NOTICE_DAYS } from "@/lib/visa-policy";
+import { otbTime, type Business } from "@/lib/business";
+import { siteInfo } from "@/lib/site-info";
 
 const SLUG = "apa-itu-ok-to-board";
 
 export const metadata = guideMetadata(SLUG);
 
-const sections: GuideSection[] = [
+const sections = (b: Business): GuideSection[] => [
   {
     id: "kenapa",
     title: "Kenapa perlu OK to Board?",
@@ -98,8 +99,8 @@ const sections: GuideSection[] = [
     body: (
       <>
         <p>
-          Di Temantiket, OK to Board biasanya terbit 3-4 hari kerja setelah
-          dokumen lengkap dan DP masuk. Batas pengajuannya H-{VISA_NOTICE_DAYS}{" "}
+          Di Temantiket, OK to Board biasanya terbit {otbTime(b)} setelah
+          dokumen lengkap dan DP masuk. Batas pengajuannya H-{b.noticeDays}{" "}
           sebelum tiba di Mesir, dihitung hari kalender dengan waktu Kairo.
         </p>
         <p>
@@ -152,7 +153,8 @@ const sections: GuideSection[] = [
   },
 ];
 
-export default function OkToBoardGuide() {
+export default async function OkToBoardGuide() {
+  const b = await siteInfo();
   return (
     <GuidePage
       slug={SLUG}
@@ -167,11 +169,11 @@ export default function OkToBoardGuide() {
       offer={
         <>
           <strong>Kami bisa mengurusnya untukmu.</strong> OK to Board biasanya
-          terbit 3-4 hari kerja, dan kamu dijemput petugas kami di Bandara
+          terbit {otbTime(b)}, dan kamu dijemput petugas kami di Bandara
           Kairo.
         </>
       }
-      sections={sections}
+      sections={sections(b)}
       cta={{
         title: "Sudah punya tanggal berangkat?",
         body: "Kirim foto paspor dan tiketmu. Kami cek dulu dokumennya, baru kamu putuskan mau lanjut atau tidak.",

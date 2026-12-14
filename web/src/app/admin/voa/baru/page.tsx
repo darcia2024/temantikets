@@ -100,7 +100,7 @@ export default async function NewVoaPage({
               </Select>
             </Field>
           )}
-          <VoaFields tiers={settings.voaTiers} defaultPax={pax.length || 1} />
+          <VoaFields tiers={settings.voaTiers} noticeDays={settings.business.noticeDays} defaultPax={pax.length || 1} />
         </form>
       </Card>
     </>

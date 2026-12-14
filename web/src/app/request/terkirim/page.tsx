@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Panel, PublicShell, Steps } from "@/components/public-shell";
 import { WaButton } from "@/components/ui";
 import { ORDER_CODE } from "@/lib/codes";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Request terkirim" };
@@ -14,7 +15,7 @@ export default async function SentPage({
     typeof sp.kode === "string" && ORDER_CODE.request.test(sp.kode)
       ? sp.kode
       : null;
-  const ownerWa = process.env.OWNER_WA || "6281311506025";
+  const { ownerWa } = await siteInfo();
   return (
     <PublicShell
       top="Request terkirim."

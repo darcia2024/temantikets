@@ -5,7 +5,6 @@ import { getDb, schema } from "@/db";
 import { Logo } from "@/components/logo";
 import { PrintButton } from "@/components/print-button";
 import { BankInfo } from "@/components/proof-form";
-import { OWNER_WA } from "@/components/public-shell";
 import { billNow } from "@/lib/invoice";
 import { fmtMoney } from "@/lib/money";
 import { findPayOrder } from "@/lib/pay-link";
@@ -13,7 +12,6 @@ import { orderBalance, targetIs } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
-import { VISA_ALL_IN_NOTE } from "@/lib/visa-policy";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Invoice", robots: { index: false } };
@@ -189,7 +187,7 @@ export default async function InvoicePage({
             )}
           </dl>
           {o.kind === "voa" && (
-            <p className="mt-3 text-sm text-ink/70">{VISA_ALL_IN_NOTE}</p>
+            <p className="mt-3 text-sm text-ink/70">{settings.business.allInNote}</p>
           )}
         </section>
 
@@ -237,7 +235,7 @@ export default async function InvoicePage({
           <PrintButton className="min-h-11" />
           <a
             href={waLink(
-              OWNER_WA(),
+              settings.business.ownerWa,
               `Assalamualaikum Temantiket, saya mau tanya invoice ${order.code}.`,
             )}
             target="_blank"

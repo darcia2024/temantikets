@@ -2,34 +2,37 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   HelpCard,
-  OWNER_WA,
   Panel,
   PublicShell,
   Steps,
 } from "@/components/public-shell";
 import { fmtMoney } from "@/lib/money";
-import { DEFAULT_SETTINGS, getSettings } from "@/lib/settings";
+import { studentVisaTime } from "@/lib/business";
+import { siteSettings } from "@/lib/site-info";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { waLink } from "@/lib/wa";
 
-const DESCRIPTION =
-  "Jasa pengurusan Visa Entry Student Mesir di Jakarta: kirim berkas lewat WhatsApp, proses kurang lebih 1 minggu, paspor dikirim ke alamatmu.";
+const describe = (time: string) =>
+  `Jasa pengurusan Visa Entry Student Mesir di Jakarta: kirim berkas lewat WhatsApp, proses ${time}, paspor dikirim ke alamatmu.`;
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const description = describe(studentVisaTime((await siteSettings()).business));
+  return {
   title: "Visa Entry Student Mesir",
-  description: DESCRIPTION,
+  description,
   alternates: { canonical: "/visa-student" },
   openGraph: {
     type: "website",
     locale: "id_ID",
     siteName: SITE_NAME,
     title: "Visa Entry Student Mesir",
-    description: DESCRIPTION,
+    description,
     url: "/visa-student",
     images: ["/opengraph-image"],
   },
-};
+  };
+}
 export const revalidate = 600; // the price follows the admin settings
 
 const papers = [
@@ -51,7 +54,8 @@ const link =
   "font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700";
 
 export default async function VisaStudentPage() {
-  const { offers } = await getSettings().catch(() => DEFAULT_SETTINGS);
+  const { offers, business } = await siteSettings();
+  const time = studentVisaTime(business);
   const price = fmtMoney(offers.studentVisaIdr, "IDR");
   const steps = [
     {
@@ -67,7 +71,7 @@ export default async function VisaStudentPage() {
       body: "Kamu dapat kode order untuk melihat prosesnya kapan saja.",
     },
     {
-      title: "Visa jadi kurang lebih 1 minggu",
+      title: `Visa jadi ${time}`,
       body: "Itu perkiraan kalau berkasnya aman. Kalau ada kendala, tim Temantiket langsung mengabari.",
     },
     {
@@ -79,7 +83,7 @@ export default async function VisaStudentPage() {
     "@context": "https://schema.org",
     "@type": "Service",
     name: `${STUDENT_VISA_NAME} Mesir`,
-    description: DESCRIPTION,
+    description: describe(time),
     url: `${SITE_URL}/visa-student`,
     areaServed: "Indonesia",
     provider: { "@type": "TravelAgency", name: SITE_NAME, url: SITE_URL },
@@ -115,7 +119,7 @@ export default async function VisaStudentPage() {
             </p>
             <a
               href={waLink(
-                OWNER_WA(),
+                business.ownerWa,
                 `Assalamualaikum Temantiket, saya mau urus ${STUDENT_VISA_NAME}.\nNama sesuai paspor: \nKampus: \nAlamat kirim paspor: `,
               )}
               target="_blank"

@@ -262,6 +262,9 @@ export default async function CustomerPage({
           <Field label="WA orang tua">
             <Input name="waParent" defaultValue={c.waParent ?? ""} type="tel" />
           </Field>
+          <Field label="Rekening pencairan komisi" hint="Kalau customer ini agen. Bank, nomor rekening, atas nama.">
+            <Input name="agentBank" defaultValue={c.agentBank ?? ""} maxLength={200} />
+          </Field>
           <Field label="Catatan">
             <Textarea name="notes" defaultValue={c.notes ?? ""} />
           </Field>

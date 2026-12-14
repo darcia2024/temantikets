@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { safeEqual } from "@/lib/auth";
 import { pushToOwner, type PushPayload } from "@/lib/push";
+import { getSettings } from "@/lib/settings";
 import { voaMeta } from "@/lib/status";
 import { isVisaSubmissionTimely } from "@/lib/visa-policy";
 import {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
 
   const db = await getDb();
   const now = new Date();
+  const { business } = await getSettings();
   const alerts: { key: string; payload: PushPayload }[] = [];
 
   const holds = await db
@@ -71,9 +73,9 @@ export async function GET(request: Request) {
     if (!v.arrivalAt) continue;
     const otbDeadline =
       v.status === "dp" && v.dpAt
-        ? addBusinessDays(v.dpAt, 4)
-        : addBusinessDays(now, 4);
-    const submissionLate = ["konfirmasi", "dokumen"].includes(v.status) && !isVisaSubmissionTimely(v.arrivalAt, now);
+        ? addBusinessDays(v.dpAt, business.otbMaxDays)
+        : addBusinessDays(now, business.otbMaxDays);
+    const submissionLate = ["konfirmasi", "dokumen"].includes(v.status) && !isVisaSubmissionTimely(v.arrivalAt, now, business.noticeDays);
     if (v.status !== "lunas" && (submissionLate || v.arrivalAt < otbDeadline)) {
       alerts.push({
         key: `otb:${v.id}:${v.status}`,

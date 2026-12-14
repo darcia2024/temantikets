@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
-import { OWNER_WA } from "@/components/public-shell";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 /** Order page frame: full-width colour band with the status, then plain content on white. */
-export function LacakFrame({
+export async function LacakFrame({
   kicker,
   title,
   extra,
@@ -18,6 +18,7 @@ export function LacakFrame({
   extra?: ReactNode;
   children: ReactNode;
 }) {
+  const { ownerWa } = await siteInfo();
   return (
     <div className="min-h-dvh bg-white text-base text-ink">
       <div>
@@ -25,7 +26,7 @@ export function LacakFrame({
           <SiteNav
             logo={<Logo tone="white" size={28} />}
             waHref={waLink(
-              OWNER_WA(),
+              ownerWa,
               "Assalamualaikum Temantiket, saya mau tanya.",
             )}
           />

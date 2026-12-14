@@ -14,6 +14,8 @@ import { fmtMoney, parseAmount } from "@/lib/money";
 import { orderBalance } from "@/lib/payments";
 import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
+import type { MandubStatus } from "@/db/schema";
+import { setMandub } from "@/lib/mandub";
 import { getSettings, voaTierFor } from "@/lib/settings";
 import {
   canChangePayPlan,
@@ -23,7 +25,7 @@ import {
   voaNext,
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO, utcToLocalInput } from "@/lib/time";
-import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
+import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
 
 async function voaFields(formData: FormData) {
   const pax = int(formData, "pax", 0);
@@ -86,7 +88,9 @@ export async function createVoa(formData: FormData) {
       .map(Number)
       .filter(Boolean);
     const fields = await voaFields(formData);
-    if (fields.arrivalAt && !isVisaSubmissionTimely(fields.arrivalAt)) fail(VISA_SUBMISSION_RULE);
+    const { noticeDays } = (await getSettings()).business;
+    if (fields.arrivalAt && !isVisaSubmissionTimely(fields.arrivalAt, new Date(), noticeDays))
+      fail(visaSubmissionRule(noticeDays));
     const v = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.voaOrders)
@@ -125,15 +129,16 @@ export async function updateVoa(id: number, formData: FormData) {
       });
       if (!before) fail("Order tidak ditemukan.");
       const fields = await voaFields(formData);
-      // Only a new arrival date must meet H-5; correcting the time on the same day is fine.
+      // Only a new arrival date must meet the notice period; correcting the time on the same day is fine.
+      const { noticeDays } = (await getSettings()).business;
       const cairoDay = (d: Date | null) =>
         utcToLocalInput(d, TZ_CAIRO).slice(0, 10);
       if (
         fields.arrivalAt &&
         cairoDay(fields.arrivalAt) !== cairoDay(before.arrivalAt) &&
-        !isVisaSubmissionTimely(fields.arrivalAt)
+        !isVisaSubmissionTimely(fields.arrivalAt, new Date(), noticeDays)
       )
-        fail(VISA_SUBMISSION_RULE);
+        fail(visaSubmissionRule(noticeDays));
       const [after] = await db
         .update(schema.voaOrders)
         .set({
@@ -371,5 +376,26 @@ export async function setVoaPassengers(id: number, formData: FormData) {
       revalidatePath("/admin/voa");
     },
     "Pemohon disimpan.",
+  );
+}
+
+/** The owner can fill in what the Mandub reports by chat, without opening the board. */
+export async function setVoaMandub(id: number, formData: FormData) {
+  await requireOwner();
+  const back = `/admin/voa/${id}`;
+  await guard(
+    back,
+    async () => {
+      const v = await setMandub(
+        id,
+        str(formData, "mandubStatus") as MandubStatus,
+        str(formData, "mandubNote")?.slice(0, 500) ?? null,
+        "owner",
+      );
+      revalidatePath(back);
+      revalidatePath("/admin/voa");
+      revalidatePath(`/lacak/${v.code}`);
+    },
+    "Status Mandub disimpan.",
   );
 }

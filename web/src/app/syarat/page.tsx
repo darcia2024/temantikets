@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/legal-page";
-import { OWNER_WA } from "@/components/public-shell";
-import { VISA_NOTICE_DAYS } from "@/lib/visa-policy";
+import { studentVisaTime, type Business } from "@/lib/business";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
 export const metadata = {
@@ -10,7 +10,7 @@ export const metadata = {
     "Syarat pemesanan tiket pesawat dan Visa on Arrival Mesir di Temantiket, termasuk pembayaran, perubahan jadwal, dan aturan refund.",
 };
 
-const sections = (wa: string): LegalSection[] => [
+const sections = (wa: string, b: Business): LegalSection[] => [
   {
     id: "umum",
     title: "Tentang syarat ini",
@@ -47,7 +47,7 @@ const sections = (wa: string): LegalSection[] => [
           <li>
             <strong>Visa Entry Student.</strong> Kami memasukkan berkasmu di
             Jakarta, memantau prosesnya, lalu mengirim paspor ke alamat yang
-            kamu berikan. Waktu kurang lebih 1 minggu adalah perkiraan.
+            kamu berikan. Waktu {studentVisaTime(b)} adalah perkiraan.
           </li>
           <li>
             <strong>Tiket void.</strong> Tiket diterbitkan atas namamu lalu
@@ -75,7 +75,7 @@ const sections = (wa: string): LegalSection[] => [
         <ul>
           <li>Paspor harus berlaku minimal 6 bulan.</li>
           <li>
-            Pengajuan Visa on Arrival paling lambat H-{VISA_NOTICE_DAYS} sebelum tiba di
+            Pengajuan Visa on Arrival paling lambat H-{b.noticeDays} sebelum tiba di
             Mesir (hari kalender, waktu Kairo), dengan dokumen lengkap.
           </li>
           <li>
@@ -244,14 +244,16 @@ const sections = (wa: string): LegalSection[] => [
   },
 ];
 
-export default function SyaratPage() {
+export default async function SyaratPage() {
+  const b = await siteInfo();
   return (
     <LegalPage
       title="Syarat & Ketentuan"
       lead="Aturan pemesanan tiket dan visa di Temantiket. Baca dulu sebelum membayar, terutama bagian refund."
       updated="14 Desember 2026"
       sections={sections(
-        waLink(OWNER_WA(), "Assalamualaikum Temantiket, saya mau tanya."),
+        waLink(b.ownerWa, "Assalamualaikum Temantiket, saya mau tanya."),
+        b,
       )}
       other={{ href: "/privasi", label: "Kebijakan Privasi" }}
     />

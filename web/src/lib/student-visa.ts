@@ -1,3 +1,4 @@
+import { DEFAULT_BUSINESS } from "./business";
 import { fmtMoney } from "./money";
 import { fmtDate, TZ_WIB } from "./time";
 import { appUrl } from "./wa";
@@ -28,9 +29,6 @@ export const STUDENT_VISA_DOCS = [
 ] as const;
 export type StudentVisaDoc = (typeof STUDENT_VISA_DOCS)[number];
 
-/** Usual processing time once the papers go in. An estimate, never a promise. */
-export const STUDENT_VISA_DAYS = 7;
-
 /** Papers go in Monday to Thursday. `day` is a calendar date, "YYYY-MM-DD". */
 export function isSubmissionDay(day: string): boolean {
   const d = new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -50,12 +48,12 @@ export function nextSubmissionDay(day: string): string {
   return d;
 }
 
-/** Jakarta calendar date on which the visa is usually ready. */
-export function visaEstimate(submittedAt: Date): string {
+/** Jakarta calendar date on which the visa is usually ready. `days` is business.studentDays: an estimate, never a promise. */
+export function visaEstimate(submittedAt: Date, days = DEFAULT_BUSINESS.studentDays): string {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: TZ_WIB }).format(
     submittedAt,
   );
-  return addDays(day, STUDENT_VISA_DAYS);
+  return addDays(day, days);
 }
 
 type Msg = {
@@ -81,17 +79,17 @@ export const studentVisaTemplates = {
     `\n${track(s)}` +
     sign,
 
-  tagihan: (name: string, s: Msg, payUrl: string) =>
+  tagihan: (name: string, s: Msg, payUrl: string, time: string) =>
     `Assalamualaikum ${name}, berkas untuk ${s.code} sudah lengkap.\n\n` +
     `Biaya pengurusan: ${fmtMoney(s.priceIdr, "IDR")}, sudah termasuk ongkos kirim paspor ke alamatmu.\n` +
     `Bayar dan kirim buktinya di sini: ${payUrl}\n\n` +
-    `Pengurusan kurang lebih 1 minggu, berkas masuk hari Senin sampai Kamis.` +
+    `Pengurusan ${time}, berkas masuk hari Senin sampai Kamis.` +
     sign,
 
-  diproses: (name: string, s: Msg) =>
+  diproses: (name: string, s: Msg, days: number) =>
     `Assalamualaikum ${name}, berkas ${s.code} sudah masuk dan visanya sedang diproses di Jakarta.\n\n` +
     (s.submittedAt
-      ? `Perkiraan selesai: sekitar ${fmtDate(visaEstimate(s.submittedAt))}. `
+      ? `Perkiraan selesai: sekitar ${fmtDate(visaEstimate(s.submittedAt, days))}. `
       : "") +
     `Kalau ada kendala, langsung kami kabari.\n${track(s)}` +
     sign,

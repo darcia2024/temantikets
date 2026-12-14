@@ -15,7 +15,25 @@ import {
   type PayTarget,
   type PaymentKind,
 } from "@/lib/payments";
-import { getSettings, saveSettings } from "@/lib/settings";
+import { getSettings, saveSettings, type Settings } from "@/lib/settings";
+import { localToUtc, todayWib, TZ_WIB } from "@/lib/time";
+
+/** The day the money came in. Empty or today means right now, so the time stays real. */
+function receivedDate(formData: FormData): Date | undefined {
+  const day = str(formData, "receivedOn");
+  if (!day || day === todayWib()) return undefined;
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(day) ? localToUtc(`${day}T12:00`, TZ_WIB) : null;
+  if (!at || Number.isNaN(at.getTime())) fail("Tanggal uang masuk tidak valid.");
+  if (day > todayWib()) fail("Tanggal uang masuk tidak boleh lewat dari hari ini.");
+  return at;
+}
+
+function cashHolder(formData: FormData, settings: Settings): string {
+  const who = str(formData, "receivedBy") ?? "owner";
+  if (!settings.cashHolders.includes(who))
+    fail("Pemegang kas tidak dikenal. Atur di halaman Kas.");
+  return who;
+}
 
 export async function recordPayment(
   target: PayTarget,
@@ -37,10 +55,8 @@ export async function recordPayment(
     if (!["dp", "pelunasan", "penuh", "refund"].includes(kind))
       fail("Jenis pembayaran tidak valid.");
     const settings = await getSettings();
-    const receivedBy =
-      method === "tunai" ? (str(formData, "receivedBy") ?? "owner") : "owner";
-    if (method === "tunai" && !settings.cashHolders.includes(receivedBy))
-      fail("Pemegang kas tidak dikenal. Atur di halaman Kas.");
+    const receivedBy = method === "tunai" ? cashHolder(formData, settings) : "owner";
+    const receivedAt = receivedDate(formData);
 
     const { payment, moved } = await db.transaction((tx) =>
       insertPayment(
@@ -52,6 +68,7 @@ export async function recordPayment(
           currency,
           amount,
           receivedBy,
+          receivedAt,
           note: str(formData, "note"),
         },
         settings,
@@ -182,6 +199,38 @@ export async function rejectProof(
   );
 }
 
+/** Date, cash holder and note. The amount decides the order status, so that is delete and record again. */
+export async function updatePayment(paymentId: number, back: string, formData: FormData) {
+  await requireOwner();
+  if (!back.startsWith("/admin/")) fail("Halaman tidak valid.");
+  await guard(
+    back,
+    async () => {
+      const db = await getDb();
+      const before = await db.query.payments.findFirst({ where: eq(schema.payments.id, paymentId) });
+      if (!before) fail("Pembayaran tidak ditemukan.");
+      const day = str(formData, "receivedOn");
+      if (!day) fail("Isi tanggal uang masuk.");
+      const sameDay = day === todayWib(before.receivedAt);
+      const [after] = await db
+        .update(schema.payments)
+        .set({
+          ...(sameDay ? {} : { receivedAt: receivedDate(formData) ?? new Date() }),
+          ...(before.method === "tunai" && str(formData, "receivedBy") !== before.receivedBy
+            ? { receivedBy: cashHolder(formData, await getSettings()) }
+            : {}),
+          note: str(formData, "note")?.slice(0, 500) ?? null,
+        })
+        .where(eq(schema.payments.id, paymentId))
+        .returning();
+      await audit("payment", paymentId, "update", before, after);
+      revalidatePath(back);
+      revalidatePath("/admin", "layout");
+    },
+    "Catatan pembayaran disimpan.",
+  );
+}
+
 /** For entry mistakes. Order status is not rolled back automatically. */
 export async function deletePayment(paymentId: number, back: string) {
   await requireOwner();
@@ -263,7 +312,7 @@ export async function updateMemberSettings(formData: FormData) {
         { points: before.points, bankAccounts: before.bankAccounts },
         { points, bankAccounts },
       );
-      revalidatePath("/admin/lainnya");
+      revalidatePath("/", "layout");
     },
     "Pengaturan member disimpan.",
   );
@@ -316,9 +365,7 @@ export async function updateOfferSettings(formData: FormData) {
         { offers: before.offers, agent: before.agent, proof: before.proof },
         { offers, agent, proof },
       );
-      revalidatePath("/admin/lainnya");
-      revalidatePath("/");
-      revalidatePath("/visa-student");
+      revalidatePath("/", "layout");
     },
     "Penawaran, komisi agen & testimoni disimpan.",
   );

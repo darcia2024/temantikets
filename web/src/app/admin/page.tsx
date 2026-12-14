@@ -381,7 +381,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
           s.status === "visa_jadi" ||
           (s.status === "diproses" &&
             s.submittedAt &&
-            visaEstimate(s.submittedAt) < todayKey),
+            visaEstimate(s.submittedAt, settings.business.studentDays) < todayKey),
       )
       .map(({ s, name }): ActionItem => ({
         key: `sv${s.id}`,

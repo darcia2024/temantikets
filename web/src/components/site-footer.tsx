@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
-
-const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
 
 /** "6281311506025" → "+62 813 1150 6025" */
 function prettyWa(n: string) {
@@ -39,7 +38,7 @@ const link =
   "text-white/75 underline-offset-4 transition-colors hover:text-white hover:underline";
 
 /** Footer for every public page: who we are, links, contact, then the legal line. */
-export function SiteFooter({
+export async function SiteFooter({
   maxWidth = "max-w-6xl",
   credits,
   tabBar = false,
@@ -49,18 +48,16 @@ export function SiteFooter({
   /** Leave room on phones for the member area's bottom tab bar. */
   tabBar?: boolean;
 }) {
-  const wa = OWNER_WA();
+  const { ownerWa: wa, instagram } = await siteInfo();
   const contacts = [
     {
       k: "WhatsApp",
       v: prettyWa(wa),
       href: waLink(wa, "Assalamualaikum Temantiket, saya mau tanya."),
     },
-    {
-      k: "Instagram",
-      v: "@temantiket.co",
-      href: "https://instagram.com/temantiket.co",
-    },
+    ...(instagram
+      ? [{ k: "Instagram", v: `@${instagram}`, href: `https://instagram.com/${instagram}` }]
+      : []),
   ];
   return (
     <footer

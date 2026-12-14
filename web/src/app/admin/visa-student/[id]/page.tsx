@@ -28,6 +28,7 @@ import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { displayWa } from "@/lib/phone";
+import { studentVisaTime } from "@/lib/business";
 import { getSettings } from "@/lib/settings";
 import {
   STUDENT_VISA_STEPS,
@@ -141,7 +142,7 @@ export default async function StudentVisaPage({
             value: s.visaIssuedAt
               ? "Sudah jadi"
               : s.submittedAt
-                ? fmtDate(visaEstimate(s.submittedAt))
+                ? fmtDate(visaEstimate(s.submittedAt, settings.business.studentDays))
                 : "Belum masuk",
             note: s.submittedAt ? `berkas masuk ${fmtDate(s.submittedAt)}` : undefined,
           },
@@ -310,6 +311,7 @@ export default async function StudentVisaPage({
                     customer.name,
                     s,
                     appUrl(`/bayar/${payToken}`),
+                    studentVisaTime(settings.business),
                   ),
                 )}
               >
@@ -320,7 +322,7 @@ export default async function StudentVisaPage({
               <WaButton
                 href={send(
                   s.status === "diproses"
-                    ? studentVisaTemplates.diproses(customer.name, s)
+                    ? studentVisaTemplates.diproses(customer.name, s, settings.business.studentDays)
                     : `Assalamualaikum ${customer.name}, pembayaran ${s.code} sudah kami terima. Berkasnya kami masukkan di hari kerja Senin sampai Kamis, nanti kami kabari.\n\nSalam,\nTemantiket`,
                 )}
               >
@@ -535,11 +537,32 @@ export default async function StudentVisaPage({
       </div>
 
       <details className="mt-6 border-t border-ink/15 py-4">
-        <summary className={edit}>Ubah biaya dan catatan</summary>
+        <summary className={edit}>Ubah biaya, tanggal, dan catatan</summary>
         <form
           action={updateStudentOrder.bind(null, id)}
           className="mt-3 space-y-3"
         >
+          {s.submittedAt && (
+            <Field label="Tanggal berkas masuk" hint="Senin sampai Kamis.">
+              <Input
+                name="submittedOn"
+                type="date"
+                required
+                max={today}
+                defaultValue={todayWib(s.submittedAt)}
+              />
+            </Field>
+          )}
+          {s.trackingNo && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Kurir">
+                <Input name="courier" required defaultValue={s.courier ?? ""} />
+              </Field>
+              <Field label="Nomor resi">
+                <Input name="trackingNo" required defaultValue={s.trackingNo} />
+              </Field>
+            </div>
+          )}
           <Field label="Biaya (Rp)">
             <Input
               name="priceIdr"
@@ -584,7 +607,7 @@ export default async function StudentVisaPage({
           )}
           {s.status === "diproses" && s.submittedAt && (
             <Row label="Perkiraan jadi">
-              {fmtDate(visaEstimate(s.submittedAt))}
+              {fmtDate(visaEstimate(s.submittedAt, settings.business.studentDays))}
             </Row>
           )}
           {s.visaIssuedAt && (

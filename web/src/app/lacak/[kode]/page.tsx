@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-progress";
-import { Check, Icon, OWNER_WA } from "@/components/public-shell";
+import { Check, Icon } from "@/components/public-shell";
+import { fillRules, type Business } from "@/lib/business";
+import { siteInfo } from "@/lib/site-info";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
 import {
   addBusinessDays,
@@ -42,7 +44,7 @@ const STEP_INFO: Record<string, StepInfo> = {
   },
   dp: {
     turn: "Giliran kami bekerja.",
-    now: "DP sudah diterima. Tim sedang mengurus OK to Board ke maskapai, biasanya 3-4 hari kerja.",
+    now: "DP sudah diterima. Tim sedang mengurus OK to Board ke maskapai, biasanya {otb}.",
     todo: "Tidak perlu apa-apa dulu. Kami kabari lewat WhatsApp begitu terbit.",
   },
   otb_terbit: {
@@ -100,7 +102,7 @@ const PAY_LATER_INFO: Record<string, StepInfo> = {
   },
   dp: {
     turn: "Giliran kami bekerja.",
-    now: "Tim sedang mengurus OK to Board ke maskapai, biasanya 3-4 hari kerja.",
+    now: "Tim sedang mengurus OK to Board ke maskapai, biasanya {otb}.",
     todo: "Tidak perlu apa-apa dulu. Pembayarannya sekaligus setelah OK to Board terbit.",
   },
   otb_terbit: {
@@ -131,7 +133,7 @@ const STUDENT_INFO: Record<string, StepInfo> = {
   },
   diproses: {
     turn: "Visamu sedang diproses.",
-    now: "Berkas sudah masuk di Jakarta. Kalau berkasnya aman, biasanya jadi dalam kurang lebih 1 minggu.",
+    now: "Berkas sudah masuk di Jakarta. Kalau berkasnya aman, biasanya jadi dalam {visa}.",
     todo: "Tidak perlu apa-apa dulu. Kalau ada kendala, kami langsung kabari.",
   },
   visa_jadi: {
@@ -160,15 +162,15 @@ const ISSUE_INFO: StepInfo = {
 };
 
 /** Expected date for a step that has not happened yet, when we can tell. */
-function eta(r: LacakResult, key: string): string | null {
+function eta(r: LacakResult, key: string, b: Business): string | null {
   if (r.student)
     return key === "visa_jadi" && r.student.submittedAt
-      ? `Perkiraan sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt)))}`
+      ? `Perkiraan sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt), b.studentDays))}`
       : null;
   if (r.kind !== "voa") return null;
   if (key === "otb_terbit" && r.dpAt) {
     const from = new Date(r.dpAt);
-    return `Perkiraan ${fmtDate(addBusinessDays(from, 3))} - ${fmtDate(addBusinessDays(from, 4))}`;
+    return `Perkiraan ${fmtDate(addBusinessDays(from, b.otbMinDays))} - ${fmtDate(addBusinessDays(from, b.otbMaxDays))}`;
   }
   if (key === "dijemput" && r.arrivalAt) {
     return `Jadwal tiba ${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}`;
@@ -183,7 +185,7 @@ export default async function LacakPage({
   params,
 }: PageProps<"/lacak/[kode]">) {
   const { kode } = await params;
-  const r = await lacakOrder(decodeURIComponent(kode));
+  const [r, b] = await Promise.all([lacakOrder(decodeURIComponent(kode)), siteInfo()]);
 
   if (!r) {
     return (
@@ -222,7 +224,7 @@ export default async function LacakPage({
         ? r.student.papers
         : null;
   const wa = (ask: string) =>
-    waLink(OWNER_WA(), `Assalamualaikum Temantiket, ${ask} ${r.code}.`);
+    waLink(b.ownerWa, `Assalamualaikum Temantiket, ${ask} ${r.code}.`);
 
   const detail = r.student
     ? [
@@ -233,7 +235,7 @@ export default async function LacakPage({
           ? [
               {
                 l: "Perkiraan jadi",
-                v: `Sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt)))}`,
+                v: `Sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt), b.studentDays))}`,
               },
             ]
           : []),
@@ -317,7 +319,7 @@ export default async function LacakPage({
                 {info.turn}
               </h2>
               <p className="mt-1.5 max-w-xl text-base sm:mt-4 sm:text-lg sm:leading-relaxed">
-                {info.now}
+                {fillRules(info.now, b)}
               </p>
               {info.todo && (
                 <p className="mt-1.5 max-w-xl text-base font-semibold sm:mt-2 sm:text-lg sm:leading-relaxed">
@@ -455,7 +457,7 @@ export default async function LacakPage({
                     ? "Selesai"
                     : current
                       ? "Sedang berjalan"
-                      : eta(r, s.key);
+                      : eta(r, s.key, b);
                   return (
                     <li
                       key={s.key}
