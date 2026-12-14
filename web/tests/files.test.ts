@@ -65,7 +65,7 @@ describe("file upload", () => {
 });
 
 describe("lacak API", () => {
-  it("returns status without personal data, with CORS for the VOA site only", async () => {
+  it("returns status and name but no phone number, with CORS for the VOA site only", async () => {
     process.env.LACAK_ALLOWED_ORIGINS = "https://voatemantiket.site";
     const req = (origin: string) =>
       new Request("http://x/api/lacak/voa-2611-lck2", { headers: { origin } }) as unknown as Parameters<typeof lacak>[0];
@@ -75,7 +75,7 @@ describe("lacak API", () => {
     expect(ok.headers.get("access-control-allow-origin")).toBe("https://voatemantiket.site");
     const body = await ok.json();
     expect(body.status).toBe("dp");
-    expect(JSON.stringify(body)).not.toMatch(/Upload Tes|6281200000077/);
+    expect(JSON.stringify(body)).not.toContain("6281200000077");
 
     const other = await lacak(req("https://evil.example"), ctx);
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
@@ -95,7 +95,7 @@ describe("lacak API", () => {
       [false, false],
       [false, false],
     ]);
-    expect(JSON.stringify(r)).not.toMatch(/Upload Tes|6281200000077/);
+    expect(JSON.stringify(r)).not.toContain("6281200000077");
 
     await db.update(schema.bookings).set({ status: "batal" });
     expect(await lacakOrder("TT-2611-UPLD")).toBeNull();

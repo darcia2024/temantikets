@@ -8,10 +8,10 @@ import { orderUpdates, type OrderKind } from "./tracking";
 export type LacakResult = {
   kind: "voa" | "tiket";
   code: string;
-  /** Shortened on purpose ("Fitri L. J."): order codes are sequential, so this page is guessable. */
+  /** Full name (owner's choice). Codes are sequential, so anyone can look names up: never add phone or passport data here. */
   holder: string;
   pax: number;
-  /** Shortened passenger names. */
+  /** Full passenger names. */
   people: string[];
   status: string;
   statusLabel: string;
@@ -55,15 +55,6 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
   perubahan: "Sedang diproses perubahan jadwal / refund",
 };
 
-/** First name plus initials: enough for the customer to recognise the order, not a full identity. */
-export function shortName(name: string): string {
-  // Words like "-" or "(contoh)" are labels, not part of the name.
-  const [first = "", ...rest] = name
-    .split(/\s+/)
-    .filter((w) => /^\p{L}/u.test(w));
-  return [first, ...rest.map((w) => `${w[0].toUpperCase()}.`)].join(" ");
-}
-
 async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
   const db = await getDb();
   const link = kind === "voa" ? schema.voaPassengers : schema.bookingPassengers;
@@ -76,7 +67,7 @@ async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
     .from(link)
     .innerJoin(schema.passengers, eq(schema.passengers.id, link.passengerId))
     .where(eq(orderId, id));
-  return rows.map((r) => shortName(r.name));
+  return rows.map((r) => r.name.trim());
 }
 
 async function holderOf(customerId: number): Promise<string> {
@@ -85,10 +76,10 @@ async function holderOf(customerId: number): Promise<string> {
     where: eq(schema.customers.id, customerId),
     columns: { name: true },
   });
-  return c ? shortName(c.name) : "";
+  return c?.name.trim() ?? "";
 }
 
-/** Public order status. No full names, phone numbers or passport data. */
+/** Public order status. Names only: no phone numbers or passport data. */
 export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   const code = rawCode.trim().toUpperCase();
   if (ORDER_CODE.tiket.test(code)) return lacakTicket(code);

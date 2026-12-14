@@ -371,9 +371,14 @@ export default async function LacakPage({
                   <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
                     Penumpang & penerbangan
                   </span>
-                  <span className="mt-1 block text-sm text-ink/65">
-                    {r.people.join(", ")}
-                  </span>
+                  {r.people.map((name, i) => (
+                    <span
+                      key={`${name}-${i}`}
+                      className="mt-1 block text-ink/80"
+                    >
+                      {i + 1}. {name}
+                    </span>
+                  ))}
                 </span>
                 <span className="shrink-0 text-brand-700 transition-transform group-open:rotate-180">
                   <Icon name="chevron" />

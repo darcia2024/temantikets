@@ -7,7 +7,7 @@ const { lacakOrder } = await import("@/lib/lacak");
 const { unlockLacak } = await import("@/lib/lacak-detail");
 
 describe("lacak passenger details", () => {
-  it("shows only short names until passport and birth date both match", async () => {
+  it("shows names but no passport data until passport and birth date both match", async () => {
     const db = await getDb();
     const [c] = await db
       .insert(schema.customers)
@@ -31,8 +31,10 @@ describe("lacak passenger details", () => {
       .values({ voaId: v.id, passengerId: p.id });
 
     const pub = await lacakOrder("VOA-DES26-801");
-    expect(pub).toMatchObject({ holder: "Siti N. A.", people: ["Siti N. A."] });
+    expect(pub).toMatchObject({ holder: "Siti Nur Aini", people: ["Siti Nur Aini"] });
     expect(JSON.stringify(pub)).not.toContain("X1234567");
+    expect(JSON.stringify(pub)).not.toContain("1990-02-03");
+    expect(JSON.stringify(pub)).not.toContain("6281200008001");
 
     expect(
       await unlockLacak("VOA-DES26-801", "X1234567", "1990-02-04"),
