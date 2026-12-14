@@ -36,15 +36,17 @@ export const VOA_STEPS = [
 
 export function VoaProcess() {
   return (
-    <div className="rounded-[24px] bg-white p-5 text-ink sm:p-7">
+    <div className="rounded-3xl bg-white p-5 text-ink sm:p-8">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="text-lg font-semibold">Cara urus visanya, 5 langkah</h3>
+        <h3 className="text-2xl font-bold tracking-[-0.03em]">
+          Cara urus visanya, 5 langkah
+        </h3>
         <p className="text-sm text-ink/65">
           Pengajuan paling lambat H-5 sebelum tiba di Mesir (waktu Kairo).
         </p>
       </div>
       {/* Phone/tablet: a vertical timeline. Desktop: five columns, read left to right. */}
-      <ol className="mt-6 lg:grid lg:grid-cols-5 lg:gap-4">
+      <ol className="mt-7 lg:grid lg:grid-cols-5 lg:gap-4">
         {VOA_STEPS.map((s, i) => (
           <li
             key={s.title}
@@ -56,11 +58,11 @@ export function VoaProcess() {
                 className="absolute bottom-1 left-[17px] top-10 w-0.5 bg-ink/10 lg:bottom-auto lg:left-11 lg:right-[-0.75rem] lg:top-[17px] lg:h-0.5 lg:w-auto"
               />
             )}
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ocean text-sm font-semibold text-white">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-white">
               {i + 1}
             </span>
             <div className="min-w-0 lg:flex lg:flex-1 lg:flex-col">
-              <p className="font-semibold leading-snug">{s.title}</p>
+              <p className="text-lg font-bold leading-tight tracking-tight">{s.title}</p>
               <p className="mt-1.5 self-start">
                 <span className="inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-900">
                   {s.when}
@@ -71,7 +73,7 @@ export function VoaProcess() {
                   <dt className="text-xs font-semibold text-ink/55">Kamu</dt>
                   <dd className="text-ink/85">{s.you}</dd>
                 </div>
-                <div className="rounded-xl bg-ink/[0.035] p-3 lg:min-h-28">
+                <div className="rounded-2xl bg-canvas p-3 lg:min-h-28">
                   <dt className="text-xs font-semibold text-brand-700">Temantiket</dt>
                   <dd className="text-ink/85">{s.us}</dd>
                 </div>

@@ -50,7 +50,7 @@ function Box({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-xl border border-ink/10 bg-white px-3 py-2.5 sm:px-4 transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100 ${className}`}
+      className={`min-w-0 rounded-2xl border border-ink/30 bg-white px-3 py-3 sm:px-4 transition focus-within:border-navy focus-within:ring-1 focus-within:ring-navy ${className}`}
     >
       <span className="block text-xs text-ink/65">{label}</span>
       {children}
@@ -98,7 +98,7 @@ function Pax({
 }
 
 const dateInput =
-  "mt-0.5 block w-full bg-transparent font-semibold text-ink outline-none [color-scheme:light]";
+  "mt-0.5 block w-full bg-transparent font-semibold tracking-tighter text-ink outline-none [color-scheme:light] sm:tracking-normal";
 
 /** 2027-01-15 → 15/01/2027 */
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
@@ -186,7 +186,7 @@ export function SearchBox({
   ];
 
   const submit =
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-7 py-3.5 font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98]";
+    "inline-flex items-center justify-center gap-2 rounded-full bg-brand-300 px-7 py-3.5 font-semibold text-navy transition-colors hover:bg-brand-200 lg:self-center";
 
   return (
     <div className="overflow-hidden rounded-3xl bg-white text-left text-ink">
@@ -194,7 +194,7 @@ export function SearchBox({
       <div
         role="tablist"
         aria-label="Pilih layanan"
-        className="flex overflow-x-auto border-b border-ink/5 [scrollbar-width:none]"
+        className="flex gap-1 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:px-6 sm:pt-6"
       >
         {tabs.map((t) => (
           <button
@@ -203,17 +203,14 @@ export function SearchBox({
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-4 text-sm font-medium transition sm:gap-2 sm:px-6 ${
-              tab === t.id ? "text-brand-700" : "text-ink/75 hover:text-ink"
+            className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-5 sm:text-base ${
+              tab === t.id ? "bg-navy text-white" : "text-ink/75 hover:bg-canvas hover:text-ink"
             }`}
           >
             <span className="hidden sm:block">
               <Svg d={t.icon} />
             </span>
             {t.label}
-            {tab === t.id && (
-              <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full bg-brand-600" />
-            )}
           </button>
         ))}
       </div>
@@ -260,7 +257,7 @@ export function SearchBox({
                   onClick={() => setRoundTrip(o.v)}
                   className={`rounded-full px-4 py-1.5 text-sm transition ${
                     roundTrip === o.v
-                      ? "bg-brand-50 font-medium text-brand-700 ring-1 ring-brand-200"
+                      ? "bg-brand-100 font-semibold text-navy"
                       : "text-ink/75 hover:bg-ink/[0.03]"
                   }`}
                 >
@@ -271,7 +268,7 @@ export function SearchBox({
             <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
               <div className="relative grid grid-cols-2 gap-3">
                 {[from, to].map((code, i) => (
-                  <Box key={i} label={i === 0 ? "Dari" : "Ke"}>
+                  <Box key={i} label={i === 0 ? "Dari" : "Ke"} className={i === 1 ? "pl-6 sm:pl-7" : ""}>
                     <span className="mt-0.5 block truncate font-semibold">
                       {CITY[code].city}
                     </span>
@@ -284,7 +281,7 @@ export function SearchBox({
                   type="button"
                   onClick={() => setFrom(to)}
                   aria-label="Tukar asal dan tujuan"
-                  className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-brand-700 shadow-md ring-1 ring-ink/10 transition hover:rotate-180"
+                  className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-navy text-white ring-4 ring-white transition hover:rotate-180"
                 >
                   <Svg d={ICON.swap} size={16} />
                 </button>
@@ -342,7 +339,7 @@ export function SearchBox({
                   <span>
                     Sekalian Visa Munakhabat Mesir
                     {bundleDiscountUsd > 0 && (
-                      <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                      <span className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                         hemat ${bundleDiscountUsd}/orang
                       </span>
                     )}
@@ -397,7 +394,7 @@ export function SearchBox({
                 />
               </Box>
               <Pax value={voaPax} onChange={setVoaPax} label="Jumlah orang" />
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-100 px-4 py-2.5">
                 <div>
                   <span className="block text-xs text-ink/65">
                     {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
@@ -442,7 +439,7 @@ export function SearchBox({
                   />
                   <span>
                     Tiket juga beli di Temantiket
-                    <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                    <span className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                       paket hemat −${bundleDiscountUsd}/orang
                     </span>
                   </span>

@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { waLink } from "@/lib/wa";
 
-const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
+export const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
 
 /**
  * Frame for every customer-facing page, matching the landing page:
@@ -166,6 +166,7 @@ export function Panel({
 }
 
 const ICONS = {
+  chevron: "m6 9 6 6 6-6",
   user: "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   plane:
     "M10.5 21v-2.5L13 17v-4l8 2.5V13l-8-5V3.5a1.5 1.5 0 0 0-3 0V8l-8 5v2.5l8-2.5v4l2.5 1.5V21l-2-.5Z",

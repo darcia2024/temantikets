@@ -1,10 +1,10 @@
-import { PublicShell } from "@/components/public-shell";
 import { CardSkeleton } from "@/components/skeleton";
+import { LacakFrame } from "./frame";
 
 export default function Loading() {
   return (
-    <PublicShell top="Lacak order." bottom="Sedang memuat status…" width="lg">
+    <LacakFrame kicker="Lacak order" title="Memuat status…">
       <CardSkeleton rows={5} />
-    </PublicShell>
+    </LacakFrame>
   );
 }

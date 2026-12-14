@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-// Public pages: Plus Jakarta Sans (matches voatemantiket.site).
-// Back-office app: Inter, made for screens; clear at small sizes, even-width numbers.
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin"],
-});
+// One family everywhere: Inter. Public headlines use weight 900 (font-black), like Wise;
+// the back office uses it at small sizes, with even-width numbers.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -65,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${jakarta.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
         {children}

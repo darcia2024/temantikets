@@ -18,6 +18,8 @@ export type LacakResult = {
   cancelled: boolean;
   steps: { key: string; label: string; done: boolean; current: boolean }[];
   arrivalAt: string | null;
+  /** VOA: which documents we already have. */
+  docs: { passport: boolean; ticket: boolean } | null;
   /** VOA: when the deposit was paid (OK to Board is due 3-4 working days later). */
   dpAt: string | null;
   flightNo: string | null;
@@ -113,6 +115,7 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
       current: i === idx,
     })),
     arrivalAt: v.arrivalAt?.toISOString() ?? null,
+    docs: { passport: v.docsPassport, ticket: v.docsTicket },
     dpAt: v.dpAt?.toISOString() ?? null,
     flightNo: v.flightNo,
     route: null,
@@ -158,6 +161,7 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
       current: i === idx && b.status !== "selesai" && b.status !== "perubahan",
     })),
     arrivalAt: null,
+    docs: null,
     dpAt: null,
     flightNo: null,
     route: b.route,

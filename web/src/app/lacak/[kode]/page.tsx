@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  Check,
-  HelpCard,
-  Icon,
-  Panel,
-  PublicShell,
-} from "@/components/public-shell";
+import { Check, Icon, OWNER_WA } from "@/components/public-shell";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
 import {
   addBusinessDays,
@@ -14,58 +8,82 @@ import {
   fmtDepart,
   TZ_CAIRO,
 } from "@/lib/time";
+import { waLink } from "@/lib/wa";
+import { FlatCard, LacakFrame } from "./frame";
 import { LacakPassengers } from "./passengers";
 
 export const metadata = { title: "Lacak Order", robots: { index: false } };
 
-type IconName = Parameters<typeof Icon>[0]["name"];
-type StepInfo = { icon: IconName; now: string; todo?: string };
+type StepInfo = {
+  /** Headline of the action card: whose turn is it? */
+  turn: string;
+  now: string;
+  todo?: string;
+  /** WhatsApp button; `ask` is added to the order code in the message. */
+  cta?: { label: string; ask: string };
+};
 
 // What each step means for the customer, and what (if anything) they should do.
 const STEP_INFO: Record<string, StepInfo> = {
   konfirmasi: {
-    icon: "chat",
-    now: "Order kamu sudah tercatat di Temantiket.",
-    todo: "Kirim foto paspor (berlaku min. 6 bulan) dan tiket masuk & keluar Mesir lewat WhatsApp atau akunmu.",
+    turn: "Kirim dokumenmu.",
+    now: "Order kamu sudah tercatat. Kami mulai proses begitu dokumennya lengkap.",
+    cta: { label: "Kirim lewat WhatsApp", ask: "saya mau kirim dokumen untuk" },
   },
   dokumen: {
-    icon: "doc",
+    turn: "Saatnya bayar DP.",
     now: "Dokumen sudah lengkap dan kami cek.",
     todo: "Bayar DP 50% supaya pengurusan OK to Board bisa dimulai.",
+    cta: { label: "Bayar lewat WhatsApp", ask: "saya mau bayar DP untuk" },
   },
   dp: {
-    icon: "wallet",
+    turn: "Giliran kami bekerja.",
     now: "DP sudah diterima. Tim sedang mengurus OK to Board ke maskapai, biasanya 3-4 hari kerja.",
     todo: "Tidak perlu apa-apa dulu. Kami kabari lewat WhatsApp begitu terbit.",
   },
   otb_terbit: {
-    icon: "shield",
+    turn: "Tinggal pelunasan.",
     now: "OK to Board sudah terbit dan dikirim ke WhatsApp-mu.",
     todo: "Lunasi sisa 50% sebelum berangkat. Simpan file OTB di HP.",
+    cta: { label: "Lunasi lewat WhatsApp", ask: "saya mau pelunasan" },
   },
   lunas: {
-    icon: "plane",
+    turn: "Siapkan keberangkatan.",
     now: "Semua beres, kamu siap berangkat.",
     todo: "Tunjukkan OK to Board saat check-in. Kirim foto boarding pass & rombongan di hari keberangkatan.",
+    cta: {
+      label: "Kirim foto boarding pass",
+      ask: "saya mau kirim foto boarding pass untuk",
+    },
   },
   dijemput: {
-    icon: "gate",
-    now: "Mandub menunggu di gate kedatangan Bandara Kairo dan mengurus VOA-mu.",
+    turn: "Mandub menunggumu.",
+    now: "Mandub ada di gate kedatangan Bandara Kairo dan mengurus VOA-mu.",
     todo: "Cari Mandub Temantiket setelah keluar pesawat, sebelum antrean imigrasi.",
+    cta: { label: "Hubungi kami", ask: "saya sudah mendarat, order" },
   },
   selesai: {
-    icon: "star",
-    now: "Perjalanan selesai. Selamat datang dan terima kasih!",
+    turn: "Terima kasih!",
+    now: "Perjalanan selesai. Senang bisa menemanimu.",
   },
   issued: {
-    icon: "doc",
+    turn: "Cek e-ticketmu.",
     now: "Tiket sudah issued. E-ticket PDF dikirim ke WhatsApp dan ada di akunmu.",
     todo: "Cek nama di e-ticket sesuai paspor. Check-in online biasanya dibuka 24-48 jam sebelum berangkat.",
   },
   berangkat: {
-    icon: "plane",
-    now: "Selamat jalan! Penerbanganmu sedang berlangsung.",
+    turn: "Selamat jalan!",
+    now: "Penerbanganmu sedang berlangsung.",
     todo: "Simpan paspor dan e-ticket di tempat yang mudah dijangkau saat transit.",
+  },
+  perubahan: {
+    turn: "Giliran kami bekerja.",
+    now: "Perubahan jadwal atau refund sedang kami proses. Hasilnya kami kabari lewat WhatsApp.",
+  },
+  batal: {
+    turn: "Ada yang mau ditanyakan?",
+    now: "Order ini sudah dibatalkan. Chat kami kalau ada pertanyaan atau mau pesan lagi.",
+    cta: { label: "Chat WhatsApp", ask: "saya mau tanya order" },
   },
 };
 
@@ -82,6 +100,9 @@ function eta(r: LacakResult, key: string): string | null {
   return null;
 }
 
+const button =
+  "inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center text-base font-semibold transition-colors";
+
 export default async function LacakPage({
   params,
 }: PageProps<"/lacak/[kode]">) {
@@ -90,38 +111,39 @@ export default async function LacakPage({
 
   if (!r) {
     return (
-      <PublicShell top="Lacak order." bottom="Kode tidak ditemukan." width="md">
-        <Panel
-          icon="search"
-          title="Cek lagi kodenya"
-          sub="Lacak berlaku untuk order VOA dan tiket yang sudah issued."
-        >
-          <p className="text-sm leading-relaxed text-ink/75">
+      <LacakFrame kicker="Lacak order" title="Kode tidak ditemukan.">
+        <FlatCard title="Cek lagi kodenya" className="max-w-2xl">
+          <p className="leading-relaxed text-ink/75">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
-            <span className="tabular-nums font-medium">VOA-DES26-003</span> atau{" "}
-            <span className="tabular-nums font-medium">TIKET-DES26-007</span>.
-            Tiket yang belum issued belum bisa dilacak.
+            <b className="font-semibold text-ink">VOA-DES26-003</b> atau{" "}
+            <b className="font-semibold text-ink">TIKET-DES26-007</b>. Tiket
+            yang belum issued belum bisa dilacak.
           </p>
           <Link
             href="/lacak"
-            className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800"
+            className={`${button} mt-6 w-full bg-brand-300 text-navy hover:bg-brand-200 sm:w-auto`}
           >
             Coba kode lain
           </Link>
-        </Panel>
-      </PublicShell>
+        </FlatCard>
+      </LacakFrame>
     );
   }
 
   const total = r.steps.length;
   const doneCount = r.steps.filter((s) => s.done).length;
-  const currentIdx = r.steps.findIndex((s) => s.current);
-  // Count the current step as half way through.
-  const pct = r.cancelled
-    ? 0
-    : Math.round(((doneCount + (currentIdx >= 0 ? 0.5 : 0)) / total) * 100);
   // The last step ("selesai") is the current step once the order is done, so check the status too.
   const finished = doneCount === total || r.status === "selesai";
+  const info = STEP_INFO[r.status];
+  const docs =
+    r.status === "konfirmasi" && r.docs
+      ? [
+          { label: "Foto paspor, berlaku min. 6 bulan", ok: r.docs.passport },
+          { label: "Tiket masuk & keluar Mesir", ok: r.docs.ticket },
+        ]
+      : null;
+  const wa = (ask: string) =>
+    waLink(OWNER_WA(), `Assalamualaikum Temantiket, ${ask} ${r.code}.`);
 
   const detail =
     r.kind === "tiket"
@@ -140,238 +162,228 @@ export default async function LacakPage({
           {
             l: "Jadwal tiba",
             v: r.arrivalAt
-              ? `${fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)}`
+              ? fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)
               : "Belum diisi",
           },
           { l: "Penerbangan", v: r.flightNo ?? "-" },
           { l: "Penjemputan", v: r.mandub || "-" },
         ];
+  const summary = [
+    ...(r.holder ? [{ l: "Atas nama", v: r.holder }] : []),
+    ...(r.pax > 0 ? [{ l: "Penumpang", v: `${r.pax} orang` }] : []),
+    ...detail,
+  ];
 
   return (
-    <PublicShell
-      top={r.kind === "tiket" ? "Tiket pesawat." : "Visa Munakhabat Mesir."}
-      bottom={r.code}
-      width="lg"
-    >
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-5">
-          {/* Progress summary */}
-          <Panel>
-            {r.holder && (
-              <details className="group mb-4 border-b border-ink/5 pb-4">
-                <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800">
-                    <Icon name="user" size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-ink/60">Atas nama</span>
-                    <span className="block truncate font-semibold">
-                      {r.holder}
-                      {r.pax > 1 && (
-                        <span className="font-normal text-ink/60">
-                          {" "}
-                          · {r.pax} orang
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {r.people.length > 0 && (
-                    <span className="shrink-0 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 group-open:bg-brand-200">
-                      <span className="group-open:hidden">Detail</span>
-                      <span className="hidden group-open:inline">Tutup</span>
-                    </span>
-                  )}
-                </summary>
-                {r.people.length > 0 && (
-                  <LacakPassengers code={r.code} names={r.people} />
-                )}
-              </details>
-            )}
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs text-ink/60">Status saat ini</p>
-                <p className="mt-0.5 text-lg font-semibold leading-snug">
-                  {r.statusLabel}
-                </p>
-                <p className="mt-1 text-sm text-ink/65">
-                  {r.cancelled
-                    ? "Hubungi kami kalau ada pertanyaan."
-                    : finished
-                      ? `Semua ${total} langkah selesai`
-                      : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
-                </p>
-              </div>
-              <p className="shrink-0 text-3xl font-semibold tracking-tight text-brand-700">
-                {r.cancelled ? "—" : finished ? "100%" : `${pct}%`}
-              </p>
+    <LacakFrame
+      kicker={
+        <>
+          {r.kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
+          <span className="mx-2 text-white/60" aria-hidden>
+            /
+          </span>
+          <span className="whitespace-nowrap tabular-nums">{r.code}</span>
+        </>
+      }
+      title={r.statusLabel}
+      extra={
+        !r.cancelled && (
+          <div className="mt-7 sm:mt-10">
+            <div className="flex gap-1 sm:gap-1.5" aria-hidden>
+              {r.steps.map((s) => (
+                <span
+                  key={s.key}
+                  className={`h-2.5 flex-1 rounded-full sm:h-3 ${s.done || finished ? "bg-white" : s.current ? "bg-brand-300" : "bg-white/20"}`}
+                />
+              ))}
             </div>
-            {!r.cancelled && (
-              <div className="mt-4 flex gap-1.5" aria-hidden>
-                {r.steps.map((s) => (
-                  <span
-                    key={s.key}
-                    className={`h-2 flex-1 rounded-full ${s.done || finished ? "bg-emerald-500" : s.current ? "animate-pulse bg-brand-500" : "bg-ink/[0.07]"}`}
-                  />
-                ))}
-              </div>
+            <p className="mt-3 text-sm font-semibold text-white/90 sm:text-base">
+              {finished
+                ? `Semua ${total} langkah selesai`
+                : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
+            </p>
+          </div>
+        )
+      }
+    >
+      {/* DOM order is the phone order: what to do, order facts, then the rest. */}
+      <div className="grid gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
+        {info && (
+          <section className="rounded-3xl bg-brand-300 p-5 text-navy sm:p-8">
+            <h2 className="text-balance text-[2rem] font-black leading-none tracking-[-0.04em] sm:text-[2.75rem]">
+              {info.turn}
+            </h2>
+            <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
+              {info.now}
+            </p>
+            {info.todo && (
+              <p className="mt-2 max-w-xl text-base font-semibold leading-relaxed sm:text-lg">
+                {info.todo}
+              </p>
             )}
-          </Panel>
+            {docs && (
+              <ul className="mt-5 space-y-2">
+                {docs.map((d) => (
+                  <li
+                    key={d.label}
+                    className="flex items-center gap-3 rounded-2xl bg-white/55 px-4 py-3"
+                  >
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.ok ? "bg-navy text-white" : "ring-2 ring-inset ring-navy/50"}`}
+                    >
+                      {d.ok && <Check size={12} />}
+                    </span>
+                    <span className="min-w-0 flex-1 font-semibold leading-snug">
+                      {d.label}
+                    </span>
+                    <span className="shrink-0 text-sm">
+                      {d.ok ? "Diterima" : "Belum"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {info.cta && (
+              <a
+                href={wa(info.cta.ask)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${button} mt-6 w-full bg-navy text-white hover:bg-brand-900 sm:w-auto`}
+              >
+                {info.cta.label}
+              </a>
+            )}
+          </section>
+        )}
 
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <FlatCard title="Ringkasan" className="lg:sticky lg:top-4">
+            <dl className="divide-y divide-ink/10 border-y border-ink/10">
+              {summary.map((d) => (
+                <div
+                  key={d.l}
+                  className="flex items-baseline justify-between gap-5 py-3.5"
+                >
+                  <dt className="shrink-0 text-sm text-ink/65">{d.l}</dt>
+                  <dd className="text-right font-semibold leading-snug">
+                    {d.v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-sm text-ink/65">
+              Diperbarui {fmtDateTime(new Date(r.updatedAt))}
+            </p>
+            <div className="mt-5 grid gap-2">
+              <Link
+                href="/akun"
+                className={`${button} bg-brand-100 text-navy hover:bg-brand-200`}
+              >
+                {r.kind === "tiket" ? "Lihat e-ticket" : "Lihat tagihan & OTB"}
+              </Link>
+              <a
+                href={wa("saya mau tanya order")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${button} text-navy ring-1 ring-inset ring-navy hover:bg-canvas`}
+              >
+                Tanya lewat WhatsApp
+              </a>
+            </div>
+          </FlatCard>
+        </aside>
+
+        <div className="min-w-0 space-y-2 sm:space-y-4">
           {/* Tracking notes from Temantiket or the customer's agent */}
           {r.updates.length > 0 && (
-            <Panel icon="chat" title="Kabar terbaru">
-              <ol className="relative space-y-4 border-l-2 border-brand-100 pl-5">
+            <FlatCard title="Kabar terbaru">
+              <ol className="divide-y divide-ink/10">
                 {r.updates.map((u, i) => (
-                  <li key={`${u.at}-${i}`} className="relative">
-                    <span
-                      aria-hidden
-                      className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-white ${i === 0 ? "bg-brand-600" : "bg-brand-200"}`}
-                    />
-                    <p className="text-xs text-ink/65">
-                      <span className="font-medium text-ink/80">{u.by}</span>
-                      {" · "}
-                      {fmtDateTime(new Date(u.at))}
-                    </p>
-                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
+                  <li key={`${u.at}-${i}`} className="py-4 first:pt-0 last:pb-0">
+                    <p className="whitespace-pre-line leading-relaxed">
                       {u.message}
+                    </p>
+                    <p className="mt-1 text-sm text-ink/65">
+                      {u.by}, {fmtDateTime(new Date(u.at))}
                     </p>
                   </li>
                 ))}
               </ol>
-            </Panel>
+            </FlatCard>
           )}
 
-          {/* Timeline */}
           {!r.cancelled && (
-            <Panel title="Perjalanan order">
+            <FlatCard title="Perjalanan order">
               <ol>
                 {r.steps.map((s, i) => {
-                  const info = STEP_INFO[s.key] ?? {
-                    icon: "star" as IconName,
-                    now: "",
-                  };
-                  const next = eta(r, s.key);
-                  const last = i === r.steps.length - 1;
+                  const done = s.done || finished;
+                  const current = s.current && !finished;
+                  const last = i === total - 1;
+                  const note = done
+                    ? "Selesai"
+                    : current
+                      ? "Sedang berjalan"
+                      : eta(r, s.key);
                   return (
-                    <li key={s.key} className="relative flex gap-4">
+                    <li
+                      key={s.key}
+                      aria-current={current ? "step" : undefined}
+                      className={`relative flex gap-4 ${last ? "" : "pb-6"}`}
+                    >
                       {!last && (
                         <span
-                          className={`absolute left-[19px] top-11 h-[calc(100%-36px)] w-0.5 rounded-full ${s.done ? "bg-emerald-400" : "bg-ink/[0.08]"}`}
+                          className={`absolute bottom-0 left-[15px] top-8 w-0.5 ${done ? "bg-navy" : "bg-ink/10"}`}
                           aria-hidden
                         />
                       )}
                       <span
-                        className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full ${
-                          s.done
-                            ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25"
-                            : s.current
-                              ? "bg-brand-600 text-white shadow-lg shadow-brand-600/30 ring-4 ring-brand-100"
-                              : "bg-canvas text-ink/45 ring-1 ring-ink/5"
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                          done
+                            ? "bg-navy text-white"
+                            : current
+                              ? "bg-brand-300 text-navy"
+                              : "bg-canvas text-ink/65"
                         }`}
                       >
-                        {s.done ? (
-                          <Check size={14} />
-                        ) : (
-                          <Icon name={info.icon} size={18} />
-                        )}
+                        {done ? <Check size={14} /> : i + 1}
                       </span>
-                      <div
-                        className={`min-w-0 flex-1 ${last ? "pb-0" : "pb-6"}`}
-                      >
-                        {s.current ? (
-                          <div className="rounded-2xl bg-brand-50/70 p-4 ring-1 ring-brand-100">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-semibold">{s.label}</p>
-                              <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-white">
-                                Sekarang
-                              </span>
-                            </div>
-                            {info.now && (
-                              <p className="mt-2 text-sm leading-relaxed text-ink/80">
-                                {info.now}
-                              </p>
-                            )}
-                            {info.todo && (
-                              <p className="mt-3 flex gap-2 rounded-xl bg-white p-3 text-sm leading-relaxed ring-1 ring-ink/5">
-                                <span className="mt-0.5 shrink-0 text-brand-700">
-                                  <Icon name="star" size={16} />
-                                </span>
-                                <span>
-                                  <span className="font-medium">
-                                    Yang perlu kamu lakukan:{" "}
-                                  </span>
-                                  {info.todo}
-                                </span>
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="pt-2">
-                            <p
-                              className={`text-[15px] ${s.done ? "font-medium" : "text-ink/60"}`}
-                            >
-                              {s.label}
-                            </p>
-                            {s.done && (
-                              <p className="text-xs text-emerald-700">
-                                Selesai
-                              </p>
-                            )}
-                            {!s.done && next && (
-                              <p className="mt-0.5 text-xs text-ink/60">
-                                {next}
-                              </p>
-                            )}
-                          </div>
+                      <div className="min-w-0 pt-1">
+                        <p
+                          className={`leading-snug ${current ? "text-lg font-bold tracking-tight" : done ? "font-semibold" : "text-ink/70"}`}
+                        >
+                          {s.label}
+                        </p>
+                        {note && (
+                          <p className="mt-0.5 text-sm text-ink/65">{note}</p>
                         )}
                       </div>
                     </li>
                   );
                 })}
               </ol>
-            </Panel>
+            </FlatCard>
           )}
 
-          <Panel>
-            <dl className="grid gap-3 sm:grid-cols-3">
-              {detail.map((d) => (
-                <div key={d.l} className="rounded-2xl bg-canvas p-3">
-                  <dt className="text-xs text-ink/60">{d.l}</dt>
-                  <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 flex items-center gap-1.5 text-xs text-ink/60">
-              <Icon name="clock" size={14} />
-              Terakhir diperbarui {fmtDateTime(new Date(r.updatedAt))}
-            </p>
-          </Panel>
+          {r.people.length > 0 && (
+            <details className="group rounded-3xl bg-white p-5 sm:p-7">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block text-2xl font-bold tracking-[-0.03em]">
+                    Penumpang & penerbangan
+                  </span>
+                  <span className="mt-1 block text-sm text-ink/65">
+                    {r.people.join(", ")}
+                  </span>
+                </span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-navy transition-transform group-open:rotate-180">
+                  <Icon name="chevron" />
+                </span>
+              </summary>
+              <LacakPassengers code={r.code} />
+            </details>
+          )}
         </div>
-
-        <aside className="space-y-5">
-          <Panel
-            icon="user"
-            title="Punya akun?"
-            sub={
-              r.kind === "tiket"
-                ? "Lihat itinerary lengkap dan e-ticket."
-                : "Lihat OK to Board dan tagihan."
-            }
-          >
-            <Link
-              href="/akun"
-              className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-800"
-            >
-              Buka Akun saya
-            </Link>
-          </Panel>
-          <HelpCard
-            title="Ada pertanyaan?"
-            body="Sebutkan kode order supaya kami cepat cek."
-            waText={`Assalamualaikum Temantiket, saya mau tanya order ${r.code}.`}
-          />
-        </aside>
       </div>
-    </PublicShell>
+    </LacakFrame>
   );
 }
