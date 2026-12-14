@@ -63,6 +63,35 @@ const sections: GuideSection[] = [
     ),
   },
   {
+    id: "lewat-temantiket",
+    title: "Mengurusnya lewat Temantiket",
+    body: (
+      <>
+        <p>
+          Kamu kirim dokumen lewat WhatsApp, sisanya kami yang kerjakan. Bisa
+          untuk semua maskapai.
+        </p>
+        <ul>
+          <li>
+            <strong>Dokumen dicek dulu</strong> sebelum kamu membayar DP.
+          </li>
+          <li>
+            <strong>Sisa 50% dibayar setelah OK to Board terbit,</strong> jadi
+            kamu melunasi setelah melihat hasilnya.
+          </li>
+          <li>
+            <strong>Sudah termasuk penjemputan.</strong> Petugas kami menunggu
+            di Bandara Kairo sebelum imigrasi dan menemanimu sampai keluar.
+          </li>
+          <li>
+            <strong>Statusnya bisa dilihat kapan saja</strong> di halaman{" "}
+            <Link href="/lacak">Lacak</Link> dengan kode order.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
     id: "proses",
     title: "Berapa lama prosesnya?",
     body: (
@@ -74,14 +103,17 @@ const sections: GuideSection[] = [
         </p>
         <p>
           Hari kerja tidak menghitung hari libur, jadi jangan menunggu sampai
-          batas akhir. Kirim dokumen begitu tiketmu sudah pasti.
+          batas akhir. Yang perlu kamu kirim:
         </p>
-        <p>Yang perlu disiapkan:</p>
         <ul>
           <li>foto paspor yang masih berlaku minimal 6 bulan;</li>
           <li>tiket pesawat ke Mesir;</li>
           <li>tiket keluar dari Mesir. Pelajar di Mesir tidak wajib.</li>
         </ul>
+        <p>
+          Belum punya tiket ke Mesir?{" "}
+          <Link href="/request">Kirim tanggalmu</Link>, kami carikan sekalian.
+        </p>
       </>
     ),
   },
@@ -131,11 +163,18 @@ export default function OkToBoardGuide() {
           ini harus sudah ada sebelum kamu check-in.
         </p>
       }
+      offer={
+        <>
+          <strong>Kami bisa mengurusnya untukmu.</strong> OK to Board biasanya
+          terbit 3-4 hari kerja, dan kamu dijemput petugas kami di Bandara
+          Kairo.
+        </>
+      }
       sections={sections}
       cta={{
-        title: "Mau kami uruskan?",
-        body: "Kirim foto paspor dan tiketmu. Kami cek dulu dokumennya sebelum kamu membayar DP.",
-        label: "Tanya lewat WhatsApp",
+        title: "Sudah punya tanggal berangkat?",
+        body: "Kirim foto paspor dan tiketmu. Kami cek dulu dokumennya, baru kamu putuskan mau lanjut atau tidak.",
+        label: "Urus OK to Board",
         waText:
           "Assalamualaikum Temantiket, saya mau urus OK to Board ke Mesir.\nTanggal tiba di Kairo: \nMaskapai: \nJumlah orang: ",
       }}

@@ -17,16 +17,48 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
     body: (
       <>
         <p>
-          Jangan menganggapnya pasti. Aturan Visa on Arrival Mesir untuk
-          pemegang paspor Indonesia bisa berubah, dan keputusannya ada di
-          otoritas Mesir. Informasi yang beredar di internet juga sering tidak
-          sama satu dengan yang lain.
+          Jangan menganggapnya pasti. Aturannya bisa berubah, keputusannya ada
+          di otoritas Mesir, dan informasi di internet sering tidak sama satu
+          dengan yang lain.
         </p>
         <p>
-          Karena itu, jangan membeli tiket lalu berangkat begitu saja. Kirim
-          dulu paspor dan rencana tanggalmu, supaya kami cek kebutuhannya
-          sebelum kamu membayar.
+          Cara paling aman adalah dicek dulu sebelum mengeluarkan uang. Kirim
+          foto paspor dan rencana tanggalmu ke kami. Kami cek kebutuhannya
+          sebelum kamu membayar DP.
         </p>
+      </>
+    ),
+  },
+  {
+    id: "kenapa-temantiket",
+    title: "Yang kamu dapat kalau lewat Temantiket",
+    body: (
+      <>
+        <ul>
+          <li>
+            <strong>Ditemani di bandara.</strong> Petugas kami menunggu sebelum
+            imigrasi. Cocok untuk yang baru pertama ke Mesir atau belum lancar
+            bahasa Arab.
+          </li>
+          <li>
+            <strong>Bayar bertahap.</strong> DP 50% dulu, sisanya baru dibayar
+            setelah OK to Board terbit.
+          </li>
+          <li>
+            <strong>Prosesnya bisa dipantau.</strong> Kamu dan orang tua di
+            rumah bisa melihat statusnya kapan saja dengan kode order.
+          </li>
+          <li>
+            <strong>Tiket dan visa di satu tempat.</strong> Kalau jadwal
+            berubah, kamu cukup mengabari satu tim.
+          </li>
+          <li>
+            <strong>Berpengalaman sejak 2019.</strong> Kami melayani rute
+            Jakarta-Kairo untuk Masisir dan keluarganya. Foto customer di
+            Bandara Kairo bisa kamu lihat di{" "}
+            <Link href="/#galeri-voa">galeri kami</Link>.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -180,6 +212,8 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
 
 export default async function VoaStudentGuide() {
   const settings = await getSettings().catch(() => DEFAULT_SETTINGS);
+  const rates = settings.voaTiers.flatMap((t) => t.rateUsd ?? []);
+  const cheapest = rates.length > 0 ? Math.min(...rates) : null;
   return (
     <GuidePage
       slug={SLUG}
@@ -191,11 +225,19 @@ export default async function VoaStudentGuide() {
           perlu OK to Board dulu. Visanya diurus saat kamu mendarat di Kairo.
         </p>
       }
+      offer={
+        <>
+          <strong>Tidak mau repot?</strong> Temantiket mengurus OK to Board dan
+          menjemputmu di Bandara Kairo
+          {cheapest != null && <>, mulai US${cheapest} per orang</>}. Kamu cukup
+          kirim dokumen.
+        </>
+      }
       sections={sections(settings)}
       cta={{
-        title: "Cek dulu sebelum beli tiket",
-        body: "Kirim foto paspor dan rencana tanggalmu. Kami kabari dokumen apa yang masih kurang.",
-        label: "Chat WhatsApp",
+        title: "Berangkat ke Kairo tanpa bingung urus visa",
+        body: "Kirim foto paspor dan rencana tanggalmu. Kami cek dokumennya dulu, baru kamu putuskan mau lanjut atau tidak.",
+        label: "Urus visa lewat WhatsApp",
         waText:
           "Assalamualaikum Temantiket, saya pelajar dan mau tanya Visa on Arrival Mesir.\nRencana tiba di Kairo: \nJumlah orang: ",
       }}

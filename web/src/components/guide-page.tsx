@@ -19,6 +19,7 @@ export function GuidePage({
   slug,
   photo,
   answer,
+  offer,
   sections,
   cta,
 }: {
@@ -26,6 +27,8 @@ export function GuidePage({
   photo: PhotoName;
   /** The question answered in a few sentences, before any detail. */
   answer: ReactNode;
+  /** One or two sentences on what Temantiket takes over, next to the first WhatsApp button. */
+  offer: ReactNode;
   sections: GuideSection[];
   cta: { title: string; body: string; label: string; waText: string };
 }) {
@@ -94,6 +97,17 @@ export function GuidePage({
         <article className="max-w-prose">
           <div className="space-y-3 text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
             {answer}
+          </div>
+          <div className="mt-5 border-l-4 border-brand-300 pl-4 sm:mt-7 sm:pl-5">
+            <p className="leading-relaxed">{offer}</p>
+            <a
+              href={waLink(OWNER_WA(), cta.waText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-11 items-center rounded-full bg-brand-300 px-5 font-semibold text-navy hover:bg-brand-200"
+            >
+              {cta.label}
+            </a>
           </div>
           {sections.map((s) => (
             <section
