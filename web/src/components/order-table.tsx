@@ -51,7 +51,7 @@ export function OrderMoney({ line: l }: { line: OrderLine }) {
       ? { label: "Lebih bayar", value: fmtMoney(l.over, l.currency) }
       : { label: "Sisa", value: fmtMoney(l.due, l.currency) },
   ];
-  if (l.kind === "tiket") {
+  if (l.kind !== "student") {
     items.push(
       { label: "Modal", value: l.costIdr == null ? "belum diisi" : rp(l.costIdr) },
       { label: "Komisi agen", value: rp(l.commissionIdr) },

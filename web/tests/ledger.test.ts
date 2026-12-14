@@ -78,6 +78,17 @@ describe("order book", () => {
     expect(totals([line])).toMatchObject({ salesIdr: 10_600_000, marginIdr: 900_000, owedIdr: 10_600_000, owedOrders: 1 });
   });
 
+  it("works out VOA margin from the cost per person, once the owner has filled it in", async () => {
+    const v = await voa({ pax: 2, totalUsd: 460 });
+    const [unknown] = await orderLines(settings, { voaId: v.id });
+    expect(unknown).toMatchObject({ costIdr: null, marginIdr: null });
+    expect(totals([unknown]).missingCost).toBe(1);
+
+    const priced = { ...settings, voaCostUsd: 100, rates: { USD: 18_000, EGP: 300 } };
+    const [line] = await orderLines(priced, { voaId: v.id });
+    expect(line).toMatchObject({ totalIdr: 460 * 18_000, costIdr: 200 * 18_000, marginIdr: 260 * 18_000 });
+  });
+
   it("marks a ticket paid only when the money is complete, and steps back when it is removed", async () => {
     const db = await getDb();
     const b = await ticket();

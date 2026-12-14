@@ -6,6 +6,8 @@ export type VoaTier = { label: string; minPax: number; maxPax: number | null; ra
 export type Settings = {
   /** Rupiah per 1 unit of currency */
   rates: { USD: number; EGP: number };
+  /** What one VOA costs us per person, in USD. Typed in by the owner; owner pages only. */
+  voaCostUsd: number | null;
   voaTiers: VoaTier[];
   /** People who may hold EGP cash on behalf of Temantiket */
   cashHolders: string[];
@@ -53,7 +55,9 @@ export type PointRules = {
 
 // Owner's 2027 Visa on Arrival tariff, including Mandub assistance.
 export const DEFAULT_SETTINGS: Settings = {
-  rates: { USD: 18500, EGP: 330 },
+  // The owner's working rates: Rp18.350 per US$1, and Rp1 juta = 2.950 LE.
+  rates: { USD: 18350, EGP: 1_000_000 / 2950 },
+  voaCostUsd: null,
   voaTiers: [
     { label: "Sendiri", minPax: 1, maxPax: 1, rateUsd: 280 },
     { label: "Dua orang atau lebih", minPax: 2, maxPax: null, rateUsd: 230 },

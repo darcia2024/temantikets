@@ -22,7 +22,8 @@ const { insertPayment, orderBalance, ensurePayToken } = await import("@/lib/paym
 const { submitProof, PublicError } = await import("@/lib/proofs");
 const member = await import("@/lib/member");
 
-const settings = structuredClone(DEFAULT_SETTINGS);
+// Fixed rates, so the expected figures do not move when the owner's working rates change.
+const settings = { ...structuredClone(DEFAULT_SETTINGS), rates: { USD: 18500, EGP: 330 } };
 let friendId: number;
 let newbieId: number;
 

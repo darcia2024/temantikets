@@ -8,7 +8,7 @@ import { convert } from "./suppliers";
 export type MonthKpi = {
   cashIn: number; // Rupiah received (refunds subtracted, points excluded)
   salesIdr: number;
-  marginIdr: number; // tickets only
+  marginIdr: number; // tickets and VOA
   tickets: number;
   voaPax: number;
   requests: number;

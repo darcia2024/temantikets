@@ -199,7 +199,7 @@ export default async function KasPage({
         </Card>
       )}
 
-      <SectionTitle>Kurs & pemegang kas</SectionTitle>
+      <SectionTitle>Kurs, modal VOA & pemegang kas</SectionTitle>
       <Card>
         <form action={updateRates} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -210,14 +210,24 @@ export default async function KasPage({
                 defaultValue={settings.rates.USD}
               />
             </Field>
-            <Field label="1 EGP = Rp">
+            <Field label="Rp1 juta = LE">
               <Input
-                name="EGP"
+                name="lePerJuta"
                 inputMode="decimal"
-                defaultValue={settings.rates.EGP}
+                defaultValue={Math.round((1_000_000 / settings.rates.EGP) * 100) / 100}
               />
             </Field>
           </div>
+          <Field
+            label="Modal VOA per orang (US$)"
+            hint="Hanya tampil di halaman owner. Kosongkan kalau belum mau dihitung."
+          >
+            <Input
+              name="voaCostUsd"
+              inputMode="decimal"
+              defaultValue={settings.voaCostUsd ?? ""}
+            />
+          </Field>
           <Field
             label="Pemegang kas tunai"
             hint="Pisahkan dengan koma, misal: owner, Fulan (Kairo)"

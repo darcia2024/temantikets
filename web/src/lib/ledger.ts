@@ -7,7 +7,10 @@
  *  - Paid        = payments minus refunds, each converted at the rate of the day it came in.
  *  - Due         = billed - paid (never below zero; a cancelled order owes nothing).
  *  - Ticket margin = billed - (cost + airline fees) - agent commission - points discount.
- *    VOA and visa student margins are not calculated: their cost is not stored.
+ *  - VOA margin    = billed - (cost per person x people) - agent commission - points discount.
+ *    The cost per person is typed in by the owner; until then VOA has no margin.
+ *    Cancelled VOA orders and visa student margins are not calculated: their cost is not stored.
+ *  - Margins are for owner pages only.
  *  - Redeemed points settle an order but are not money.
  */
 import { eq, inArray } from "drizzle-orm";
@@ -244,6 +247,10 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
   }
   for (const { o, customer } of voas) {
     const cancelled = o.status === "batal";
+    const m = money("USD", o.totalUsd, payV.get(o.id) ?? [], cancelled);
+    const commissionIdr = commission(comV.get(o.id));
+    const costIdr =
+      cancelled || settings.voaCostUsd == null ? null : idr(settings.voaCostUsd * o.pax, "USD");
     lines.push({
       kind: "voa",
       id: o.id,
@@ -255,10 +262,11 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       status: o.status,
       createdAt: o.createdAt,
       sale: !cancelled,
-      costIdr: null,
-      commissionIdr: commission(comV.get(o.id)),
-      marginIdr: null,
-      ...money("USD", o.totalUsd, payV.get(o.id) ?? [], cancelled),
+      costIdr,
+      commissionIdr,
+      marginIdr:
+        costIdr == null || o.totalUsd == null ? null : m.totalIdr - costIdr - commissionIdr - m.discountIdr,
+      ...m,
     });
   }
   for (const { o, customer, student } of students) {
@@ -298,7 +306,7 @@ export function totals(lines: OrderLine[]) {
     marginIdr: sum(withMargin, (l) => l.marginIdr ?? 0),
     owedIdr: sum(lines.filter(isOwed), (l) => l.dueIdr),
     owedOrders: lines.filter(isOwed).length,
-    missingCost: sales.filter((l) => l.kind === "tiket" && l.costIdr == null).length,
+    missingCost: sales.filter((l) => l.kind !== "student" && l.costIdr == null).length,
   };
 }
 

@@ -70,9 +70,9 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
         items={[
           { label: "Penjualan", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order jadi` },
           {
-            label: "Margin tiket",
+            label: "Margin tiket + VOA",
             value: fmtMoney(sum.marginIdr, "IDR"),
-            note: sum.missingCost ? `${sum.missingCost} tiket tanpa harga modal` : "sudah dipotong komisi dan poin",
+            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : "sudah dipotong komisi dan poin",
           },
           { label: "Komisi agen", value: fmtMoney(sum.commissionIdr, "IDR") },
           { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
@@ -80,8 +80,8 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
       />
       <OrderTable lines={lines} />
       <p className="mt-3 text-xs text-ink/60">
-        Mata uang lain disetarakan dengan kurs di halaman Kas. Modal VOA dan visa student tidak disimpan, jadi
-        marginnya tidak dihitung.
+        Mata uang lain disetarakan dengan kurs di halaman Kas. Modal VOA per orang juga diisi di sana. Margin
+        visa student tidak dihitung.
       </p>
     </>
   );

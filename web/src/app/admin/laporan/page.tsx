@@ -20,7 +20,7 @@ const rp = (n: number) => fmtMoney(n, "IDR");
 function ServiceTable({ lines }: { lines: OrderLine[] }) {
   const rows = (Object.keys(KIND_LABEL) as OrderKind[]).map((k) => ({
     label: KIND_LABEL[k],
-    margin: k === "tiket",
+    margin: lines.some((l) => l.kind === k && l.marginIdr != null),
     ...totals(lines.filter((l) => l.kind === k)),
   }));
   const all = totals(lines);
@@ -175,9 +175,9 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         items={[
           { label: "Penjualan", value: rp(sum.salesIdr), note: `${sum.orders} order`, href: `/admin/order?bulan=${ym}` },
           {
-            label: "Margin tiket",
+            label: "Margin tiket + VOA",
             value: rp(sum.marginIdr),
-            note: sum.missingCost ? `${sum.missingCost} tiket tanpa harga modal` : undefined,
+            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : undefined,
           },
           { label: "Uang masuk", value: rp(cashIdr(payments, settings.rates)), note: "sesuai tanggal terima", href: "/admin/kas" },
           {
@@ -191,8 +191,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
       <SectionTitle>Per layanan</SectionTitle>
       <ServiceTable lines={lines} />
       <p className="mt-2 text-xs text-ink/60">
-        Order dihitung dari tanggal dibuat, uang masuk dari tanggal terima. Modal VOA dan visa student tidak
-        disimpan, jadi marginnya tidak dihitung.
+        Order dihitung dari tanggal dibuat, uang masuk dari tanggal terima. Modal VOA per orang diisi di halaman
+        Kas. Margin visa student tidak dihitung.
       </p>
 
       <SectionTitle>Per maskapai</SectionTitle>

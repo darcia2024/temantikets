@@ -99,6 +99,13 @@
       "when": 1797257378592,
       "tag": "0013_payment_rates_points",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797273317653,
+      "tag": "0014_owner_rates",
+      "breakpoints": true
     }
   ]
 }

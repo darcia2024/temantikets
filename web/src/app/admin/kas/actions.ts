@@ -330,9 +330,15 @@ export async function updateRates(formData: FormData) {
     "/admin/kas",
     async () => {
       const usd = parseAmount(formData.get("USD"));
-      const egp = parseAmount(formData.get("EGP"));
-      if (!usd || !egp || usd <= 0 || egp <= 0)
+      // Pounds are quoted the way they are exchanged: how many LE for Rp1 juta.
+      const lePerJuta = parseAmount(formData.get("lePerJuta"));
+      if (!usd || !lePerJuta || usd <= 0 || lePerJuta <= 0)
         fail("Kurs harus angka lebih dari 0.");
+      const egp = 1_000_000 / lePerJuta;
+      // Empty means "not filled in yet": VOA margins are then left out.
+      const voaCostUsd = str(formData, "voaCostUsd") ? parseAmount(formData.get("voaCostUsd")) : null;
+      if (str(formData, "voaCostUsd") && !(voaCostUsd != null && voaCostUsd > 0))
+        fail("Modal VOA harus angka lebih dari 0, atau kosongkan.");
       const holders = (str(formData, "cashHolders") ?? "owner")
         .split(",")
         .map((s) => s.trim())
@@ -340,6 +346,7 @@ export async function updateRates(formData: FormData) {
       const before = await getSettings();
       const patch = {
         rates: { USD: usd, EGP: egp },
+        voaCostUsd,
         cashHolders: holders.includes("owner")
           ? holders
           : ["owner", ...holders],
@@ -349,11 +356,11 @@ export async function updateRates(formData: FormData) {
         "settings",
         null,
         "rates",
-        { rates: before.rates, cashHolders: before.cashHolders },
+        { rates: before.rates, voaCostUsd: before.voaCostUsd, cashHolders: before.cashHolders },
         patch,
       );
       revalidatePath("/admin/kas");
     },
-    "Kurs & pemegang kas disimpan.",
+    "Kurs, modal VOA & pemegang kas disimpan.",
   );
 }

@@ -590,8 +590,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       note: `${kpi.tickets} tiket, ${kpi.voaPax} orang VOA`,
     },
     {
-      href: `/admin/order?bulan=${ym}&jenis=tiket`,
-      label: "Margin tiket bulan ini",
+      href: `/admin/order?bulan=${ym}`,
+      label: "Margin bulan ini",
       value: rpShort(kpi.marginIdr),
       note: "sudah dipotong komisi dan poin",
     },
