@@ -21,7 +21,7 @@ export function LacakFrame({
   return (
     <div className="min-h-dvh bg-white text-base text-ink">
       <div>
-        <header className="bg-ocean text-white">
+        <header className="header-arc bg-ocean text-white">
           <SiteNav
             logo={<Logo tone="white" size={28} />}
             waHref={waLink(

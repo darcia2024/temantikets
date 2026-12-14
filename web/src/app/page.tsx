@@ -291,9 +291,9 @@ export default async function Home() {
       />
       {/* ===== Hero: the destination, with the search box over its lower edge ===== */}
       <div>
-        <section className="relative isolate overflow-hidden bg-ocean text-white">
+        <section className="header-arc relative isolate overflow-hidden bg-ocean text-white">
           {/* Brand blue stays the header colour; the photo fades into it (below the text on phones, to the right on desktop). */}
-          <div className="absolute inset-x-0 bottom-0 -z-10 h-[64%] [mask-image:linear-gradient(to_bottom,transparent,black_45%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[64%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_55%),linear-gradient(to_bottom,transparent_8%,black_42%)]">
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-[60%] [mask-image:linear-gradient(to_bottom,transparent,black_45%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[64%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_55%),linear-gradient(to_bottom,transparent_8%,black_42%)]">
             <Image
               src={photos.pyramids.src}
               alt={photos.pyramids.alt}
@@ -301,11 +301,11 @@ export default async function Home() {
               priority
               decoding="sync"
               sizes="(min-width:640px) 64vw, 130vw"
-              className="settle object-cover object-[75%_60%] sm:object-[100%_60%]"
+              className="settle object-cover object-[75%_32%] sm:object-[100%_60%]"
             />
           </div>
           <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
-          <div className="mx-auto max-w-6xl px-4 pb-48 pt-3 sm:px-6 sm:pb-64 sm:pt-14">
+          <div className="mx-auto max-w-6xl px-4 pb-36 pt-3 sm:px-6 sm:pb-64 sm:pt-14">
             <h1 className="rise text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] sm:text-5xl">
               Jakarta ⇄ Kairo.
               <br />
@@ -317,7 +317,7 @@ export default async function Home() {
             </p>
           </div>
         </section>
-        <div className="relative z-10 mx-auto -mt-24 max-w-6xl px-2 sm:-mt-28 sm:px-6">
+        <div className="relative z-10 mx-auto -mt-12 max-w-6xl px-2 sm:-mt-28 sm:px-6">
           <div className="rise rounded-2xl shadow-xl shadow-navy/10 [--delay:180ms]">
             <SearchBox
               tiers={tiers}

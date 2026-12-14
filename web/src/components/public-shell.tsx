@@ -47,7 +47,7 @@ export function PublicShell({
   return (
     <div className="public-app min-h-dvh bg-white text-base text-ink">
       <div>
-        <header className="relative isolate overflow-hidden bg-ocean text-white">
+        <header className="header-arc relative isolate overflow-hidden bg-ocean text-white">
           {p && (
             // Same fade as the landing page: below the text on phones, to the right on desktop.
             // Member pages (sheet) keep the phone header short, so no photo there.
