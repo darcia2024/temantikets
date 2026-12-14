@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { guidePath } from "@/lib/guides";
 
 /** The visa process, in order. One person acts per step, so nobody has to guess whose turn it is. */
 const VOA_STEPS = [
@@ -158,6 +159,15 @@ export function VoaProcess({
             Sudah punya kode order?{" "}
             <Link href="/lacak" className={link}>
               Cek sudah sampai langkah mana
+            </Link>
+          </p>
+          <p className="mt-2 text-sm text-white/90 sm:text-base">
+            Pelajar?{" "}
+            <Link
+              href={guidePath("visa-on-arrival-mesir-untuk-pelajar")}
+              className={link}
+            >
+              Baca panduan lengkapnya
             </Link>
           </p>
         </div>

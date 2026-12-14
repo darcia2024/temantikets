@@ -17,6 +17,7 @@ import {
   type Settings,
   type VoaTier,
 } from "@/lib/settings";
+import { guidePath } from "@/lib/guides";
 import { photos } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
@@ -127,7 +128,7 @@ const ticketSteps = [
   },
 ];
 
-const faqs = [
+const faqs: { q: string; a: string; more?: { href: string; label: string } }[] = [
   {
     q: "Maskapai apa saja yang tersedia?",
     a: "Kami bandingkan beberapa maskapai untuk Jakarta (CGK) ⇄ Kairo (CAI), langsung maupun transit. Pilihan dan harga tergantung tanggal; kirim tanggal rencanamu.",
@@ -143,6 +144,10 @@ const faqs = [
   {
     q: "Apa itu OK to Board?",
     a: "Dokumen persetujuan keberangkatan untuk proses Visa on Arrival. Tim akan mengonfirmasi kebutuhan dan dokumennya sesuai perjalananmu.",
+    more: {
+      href: guidePath("apa-itu-ok-to-board"),
+      label: "Baca panduan OK to Board",
+    },
   },
   {
     q: "Maskapai apa saja yang bisa pakai Visa on Arrival Mesir?",
@@ -151,6 +156,10 @@ const faqs = [
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
     a: "Foto paspor (berlaku minimal 6 bulan) dan tiket masuk & keluar Mesir. Belum punya tiket keluar? Bisa pakai tiket void, dan kami menyediakan layanannya. Pelajar Mesir tidak wajib tiket keluar.",
+    more: {
+      href: guidePath("visa-on-arrival-mesir-untuk-pelajar"),
+      label: "Baca panduan visa untuk pelajar",
+    },
   },
   {
     q: "Kalau mau ganti jadwal atau batal, bisa refund?",
@@ -714,6 +723,11 @@ export default async function Home() {
                   <p className="mt-1.5 max-w-prose text-sm text-ink/80 sm:mt-3 sm:text-base sm:leading-relaxed">
                     {f.a}
                   </p>
+                  {f.more && (
+                    <p className="mt-1 text-sm sm:text-base">
+                      <TextLink href={f.more.href}>{f.more.label}</TextLink>
+                    </p>
+                  )}
                 </details>
               ))}
             </div>

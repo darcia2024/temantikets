@@ -1,0 +1,144 @@
+import Link from "next/link";
+import { GuidePage, type GuideSection } from "@/components/guide-page";
+import { guideMetadata, guidePath } from "@/lib/guides";
+import { VISA_NOTICE_DAYS } from "@/lib/visa-policy";
+
+const SLUG = "apa-itu-ok-to-board";
+
+export const metadata = guideMetadata(SLUG);
+
+const sections: GuideSection[] = [
+  {
+    id: "kenapa",
+    title: "Kenapa perlu OK to Board?",
+    body: (
+      <>
+        <p>
+          Dengan Visa on Arrival, visamu baru diurus setelah mendarat di Kairo.
+          Artinya, saat check-in kamu belum punya visa yang bisa ditunjukkan.
+        </p>
+        <p>
+          Maskapai memeriksa dokumen setiap penumpang sebelum berangkat, dan
+          penumpang yang dokumennya dianggap kurang bisa ditolak naik pesawat.
+          OK to Board memberi tahu maskapai bahwa kedatanganmu sudah diurus.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "beda-visa",
+    title: "Apa bedanya dengan visa?",
+    body: (
+      <>
+        <ul>
+          <li>
+            <strong>OK to Board</strong> dipakai sebelum terbang, di meja
+            check-in maskapai.
+          </li>
+          <li>
+            <strong>Visa on Arrival</strong> diurus setelah mendarat, di Bandara
+            Kairo.
+          </li>
+        </ul>
+        <p>
+          Jadi OK to Board bukan visa, dan bukan jaminan masuk Mesir. Keputusan
+          naik pesawat tetap ada di maskapai, sedangkan keputusan visa dan izin
+          masuk ada di otoritas Mesir.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "siapa",
+    title: "Siapa yang perlu mengurusnya?",
+    body: (
+      <>
+        <p>
+          Penumpang yang berangkat ke Mesir dengan rencana memakai Visa on
+          Arrival. Kalau kamu sudah punya visa Mesir dari kedutaan atau izin
+          tinggal Mesir yang masih berlaku, kebutuhannya bisa berbeda. Tanyakan
+          dulu ke maskapaimu atau ke kami sebelum membayar apa pun.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "proses",
+    title: "Berapa lama prosesnya?",
+    body: (
+      <>
+        <p>
+          Di Temantiket, OK to Board biasanya terbit 3-4 hari kerja setelah
+          dokumen lengkap dan DP masuk. Batas pengajuannya H-{VISA_NOTICE_DAYS}{" "}
+          sebelum tiba di Mesir, dihitung hari kalender dengan waktu Kairo.
+        </p>
+        <p>
+          Hari kerja tidak menghitung hari libur, jadi jangan menunggu sampai
+          batas akhir. Kirim dokumen begitu tiketmu sudah pasti.
+        </p>
+        <p>Yang perlu disiapkan:</p>
+        <ul>
+          <li>foto paspor yang masih berlaku minimal 6 bulan;</li>
+          <li>tiket pesawat ke Mesir;</li>
+          <li>tiket keluar dari Mesir. Pelajar di Mesir tidak wajib.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "check-in",
+    title: "Apa yang ditunjukkan saat check-in?",
+    body: (
+      <>
+        <p>
+          File OK to Board kami kirim ke WhatsApp. Simpan di HP supaya tetap
+          bisa dibuka tanpa internet, lalu tunjukkan bersama paspor dan tiket.
+        </p>
+        <p>
+          Periksa nama dan nomor penerbangannya begitu file kamu terima. Kalau
+          ada yang beda dengan paspor atau tiket, kabari kami sebelum hari
+          keberangkatan.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "ganti-jadwal",
+    title: "Kalau jadwal penerbangan berubah?",
+    body: (
+      <p>
+        Segera kabari kami. OK to Board dan penjemputan di Kairo mengikuti
+        penerbanganmu, jadi keduanya perlu disesuaikan sebelum berangkat. Urutan
+        lengkapnya ada di{" "}
+        <Link href={guidePath("visa-on-arrival-mesir-untuk-pelajar")}>
+          cara urus Visa on Arrival Mesir untuk pelajar
+        </Link>
+        .
+      </p>
+    ),
+  },
+];
+
+export default function OkToBoardGuide() {
+  return (
+    <GuidePage
+      slug={SLUG}
+      photo="cgk"
+      answer={
+        <p>
+          OK to Board adalah surat persetujuan supaya maskapai menerima kamu
+          naik pesawat ke Mesir, walaupun visanya baru diurus saat tiba. Surat
+          ini harus sudah ada sebelum kamu check-in.
+        </p>
+      }
+      sections={sections}
+      cta={{
+        title: "Mau kami uruskan?",
+        body: "Kirim foto paspor dan tiketmu. Kami cek dulu dokumennya sebelum kamu membayar DP.",
+        label: "Tanya lewat WhatsApp",
+        waText:
+          "Assalamualaikum Temantiket, saya mau urus OK to Board ke Mesir.\nTanggal tiba di Kairo: \nMaskapai: \nJumlah orang: ",
+      }}
+    />
+  );
+}

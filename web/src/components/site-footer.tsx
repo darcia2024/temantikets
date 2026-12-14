@@ -27,6 +27,7 @@ const COLUMNS = [
       { href: "/lacak", t: "Lacak order" },
       { href: "/akun", t: "Akun saya" },
       { href: "/agen", t: "Jadi agen" },
+      { href: "/panduan", t: "Panduan ke Mesir" },
       { href: "/#faq", t: "Sering ditanya" },
     ],
   },
