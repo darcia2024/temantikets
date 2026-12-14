@@ -101,7 +101,7 @@ function eta(r: LacakResult, key: string): string | null {
 }
 
 const button =
-  "inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center text-base font-semibold transition-colors";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-6 py-2.5 sm:min-h-12 sm:py-3 text-center text-base font-semibold transition-colors";
 
 export default async function LacakPage({
   params,
@@ -188,16 +188,16 @@ export default async function LacakPage({
       title={r.statusLabel}
       extra={
         !r.cancelled && (
-          <div className="mt-7 sm:mt-10">
+          <div className="mt-4 sm:mt-10">
             <div className="flex gap-1 sm:gap-1.5" aria-hidden>
               {r.steps.map((s) => (
                 <span
                   key={s.key}
-                  className={`h-2.5 flex-1 rounded-full sm:h-3 ${s.done || finished ? "bg-white" : s.current ? "bg-brand-300" : "bg-white/20"}`}
+                  className={`h-2 flex-1 rounded-full sm:h-3 ${s.done || finished ? "bg-white" : s.current ? "bg-brand-300" : "bg-white/20"}`}
                 />
               ))}
             </div>
-            <p className="mt-3 text-sm font-semibold text-white/90 sm:text-base">
+            <p className="mt-2 text-sm font-semibold text-white/90 sm:mt-3 sm:text-base">
               {finished
                 ? `Semua ${total} langkah selesai`
                 : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
@@ -209,24 +209,24 @@ export default async function LacakPage({
       {/* DOM order is the phone order: what to do, order facts, then the rest. */}
       <div className="grid gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
         {info && (
-          <section className="rounded-3xl bg-brand-300 p-5 text-navy sm:p-8">
-            <h2 className="text-balance text-[1.375rem] font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
+          <section className="rounded-3xl bg-brand-300 p-4 text-navy sm:p-8">
+            <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
               {info.turn}
             </h2>
-            <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
+            <p className="mt-1.5 max-w-xl text-base sm:mt-4 sm:leading-relaxed sm:text-lg">
               {info.now}
             </p>
             {info.todo && (
-              <p className="mt-2 max-w-xl text-base font-semibold leading-relaxed sm:text-lg">
+              <p className="mt-1.5 max-w-xl text-base font-semibold sm:mt-2 sm:leading-relaxed sm:text-lg">
                 {info.todo}
               </p>
             )}
             {docs && (
-              <ul className="mt-5 space-y-2">
+              <ul className="mt-3 space-y-1.5 sm:mt-5 sm:space-y-2">
                 {docs.map((d) => (
                   <li
                     key={d.label}
-                    className="flex items-center gap-3 rounded-2xl bg-white/55 px-4 py-3"
+                    className="flex items-center gap-3 rounded-2xl bg-white/55 px-3 py-2 sm:px-4 sm:py-3"
                   >
                     <span
                       className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.ok ? "bg-navy text-white" : "ring-2 ring-inset ring-navy/50"}`}
@@ -248,7 +248,7 @@ export default async function LacakPage({
                 href={wa(info.cta.ask)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${button} mt-6 w-full bg-navy text-white hover:bg-brand-900 sm:w-auto`}
+                className={`${button} mt-4 w-full bg-navy sm:mt-6 text-white hover:bg-brand-900 sm:w-auto`}
               >
                 {info.cta.label}
               </a>
@@ -262,7 +262,7 @@ export default async function LacakPage({
               {summary.map((d) => (
                 <div
                   key={d.l}
-                  className="flex items-baseline justify-between gap-5 py-3.5"
+                  className="flex items-baseline justify-between gap-5 py-2 sm:py-3.5"
                 >
                   <dt className="shrink-0 text-sm text-ink/65">{d.l}</dt>
                   <dd className="text-right font-semibold leading-snug">
@@ -271,10 +271,10 @@ export default async function LacakPage({
                 </div>
               ))}
             </dl>
-            <p className="mt-4 text-sm text-ink/65">
+            <p className="mt-2.5 text-xs text-ink/65 sm:mt-4 sm:text-sm">
               Diperbarui {fmtDateTime(new Date(r.updatedAt))}
             </p>
-            <div className="mt-5 grid gap-2">
+            <div className="mt-3 grid gap-2 sm:mt-5">
               <Link
                 href="/akun"
                 className={`${button} bg-brand-100 text-navy hover:bg-brand-200`}
@@ -299,8 +299,8 @@ export default async function LacakPage({
             <FlatCard title="Kabar terbaru">
               <ol className="divide-y divide-ink/10">
                 {r.updates.map((u, i) => (
-                  <li key={`${u.at}-${i}`} className="py-4 first:pt-0 last:pb-0">
-                    <p className="whitespace-pre-line leading-relaxed">
+                  <li key={`${u.at}-${i}`} className="py-2.5 first:pt-0 last:pb-0 sm:py-4">
+                    <p className="whitespace-pre-line sm:leading-relaxed">
                       {u.message}
                     </p>
                     <p className="mt-1 text-sm text-ink/65">
@@ -328,16 +328,16 @@ export default async function LacakPage({
                     <li
                       key={s.key}
                       aria-current={current ? "step" : undefined}
-                      className={`relative flex gap-4 ${last ? "" : "pb-6"}`}
+                      className={`relative flex gap-3 sm:gap-4 ${last ? "" : "pb-3 sm:pb-6"}`}
                     >
                       {!last && (
                         <span
-                          className={`absolute bottom-0 left-[15px] top-8 w-0.5 ${done ? "bg-navy" : "bg-ink/10"}`}
+                          className={`absolute bottom-0 left-[13px] top-7 w-0.5 sm:left-[15px] sm:top-8 ${done ? "bg-navy" : "bg-ink/10"}`}
                           aria-hidden
                         />
                       )}
                       <span
-                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold sm:h-8 sm:w-8 ${
                           done
                             ? "bg-navy text-white"
                             : current
@@ -349,7 +349,7 @@ export default async function LacakPage({
                       </span>
                       <div className="min-w-0 pt-1">
                         <p
-                          className={`leading-snug ${current ? "text-lg font-bold tracking-tight" : done ? "font-semibold" : "text-ink/70"}`}
+                          className={`leading-snug ${current ? "text-base font-bold tracking-tight sm:text-lg" : done ? "font-semibold" : "text-ink/70"}`}
                         >
                           {s.label}
                         </p>
@@ -365,10 +365,10 @@ export default async function LacakPage({
           )}
 
           {r.people.length > 0 && (
-            <details className="group rounded-3xl bg-white p-5 sm:p-7">
+            <details className="group rounded-3xl bg-white p-4 sm:p-7">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                 <span>
-                  <span className="block text-2xl font-bold tracking-[-0.03em]">
+                  <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
                     Penumpang & penerbangan
                   </span>
                   <span className="mt-1 block text-sm text-ink/65">

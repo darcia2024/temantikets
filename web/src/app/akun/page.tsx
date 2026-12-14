@@ -68,7 +68,7 @@ function PayLinks({
   // wa.me without a number lets the customer pick a contact (e.g. a parent).
   const share = `https://wa.me/${parentWa ?? ""}?text=${encodeURIComponent(msg)}`;
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mt-2 grid gap-2 sm:mt-3 sm:flex sm:flex-wrap">
       <Link href={`/bayar/${token}`} className={`${btn.primary}`}>
         Bayar / kirim bukti
       </Link>
@@ -88,8 +88,8 @@ function PayLinks({
 function News({ items }: { items: OrderUpdateView[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="mt-4 rounded-2xl bg-canvas p-4">
-      <p className="mb-3 text-sm font-medium text-ink/65">Kabar terbaru</p>
+    <div className="mt-3 rounded-2xl bg-canvas p-3 sm:mt-4 sm:p-4">
+      <p className="mb-2 text-sm font-medium text-ink/65 sm:mb-3">Kabar terbaru</p>
       <OrderTimeline updates={items.slice(0, 3)} />
     </div>
   );
@@ -211,10 +211,10 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           <Link
             key={s.l}
             href={s.href}
-            className="rounded-3xl bg-white p-4 transition-colors hover:bg-brand-100 sm:p-5"
+            className="rounded-2xl bg-white px-3.5 py-2.5 transition-colors hover:bg-brand-100 sm:rounded-3xl sm:p-5"
           >
             <p className="text-xs text-ink/65">{s.l}</p>
-            <p className="mt-1 text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+            <p className="text-xl font-bold tracking-[-0.022em] sm:mt-1 sm:text-3xl">
               {s.v}
             </p>
           </Link>
@@ -234,7 +234,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           </Link>
         </Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {activeBookings.map((b, i) => {
             const { bal, token } = bookingPay[i];
             const tickets = bookingFiles.filter(
@@ -244,7 +244,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               <Panel key={b.id}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-lg font-bold leading-tight">
+                    <p className="font-bold leading-tight sm:text-lg">
                       {b.route.replace("-", " → ")} · {b.airline ?? "-"}
                     </p>
                     <p className="text-sm text-ink/75">
@@ -278,7 +278,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 <News items={bookingNews[i]} />
                 <Link
                   href={`/akun/tiket/${b.id}`}
-                  className={`${btn.secondary} mt-4`}
+                  className={`${btn.secondary} mt-3 w-full sm:mt-4 sm:w-auto`}
                 >
                   Lihat itinerary lengkap →
                 </Link>
@@ -301,7 +301,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       {activeVoas.length === 0 ? (
         <Empty>Belum ada order VOA aktif.</Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {activeVoas.map((v, i) => {
             const { bal, token } = voaPay[i];
             const mine = voaFiles.filter((f) => f.voaId === v.id);
@@ -313,7 +313,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               <Panel key={v.id}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-lg font-bold leading-tight">{v.code}</p>
+                    <p className="font-bold leading-tight sm:text-lg">{v.code}</p>
                     <p className="text-sm text-ink/75">
                       {v.pax} orang
                       {v.arrivalAt
@@ -325,7 +325,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     {voaStatusMeta[v.status].public}
                   </Badge>
                 </div>
-                <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                <ul className="mt-3 grid gap-1.5 text-sm sm:mt-4 sm:grid-cols-2 sm:gap-2">
                   {[
                     { ok: v.docsPassport, t: "Paspor diterima" },
                     {
@@ -335,7 +335,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   ].map((d) => (
                     <li
                       key={d.t}
-                      className={`flex items-center gap-2 rounded-xl p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/65"}`}
+                      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/65"}`}
                     >
                       <span
                         className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
@@ -366,7 +366,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   />
                 )}
 
-                <details className="mt-4 rounded-2xl bg-brand-100 p-4">
+                <details className="mt-3 rounded-2xl bg-brand-100 p-3 sm:mt-4 sm:p-4">
                   <summary className="cursor-pointer text-sm font-semibold text-brand-700">
                     Kirim dokumen / foto hari H
                   </summary>
@@ -422,7 +422,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             {history.map((h) => (
               <div
                 key={h.key}
-                className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
+                className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
               >
                 <div>
                   <p className="font-medium">{h.title}</p>

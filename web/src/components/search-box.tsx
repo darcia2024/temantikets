@@ -50,7 +50,7 @@ function Box({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-2xl border border-ink/30 bg-white px-3 py-3 sm:px-4 transition focus-within:border-navy focus-within:ring-1 focus-within:ring-navy ${className}`}
+      className={`min-w-0 rounded-2xl border border-ink/30 bg-white px-3 py-2 transition sm:px-4 sm:py-3 focus-within:border-navy focus-within:ring-1 focus-within:ring-navy ${className}`}
     >
       <span className="block text-xs text-ink/65">{label}</span>
       {children}
@@ -186,7 +186,7 @@ export function SearchBox({
   ];
 
   const submit =
-    "inline-flex items-center justify-center gap-2 rounded-full bg-brand-300 px-7 py-3.5 font-semibold text-navy transition-colors hover:bg-brand-200 lg:self-center";
+    "inline-flex items-center justify-center gap-2 rounded-full bg-brand-300 px-7 py-3 font-semibold sm:py-3.5 text-navy transition-colors hover:bg-brand-200 lg:self-center";
 
   return (
     <div className="overflow-hidden rounded-3xl bg-white text-left text-ink">
@@ -194,7 +194,7 @@ export function SearchBox({
       <div
         role="tablist"
         aria-label="Pilih layanan"
-        className="flex gap-1 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:px-6 sm:pt-6"
+        className="flex gap-1 overflow-x-auto px-3 pt-3 [scrollbar-width:none] sm:px-6 sm:pt-6"
       >
         {tabs.map((t) => (
           <button
@@ -203,7 +203,7 @@ export function SearchBox({
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-5 sm:text-base ${
+            className={`flex min-h-10 shrink-0 sm:min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-5 sm:text-base ${
               tab === t.id ? "bg-navy text-white" : "text-ink/75 hover:bg-canvas hover:text-ink"
             }`}
           >
@@ -215,7 +215,7 @@ export function SearchBox({
         ))}
       </div>
 
-      <div className="p-4 sm:p-6">
+      <div className="p-3 sm:p-6">
         {tab === "tiket" && (
           <form
             onSubmit={(e) => {
@@ -244,7 +244,7 @@ export function SearchBox({
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
             }}
           >
-            <div className="mb-4 flex gap-2" role="radiogroup">
+            <div className="mb-2 flex gap-1 sm:mb-4 sm:gap-2" role="radiogroup">
               {[
                 { v: false, l: "Sekali jalan" },
                 { v: true, l: "Pulang-pergi" },
@@ -265,8 +265,8 @@ export function SearchBox({
                 </button>
               ))}
             </div>
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
-              <div className="relative grid grid-cols-2 gap-3">
+            <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
+              <div className="relative grid grid-cols-2 gap-2 sm:gap-3">
                 {[from, to].map((code, i) => (
                   <Box key={i} label={i === 0 ? "Dari" : "Ke"} className={i === 1 ? "pl-6 sm:pl-7" : ""}>
                     <span className="mt-0.5 block truncate font-semibold">
@@ -286,7 +286,7 @@ export function SearchBox({
                   <Svg d={ICON.swap} size={16} />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-3 lg:contents">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:contents">
                 <Box label="Berangkat">
                   <input
                     type="date"
@@ -327,7 +327,7 @@ export function SearchBox({
                 Cari tiket
               </button>
             </div>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:flex-row sm:gap-2 sm:items-center sm:justify-between">
               {to === "CAI" ? (
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -353,7 +353,7 @@ export function SearchBox({
               ) : (
                 <span />
               )}
-              <p className="text-sm text-ink/65">
+              <p className="text-xs text-ink/65 sm:text-sm">
                 Membuka WhatsApp Temantiket dengan detail perjalananmu.
               </p>
             </div>
@@ -362,7 +362,7 @@ export function SearchBox({
 
         {tab === "voa" && (
           <div>
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_auto]">
+            <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_auto]">
               <Box label="Maskapai">
                 <input
                   type="text"
@@ -428,7 +428,7 @@ export function SearchBox({
                 Pesan via WhatsApp
               </a>
             </div>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:flex-row sm:gap-2 sm:items-center sm:justify-between">
               {bundleDiscountUsd > 0 ? (
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -447,7 +447,7 @@ export function SearchBox({
               ) : (
                 <span />
               )}
-              <p className="text-sm text-ink/65">
+              <p className="hidden text-sm text-ink/65 sm:block">
                 Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%, pendampingan Mandub di Kairo.
               </p>
             </div>

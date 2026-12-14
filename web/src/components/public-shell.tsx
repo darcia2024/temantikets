@@ -22,10 +22,10 @@ export function PublicShell({
   width = "xl",
   photo = "pyramids",
   sheet,
-  tabBar = true,
+  tabBar = false,
   children,
 }: {
-  /** Phone bottom tab bar; member pages turn it off because they have their own. */
+  /** Leave room for the bottom tab bar (member pages only). */
   tabBar?: boolean;
   /** Wrap the content in a raised light panel (for pages whose first element is text, not a card). */
   sheet?: boolean;
@@ -51,7 +51,7 @@ export function PublicShell({
             // Same fade as the landing page: below the text on phones, to the right on desktop.
             // Member pages (sheet) keep the phone header short, so no photo there.
             <div
-              className={`absolute inset-x-0 bottom-0 -z-10 h-44 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
+              className={`absolute inset-x-0 bottom-0 -z-10 h-36 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
             >
               <Image
                 src={p.src}
@@ -72,34 +72,35 @@ export function PublicShell({
             )}
           />
           <div
-            className={`mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pb-32 sm:pt-12 ${sheet ? "pb-7" : p ? "pb-40" : "pb-24"}`}
+            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 sm:pb-32 sm:pt-12 ${sheet ? "flex items-center justify-between gap-3 pb-5 sm:block" : p ? "pb-32" : "pb-20"}`}
           >
-            <h1 className="max-w-2xl text-balance text-[1.75rem] font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl lg:text-[2.75rem]">
+            <h1 className="max-w-2xl text-balance text-2xl font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl lg:text-[2.75rem]">
               {top}
               {bottom && (
-                <>
+                // Member pages: just the greeting on phones.
+                <span className={sheet ? "hidden sm:inline" : ""}>
                   <br />
                   {bottom}
-                </>
+                </span>
               )}
             </h1>
             {/* Facts about this page (an order code) sit under the title as plain text, not as a badge. */}
             {eyebrow && (
-              <p className="mt-3 text-base font-medium tabular-nums text-white/90">
+              <p className="mt-1.5 text-sm font-medium tabular-nums sm:mt-3 sm:text-base text-white/90">
                 {eyebrow}
               </p>
             )}
             {lead && (
-              <p className="mt-4 max-w-md text-base leading-relaxed text-white/90">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-white/90 sm:mt-4 sm:text-base">
                 {lead}
               </p>
             )}
             {chips && chips.length > 0 && (
-              <ul className="mt-5 flex max-w-lg flex-wrap gap-x-5 gap-y-2">
+              <ul className="mt-3 flex max-w-lg flex-wrap gap-x-3.5 gap-y-1 sm:mt-5 sm:gap-x-5 sm:gap-y-2">
                 {chips.map((c) => (
                   <li
                     key={c}
-                    className="flex items-center gap-1.5 text-sm font-medium text-white"
+                    className="flex items-center gap-1.5 text-xs font-medium text-white sm:text-sm"
                   >
                     <Check />
                     {c}
@@ -113,10 +114,10 @@ export function PublicShell({
       </div>
 
       <main
-        className={`relative z-10 mx-auto ${width === "md" ? "max-w-xl" : "max-w-6xl"} sm:-mt-24 sm:px-6 ${sheet ? "mt-1 px-2" : "-mt-20 px-4"}`}
+        className={`relative z-10 mx-auto ${width === "md" ? "max-w-xl" : "max-w-6xl"} sm:-mt-24 sm:px-6 ${sheet ? "px-2" : "-mt-20 px-2"}`}
       >
         {sheet ? (
-          <div className="rounded-[28px] bg-canvas p-2 sm:p-6">{children}</div>
+          <div className="rounded-[28px] bg-canvas px-1 py-2 sm:p-6">{children}</div>
         ) : (
           children
         )}
@@ -165,15 +166,15 @@ export function Panel({
   className?: string;
 }) {
   // Lists pass their own padding (p-0), so the two never fight.
-  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-5 sm:p-7";
+  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-4 sm:p-7";
   return (
     <section className={`rounded-3xl bg-white ${pad} ${className}`}>
       {title && (
-        <div className="mb-5">
-          <h2 className="text-xl font-bold leading-tight tracking-[-0.022em] sm:text-2xl">
+        <div className="mb-3 sm:mb-5">
+          <h2 className="text-lg font-bold leading-tight tracking-[-0.022em] sm:text-2xl">
             {title}
           </h2>
-          {sub && <p className="mt-1 text-sm text-ink/70">{sub}</p>}
+          {sub && <p className="mt-0.5 text-sm text-ink/70 sm:mt-1">{sub}</p>}
         </div>
       )}
       {children}
@@ -184,7 +185,7 @@ export function Panel({
 /** Section headline between cards. */
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 mt-9 text-xl font-bold tracking-[-0.022em] sm:text-2xl">
+    <h2 className="mb-2 mt-5 text-lg sm:mb-3 sm:mt-9 font-bold tracking-[-0.022em] sm:text-2xl">
       {children}
     </h2>
   );
@@ -242,14 +243,14 @@ export function Steps({
   return (
     <ol>
       {items.map((s, i) => (
-        <li key={s.title} className="relative flex gap-4 pb-5 last:pb-0">
+        <li key={s.title} className="relative flex gap-3 pb-3 last:pb-0 sm:gap-4 sm:pb-5">
           {i < items.length - 1 && (
             <span
-              className={`absolute left-[15px] top-9 h-[calc(100%-28px)] w-px ${light ? "bg-white/20" : "bg-ink/10"}`}
+              className={`absolute left-[13px] top-8 h-[calc(100%-32px)] w-px sm:left-[15px] sm:top-9 sm:h-[calc(100%-36px)] ${light ? "bg-white/20" : "bg-ink/10"}`}
             />
           )}
           <span
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${
+            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold sm:h-8 sm:w-8 ${
               light
                 ? "bg-white/15 text-white ring-1 ring-white/25"
                 : "bg-navy text-white"
@@ -261,7 +262,7 @@ export function Steps({
             <span className="block font-semibold leading-snug">{s.title}</span>
             {s.body && (
               <span
-                className={`mt-1 block text-sm leading-relaxed ${light ? "text-white/85" : "text-ink/65"}`}
+                className={`mt-0.5 block text-sm sm:mt-1 sm:leading-relaxed ${light ? "text-white/85" : "text-ink/65"}`}
               >
                 {s.body}
               </span>
@@ -284,16 +285,16 @@ export function HelpCard({
   waText: string;
 }) {
   return (
-    <div className="rounded-3xl bg-ocean p-5 text-white sm:p-7">
-      <p className="text-xl font-bold leading-tight tracking-[-0.022em]">
+    <div className="rounded-3xl bg-ocean p-4 text-white sm:p-7">
+      <p className="text-lg font-bold leading-tight sm:text-xl tracking-[-0.022em]">
         {title}
       </p>
-      <p className="mt-2 text-sm leading-relaxed text-white/90">{body}</p>
+      <p className="mt-1 text-sm leading-relaxed text-white/90 sm:mt-2">{body}</p>
       <a
         href={waLink(OWNER_WA(), waText)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-5 inline-flex min-h-12 items-center rounded-full bg-brand-300 px-6 font-semibold text-navy transition-colors hover:bg-brand-200"
+        className="mt-3 inline-flex min-h-11 items-center sm:mt-5 sm:min-h-12 rounded-full bg-brand-300 px-6 font-semibold text-navy transition-colors hover:bg-brand-200"
       >
         Chat WhatsApp
       </a>

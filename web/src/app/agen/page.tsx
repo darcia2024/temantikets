@@ -118,26 +118,26 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
       ]}
       photo="skyline"
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
         {perks.map((p, i) => (
           <div
             key={p.l}
-            className={`rounded-3xl p-5 text-navy sm:p-7 ${["bg-brand-300", "bg-brand-200", "bg-brand-100"][i]}`}
+            className={`rounded-2xl p-3 text-navy sm:rounded-3xl sm:p-7 ${["bg-brand-300", "bg-brand-200", "bg-brand-100"][i]}`}
           >
-            <p className="text-3xl font-bold tracking-[-0.022em]">{p.v}</p>
-            <p className="mt-1 text-sm">{p.l}</p>
+            <p className="text-[1.0625rem] font-bold tracking-[-0.03em] sm:text-3xl sm:tracking-[-0.022em]">{p.v}</p>
+            <p className="mt-0.5 text-xs leading-snug sm:mt-1 sm:text-sm">{p.l}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-2 grid gap-2 sm:mt-5 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <PublicFlash sp={sp} />
           <Panel
             title="Daftar jadi agen"
             sub="Kami cek dan kabari lewat WhatsApp."
           >
-            <form action={daftar} className="space-y-4">
+            <form action={daftar} className="space-y-3 sm:space-y-4">
               <input
                 type="text"
                 name="website"
@@ -146,7 +146,7 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
                 className="hidden"
                 aria-hidden
               />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
                 <Field label="Nama lengkap">
                   <Input name="name" required autoComplete="name" />
                 </Field>
@@ -185,13 +185,13 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
               <SubmitButton className="w-full">Daftar jadi agen</SubmitButton>
             </form>
           </Panel>
-          <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-relaxed text-ink/65">
+          <p className="my-2 flex items-start gap-2 px-2 sm:mb-0 sm:mt-4 sm:px-1 text-xs leading-relaxed text-ink/65">
             <Icon name="shield" size={16} />
             Komisi dibayar Temantiket, bukan dari customer. Komisi tiket yang
             direfund ditarik kembali.
           </p>
         </div>
-        <aside className="space-y-5">
+        <aside className="space-y-2 sm:space-y-5">
           <Panel title="Cara kerjanya">
             <Steps
               items={[

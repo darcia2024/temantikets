@@ -68,7 +68,7 @@ export default async function AgentOrderPage({
         ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <Link
         href="/akun/agen/order"
         className="text-sm text-ink/75 hover:text-ink"
@@ -80,13 +80,13 @@ export default async function AgentOrderPage({
         <p className="text-sm font-medium text-ink/60">
           {kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+        <h1 className="text-xl font-bold sm:mt-1 tracking-[-0.022em] sm:text-3xl">
           {order.code} · {customer.name}
         </h1>
       </div>
 
       <Panel>
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:gap-4 sm:grid-cols-4">
           {facts.map((f) => (
             <div key={f.l}>
               <dt className="text-xs text-ink/65">{f.l}</dt>

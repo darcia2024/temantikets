@@ -42,7 +42,7 @@ export function AirlineMarquee({ className = "" }: { className?: string }) {
                 {row.map(([name, iata]) => (
                   <li
                     key={iata}
-                    className="grid h-14 w-32 shrink-0 place-items-center rounded-xl bg-white px-3 ring-1 ring-inset ring-ink/10"
+                    className="grid h-11 w-24 shrink-0 sm:h-14 sm:w-32 place-items-center rounded-xl bg-white px-2 sm:px-3 ring-1 ring-inset ring-ink/10"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
                     <img
@@ -51,7 +51,7 @@ export function AirlineMarquee({ className = "" }: { className?: string }) {
                       width={240}
                       height={80}
                       // Not lazy: tiles sliding in from outside the strip showed up blank.
-                      className="h-10 w-auto max-w-full object-contain"
+                      className="h-7 w-auto sm:h-10 max-w-full object-contain"
                     />
                   </li>
                 ))}

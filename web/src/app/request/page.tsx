@@ -99,8 +99,8 @@ export default async function RequestPage({
           Cek lagi nama, nomor WA, rute, dan tanggal.
         </p>
       )}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <form action={submitRequest} className="space-y-5">
+      <div className="grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <form action={submitRequest} className="space-y-2 sm:space-y-5">
           <input
             type="text"
             name="website"
@@ -111,7 +111,7 @@ export default async function RequestPage({
           />
 
           <Panel title="Kontak" sub="Penawaran dikirim ke nomor ini.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               <Field label="Nama">
                 <Input
                   name="name"
@@ -134,7 +134,7 @@ export default async function RequestPage({
           </Panel>
 
           <Panel title="Perjalanan" sub="Tanggal boleh fleksibel.">
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-ink/80">
                   Rute
@@ -156,7 +156,7 @@ export default async function RequestPage({
                   ].map((r) => (
                     <label
                       key={r.v}
-                      className="cursor-pointer rounded-2xl px-3 py-4 ring-1 sm:px-4 ring-ink/30 transition has-[:checked]:bg-brand-100 has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
+                      className="cursor-pointer rounded-2xl px-3 py-2.5 ring-1 sm:px-4 sm:py-4 ring-ink/30 transition has-[:checked]:bg-brand-100 has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -221,7 +221,7 @@ export default async function RequestPage({
             title="Preferensi"
             sub="Bantu kami memilihkan yang paling pas."
           >
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-ink/80">
                   Yang paling penting
@@ -235,7 +235,7 @@ export default async function RequestPage({
                   ].map((p) => (
                     <label
                       key={p.v}
-                      className="grid min-h-12 cursor-pointer place-items-center rounded-2xl px-3 py-2 text-center text-sm ring-1 ring-ink/30 transition has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
+                      className="grid min-h-11 cursor-pointer place-items-center rounded-2xl px-2 py-1.5 sm:min-h-12 sm:px-3 sm:py-2 text-center text-sm ring-1 ring-ink/30 transition has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -249,7 +249,7 @@ export default async function RequestPage({
                   ))}
                 </div>
               </fieldset>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-brand-100 p-4">
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-brand-100 p-3 sm:p-4">
                 <input
                   type="checkbox"
                   name="wantsVoa"
@@ -285,7 +285,7 @@ export default async function RequestPage({
             </div>
           </Panel>
 
-          <div className="flex flex-col gap-3 rounded-3xl bg-white p-5 sm:flex-row sm:px-7 sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-3xl bg-white p-4 sm:flex-row sm:py-5 sm:px-7 sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-sm text-ink/65">
               <Icon name="shield" size={18} />
               Data hanya dipakai untuk mencarikan tiketmu.
@@ -296,7 +296,7 @@ export default async function RequestPage({
           </div>
         </form>
 
-        <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-2 sm:space-y-5 lg:sticky lg:top-6 lg:self-start">
           <Panel title="Setelah kamu kirim">
             <Steps
               items={[

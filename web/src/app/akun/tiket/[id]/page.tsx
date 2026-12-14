@@ -43,16 +43,16 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
   );
   const nextDay = s.arrive.slice(0, 10) !== s.depart.slice(0, 10);
   return (
-    <div className="rounded-3xl bg-white p-5 sm:px-7">
+    <div className="rounded-3xl bg-white p-4 sm:px-7 sm:py-5">
       <div className="flex items-center justify-between gap-2 text-xs text-ink/65">
         <span className="font-medium text-ink/80">
           {s.airline || airline || "Penerbangan"} · {s.flightNo}
         </span>
         <span>{dep.date}</span>
       </div>
-      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <div className="mt-1.5 grid grid-cols-[1fr_auto_1fr] sm:mt-3 items-center gap-3">
         <div>
-          <p className="text-2xl font-bold tracking-[-0.022em]">{dep.time}</p>
+          <p className="text-xl font-bold tracking-[-0.022em] sm:text-2xl">{dep.time}</p>
           <p className="text-sm font-semibold">{s.from}</p>
           <p className="truncate text-xs text-ink/65">
             {AIRPORTS[s.from]?.city ?? ""}
@@ -70,7 +70,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
           <span className="text-xs">langsung</span>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold tracking-[-0.022em]">
+          <p className="text-xl font-bold tracking-[-0.022em] sm:text-2xl">
             {arr.time}
             {nextDay && (
               <sup className="ml-0.5 text-xs font-medium text-amber-700">
@@ -141,7 +141,7 @@ export default async function ItineraryPage({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-2 print:hidden">
+      <div className="mb-2 flex items-center justify-between gap-2 sm:mb-4 print:hidden">
         <Link href="/akun" className="text-sm text-ink/75 hover:text-ink">
           ← Kembali ke order
         </Link>
@@ -150,7 +150,7 @@ export default async function ItineraryPage({
 
       {/* Ticket header, boarding-pass style */}
       <div className="overflow-hidden rounded-3xl bg-white">
-        <div className="bg-ocean p-5 text-white sm:p-7">
+        <div className="bg-ocean p-4 text-white sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs text-white/85">
@@ -160,9 +160,9 @@ export default async function ItineraryPage({
             </div>
             <Badge tone={meta.tone}>{meta.label}</Badge>
           </div>
-          <div className="mt-5 flex items-center justify-between gap-4">
+          <div className="mt-3 flex items-center justify-between gap-4 sm:mt-5">
             <div>
-              <p className="text-4xl font-bold tracking-[-0.022em]">{from}</p>
+              <p className="text-3xl font-bold sm:text-4xl tracking-[-0.022em]">{from}</p>
               <p className="text-sm text-white/90">{airportCity(from)}</p>
             </div>
             <div className="flex flex-1 items-center gap-2 text-white/70">
@@ -173,11 +173,11 @@ export default async function ItineraryPage({
               <span className="h-px flex-1 border-t border-dashed border-white/40" />
             </div>
             <div className="text-right">
-              <p className="text-4xl font-bold tracking-[-0.022em]">{to}</p>
+              <p className="text-3xl font-bold sm:text-4xl tracking-[-0.022em]">{to}</p>
               <p className="text-sm text-white/90">{airportCity(to)}</p>
             </div>
           </div>
-          <p className="mt-3 text-center text-xs text-white/90">
+          <p className="mt-1.5 text-center text-xs text-white/90 sm:mt-3">
             {b.tripType === "return" ? "Pulang-pergi" : "Sekali jalan"}
             {outbound.length > 1
               ? ` · ${outbound.length - 1}x transit`
@@ -191,7 +191,7 @@ export default async function ItineraryPage({
           <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
           <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
         </div>
-        <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-7">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 p-4 sm:grid-cols-4 sm:gap-4 sm:p-7">
           {[
             { l: "Kode booking (PNR)", v: b.pnr ?? "-", mono: true },
             {
@@ -229,9 +229,9 @@ export default async function ItineraryPage({
             segmentInstant(trip.at(-1)!.to, trip.at(-1)!.arrive),
           );
           return (
-            <section key={t} className="mt-6">
+            <section key={t} className="mt-5 sm:mt-6">
               <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                <h2 className="text-xl font-bold tracking-[-0.022em]">
+                <h2 className="text-lg font-bold sm:text-xl tracking-[-0.022em]">
                   {trips.length > 1
                     ? t === 0
                       ? "Berangkat"
@@ -285,7 +285,7 @@ export default async function ItineraryPage({
         {(pax.length ? pax : [{ fullName: me.name }]).map((p, i) => (
           <div
             key={i}
-            className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
+            className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
           >
             <div className="min-w-0">
               <p className="truncate font-medium uppercase">{p.fullName}</p>
@@ -300,7 +300,7 @@ export default async function ItineraryPage({
       </Panel>
 
       {/* Documents and tips */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-2 grid gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3">
         <Panel>
           <p className="flex items-center gap-2 font-semibold">
             <Icon name="doc" size={18} />

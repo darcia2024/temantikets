@@ -22,13 +22,13 @@ export default async function SentPage({
       lead="Penawaran dikirim lewat WhatsApp. Biar lebih cepat, kabari kami sekarang."
       photo="wing"
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-2 sm:gap-5 lg:grid-cols-2">
         <Panel>
           <div className="flex flex-col items-center text-center">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-300 text-navy">
               <Check size={24} />
             </span>
-            <p className="mt-4 text-2xl font-bold tracking-[-0.022em]">
+            <p className="mt-2.5 text-xl font-bold sm:mt-4 sm:text-2xl tracking-[-0.022em]">
               Terima kasih!
             </p>
             {code && (
@@ -40,7 +40,7 @@ export default async function SentPage({
               </p>
             )}
             {code && (
-              <div className="mt-5">
+              <div className="mt-3 sm:mt-5">
                 <WaButton
                   href={waLink(
                     ownerWa,

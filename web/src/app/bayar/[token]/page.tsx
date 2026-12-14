@@ -108,8 +108,8 @@ export default async function PayPage({
       photo={null}
     >
       <PublicFlash sp={sp} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-5">
+      <div className="grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-2 sm:space-y-5">
           <Panel>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -117,14 +117,14 @@ export default async function PayPage({
                   {paidOff ? "Status pembayaran" : "Sisa tagihan"}
                 </p>
                 <p
-                  className={`mt-1 text-4xl font-bold tracking-[-0.022em] ${paidOff ? "text-emerald-600" : "text-ink"}`}
+                  className={`mt-0.5 text-3xl font-bold sm:mt-1 sm:text-4xl tracking-[-0.022em] ${paidOff ? "text-emerald-600" : "text-ink"}`}
                 >
                   {paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
                 </p>
               </div>
               <Badge tone={statusTone}>{statusLabel}</Badge>
             </div>
-            <div className="mt-5">
+            <div className="mt-3 sm:mt-5">
               <div className="h-2 overflow-hidden rounded-full bg-ink/[0.06]">
                 <div
                   className="h-full rounded-full bg-emerald-500"
@@ -136,7 +136,7 @@ export default async function PayPage({
                 <span>Total {fmtMoney(balance.total, balance.currency)}</span>
               </div>
             </div>
-            <dl className="mt-5 grid gap-3 border-t border-ink/5 pt-5 sm:grid-cols-3">
+            <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-ink/5 pt-3 sm:mt-5 sm:grid-cols-3 sm:gap-3 sm:pt-5">
               {(o.kind === "booking"
                 ? [
                     { l: "Rute", v: o.b.route.replace("-", " → ") },
@@ -149,7 +149,7 @@ export default async function PayPage({
                     { l: "Kode order", v: code },
                   ]
               ).map((d) => (
-                <div key={d.l} className="rounded-2xl bg-canvas p-3">
+                <div key={d.l} className="rounded-2xl bg-canvas px-3 py-2 sm:p-3">
                   <dt className="text-xs text-ink/60">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>
@@ -218,7 +218,7 @@ export default async function PayPage({
           )}
         </div>
 
-        <aside className="space-y-5">
+        <aside className="space-y-2 sm:space-y-5">
           {!cancelled && !paidOff && (
             <Panel
               title="Bayar sekarang"

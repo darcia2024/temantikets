@@ -40,9 +40,9 @@ export default function LacakForm() {
       lead="Masukkan kode order dari pesan WhatsApp Temantiket."
       photo="cgk"
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-2 sm:gap-5 lg:grid-cols-2">
         <Panel title="Kode order">
-          <form action={go} className="space-y-4">
+          <form action={go} className="space-y-3 sm:space-y-4">
             <Field label="Kode" hint="Ada di pesan WhatsApp dari Temantiket.">
               <Input
                 name="kode"
@@ -55,17 +55,20 @@ export default function LacakForm() {
             <SubmitButton className="w-full">Lacak</SubmitButton>
           </form>
         </Panel>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
           {kinds.map((k) => (
-            <div key={k.title} className="rounded-3xl bg-white p-5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <div
+              key={k.title}
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-3xl bg-white p-4 sm:block sm:p-5"
+            >
+              <span className="row-span-3 grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
                 <Icon name={k.icon} />
               </span>
-              <p className="mt-3 text-lg font-bold leading-tight">{k.title}</p>
-              <p className="mt-1 text-sm leading-relaxed text-ink/65">
+              <p className="text-base font-bold leading-tight sm:mt-3 sm:text-lg">{k.title}</p>
+              <p className="mt-0.5 text-sm text-ink/65 sm:mt-1 sm:leading-relaxed">
                 {k.body}
               </p>
-              <p className="mt-3 inline-block rounded-lg bg-canvas px-2.5 py-1 tabular-nums text-xs text-ink/75">
+              <p className="mt-1.5 inline-block justify-self-start rounded-lg sm:mt-3 bg-canvas px-2.5 py-1 tabular-nums text-xs text-ink/75">
                 {k.code}
               </p>
             </div>

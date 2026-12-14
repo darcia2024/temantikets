@@ -55,7 +55,7 @@ export function SiteNav({
 
   return (
     <header
-      className={`relative z-30 mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5`}
+      className={`relative z-30 mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-5`}
     >
       <Link href="/" aria-label="Temantiket, beranda" className="shrink-0">
         {logo}
@@ -123,7 +123,7 @@ export function SiteNav({
                     <Link
                       href={l.href}
                       onClick={() => setOpen(false)}
-                      className="flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-medium hover:bg-ink/[0.03]"
+                      className="flex items-center justify-between rounded-2xl px-4 py-2.5 text-[15px] font-medium hover:bg-ink/[0.03]"
                     >
                       {l.label}
                       <span className="text-ink/45">

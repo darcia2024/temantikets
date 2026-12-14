@@ -38,12 +38,12 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       bottom="Semua ordermu di sini."
       photo="felucca"
       sheet
-      tabBar={false}
+      tabBar
       headerExtra={
-        <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-7">
+        <div className="flex shrink-0 items-center gap-2 sm:mt-7 sm:flex-wrap">
           <AkunTabs tabs={allTabs} />
           <form action={logout}>
-            <button className="min-h-11 rounded-full bg-navy/35 px-5 text-sm font-semibold text-white transition-colors hover:bg-navy/60">
+            <button className="min-h-10 rounded-full bg-navy/35 px-4 sm:min-h-11 sm:px-5 text-sm font-semibold text-white transition-colors hover:bg-navy/60">
               Keluar
             </button>
           </form>

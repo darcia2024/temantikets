@@ -41,10 +41,10 @@ export default async function PenumpangPage({
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+      <h1 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
         Penumpang
       </h1>
-      <p className="mb-4 mt-1 text-sm text-ink/75">
+      <p className="mb-3 mt-0.5 text-sm text-ink/75 sm:mb-4 sm:mt-1">
         Data paspor yang tersimpan, jadi tidak perlu kirim ulang tiap pesan
         tiket.
       </p>
@@ -53,13 +53,13 @@ export default async function PenumpangPage({
       {pax.length === 0 ? (
         <Empty>Belum ada penumpang tersimpan. Tambahkan di bawah.</Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {pax.map((p) => {
             const warn = passportWarning(p.passportExpiry, null);
             const mine = photos.filter((f) => f.passengerId === p.id);
             return (
               <Panel key={p.id}>
-                <p className="text-lg font-bold leading-tight">
+                <p className="font-bold leading-tight sm:text-lg">
                   {p.fullName}{" "}
                   {p.isStudent && <Badge tone="blue">Pelajar</Badge>}
                 </p>
@@ -72,7 +72,7 @@ export default async function PenumpangPage({
                     {warn}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-ink/65">
+                <p className="mt-1 text-xs text-ink/65 sm:mt-2">
                   Foto paspor:{" "}
                   {mine.length === 0
                     ? "belum ada"
@@ -88,7 +88,7 @@ export default async function PenumpangPage({
                         </a>
                       ))}
                 </p>
-                <details className="mt-3">
+                <details className="mt-2 sm:mt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-brand-700">
                     Ubah data / upload foto paspor
                   </summary>

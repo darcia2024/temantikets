@@ -30,11 +30,15 @@ function OrderList({ items }: { items: Row[] }) {
         <li key={`${r.kind}-${r.id}`}>
           <Link
             href={`/akun/agen/order/${r.kind}/${r.id}`}
-            className="flex items-center justify-between gap-3 py-3.5 hover:bg-ink/[0.02]"
+            className="flex items-center justify-between gap-3 py-2.5 hover:bg-ink/[0.02]"
           >
             <span className="min-w-0">
-              <span className="block truncate font-medium">
-                {r.code} · {r.customer}
+              <span className="block font-medium sm:truncate">
+                {r.code}
+                <span className="hidden sm:inline"> · </span>
+                <span className="block truncate text-sm sm:inline sm:text-base">
+                  {r.customer}
+                </span>
               </span>
               <span className="block text-xs text-ink/65">
                 {r.when}
@@ -43,7 +47,7 @@ function OrderList({ items }: { items: Row[] }) {
                   : " · belum ada kabar"}
               </span>
             </span>
-            <span className="flex shrink-0 items-center gap-2">
+            <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
               {r.canStep && (
                 <span className="rounded-full bg-sky-brand/15 px-2 py-0.5 text-xs font-medium text-brand-700">
                   bisa ditandai
@@ -161,9 +165,9 @@ export default async function AgentOrdersPage() {
   active.sort((a, b) => Number(b.canStep) - Number(a.canStep));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+        <h1 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
           Tracking order customer
         </h1>
         <p className="mt-1 text-sm text-ink/70">

@@ -41,12 +41,12 @@ export default async function PoinPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+      <h1 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
         Poin
       </h1>
-      <Panel className="mt-4 text-center text-navy">
+      <Panel className="mt-2 text-center text-navy sm:mt-4">
         <p className="text-sm text-ink/75">Poin kamu</p>
-        <p className="text-5xl font-bold tracking-[-0.022em] sm:text-6xl">
+        <p className="text-4xl font-bold leading-tight tracking-[-0.022em] sm:text-6xl">
           {balance.toLocaleString("id-ID")}
         </p>
         <p className="text-sm text-ink/75">
@@ -66,7 +66,7 @@ export default async function PoinPage() {
           {fmtMoney(rules.referralBonus * rules.pointValueIdr, "IDR")}) setelah
           order pertamanya jadi.
         </p>
-        <div className="rounded-2xl bg-brand-100 p-4 text-center">
+        <div className="rounded-2xl bg-brand-100 p-3 text-center sm:p-4">
           <p className="text-xs text-ink/65">Kode ajakan kamu</p>
           <p className="text-2xl font-bold tracking-wide tabular-nums text-brand-700">
             {code}
@@ -109,7 +109,7 @@ export default async function PoinPage() {
           {history.map((h) => (
             <div
               key={h.id}
-              className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
+              className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
             >
               <div>
                 <p className="font-medium">

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
-import { SiteTabBar } from "@/components/site-tabbar";
 import { waLink } from "@/lib/wa";
 
 const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
@@ -48,24 +47,25 @@ const COLUMNS = [
 export function SiteFooter({
   maxWidth = "max-w-6xl",
   credits,
-  tabBar = true,
+  tabBar = false,
 }: {
   maxWidth?: string;
   credits?: ReactNode;
-  /** Show the phone bottom tab bar (member pages bring their own). */
+  /** Leave room on phones for the member area's bottom tab bar. */
   tabBar?: boolean;
 }) {
   const wa = OWNER_WA();
   const waHref = waLink(wa, "Assalamualaikum Temantiket, saya mau tanya.");
   return (
-    <div className="p-2 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-10 sm:p-3 sm:pt-16">
-      {tabBar && <SiteTabBar />}
+    <div
+      className={`p-2 pt-8 sm:p-3 sm:pt-16 ${tabBar ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(0.5rem+env(safe-area-inset-bottom))]"}`}
+    >
       <footer className="relative isolate overflow-hidden rounded-[28px] bg-navy text-white">
-        <div className={`mx-auto ${maxWidth} px-5 pt-10 sm:px-8 sm:pt-14`}>
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
+        <div className={`mx-auto ${maxWidth} px-4 pt-6 sm:px-8 sm:pt-14`}>
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
             <div>
               <Logo tone="white" size={30} />
-              <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/85">
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/85 sm:mt-4">
                 Tiket CGK ⇄ CAI dan Visa Munakhabat Mesir untuk Masisir dan
                 keluarga, sejak 2019.
               </p>
@@ -73,7 +73,7 @@ export function SiteFooter({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex h-12 items-center gap-2.5 rounded-full bg-white pl-4 pr-5 font-medium text-ink transition hover:bg-brand-50 active:scale-[0.98]"
+                className="mt-4 inline-flex h-11 items-center sm:mt-5 sm:h-12 gap-2.5 rounded-full bg-white pl-4 pr-5 font-medium text-ink transition hover:bg-brand-50 active:scale-[0.98]"
               >
                 <svg
                   width="20"
@@ -88,11 +88,14 @@ export function SiteFooter({
                 <span className="tabular-nums">{prettyWa(wa)}</span>
               </a>
             </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-7 text-sm sm:grid-cols-3">
+            {/* Member pages have the tab bar and the menu, so phones skip the link list there. */}
+            <div
+              className={`${tabBar ? "hidden sm:grid" : "grid"} grid-cols-2 gap-x-4 gap-y-5 text-sm sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7`}
+            >
               {COLUMNS.map((c) => (
                 <div key={c.h}>
                   <p className="text-sm font-medium text-white/60">{c.h}</p>
-                  <ul className="mt-3 space-y-2">
+                  <ul className="mt-1.5 space-y-1 sm:mt-3 sm:space-y-2">
                     {c.l.map((x) => (
                       <li key={x.t}>
                         {x.href.startsWith("http") ? (
@@ -120,7 +123,7 @@ export function SiteFooter({
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-3 py-6 text-xs text-white/70 sm:flex-row sm:items-start sm:justify-between">
+          <div className="mt-6 flex flex-col gap-2 py-4 text-xs sm:mt-10 sm:gap-3 sm:py-6 text-white/70 sm:flex-row sm:items-start sm:justify-between">
             <p className="shrink-0">
               © {new Date().getFullYear()} Temantiket · mudah, cepat, amanah
             </p>

@@ -29,21 +29,21 @@ export function LacakFrame({
               "Assalamualaikum Temantiket, saya mau tanya.",
             )}
           />
-          <div className="mx-auto max-w-6xl px-4 pb-7 pt-5 sm:px-6 sm:pb-12 sm:pt-12">
+          <div className="mx-auto max-w-6xl px-4 pb-5 pt-2 sm:px-6 sm:pb-12 sm:pt-12">
             <p className="text-sm font-semibold text-white/90 sm:text-base">
               {kicker}
             </p>
-            <h1 className="mt-3 max-w-4xl text-balance text-[1.75rem] font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl">
+            <h1 className="mt-1 max-w-4xl text-balance text-2xl sm:mt-3 font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl">
               {title}
             </h1>
             {extra}
           </div>
         </header>
       </div>
-      <main className="mx-auto mt-1 max-w-6xl px-2 sm:mt-3 sm:px-6">
+      <main className="mx-auto max-w-6xl px-2 sm:mt-3 sm:px-6">
         {children}
       </main>
-      <SiteFooter tabBar />
+      <SiteFooter />
     </div>
   );
 }
@@ -59,9 +59,9 @@ export function FlatCard({
   className?: string;
 }) {
   return (
-    <section className={`rounded-3xl bg-white p-5 sm:p-7 ${className}`}>
+    <section className={`rounded-3xl bg-white p-4 sm:p-7 ${className}`}>
       {title && (
-        <h2 className="mb-5 text-2xl font-bold tracking-[-0.03em]">{title}</h2>
+        <h2 className="mb-3 text-lg font-bold tracking-[-0.022em] sm:mb-5 sm:text-2xl sm:tracking-[-0.03em]">{title}</h2>
       )}
       {children}
     </section>

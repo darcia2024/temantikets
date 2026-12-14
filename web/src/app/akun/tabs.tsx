@@ -43,10 +43,10 @@ export function AkunBottomBar({ tabs }: { tabs: Tab[] }) {
   return (
     <nav
       aria-label="Navigasi akun"
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 sm:hidden"
     >
       <ul
-        className="relative mx-auto grid h-[68px] max-w-md items-center px-2"
+        className="relative mx-auto grid h-16 max-w-md items-center px-2"
         style={{
           gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
         }}
