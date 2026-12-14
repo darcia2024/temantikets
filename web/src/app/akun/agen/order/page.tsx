@@ -4,6 +4,8 @@ import { and, desc, eq, max, ne, notInArray } from "drizzle-orm";
 import { Panel, SectionHeading } from "@/components/public-shell";
 import { Empty } from "@/components/ui";
 import { getDb, schema } from "@/db";
+import { fmtBoth, fmtCommission, orderCommissions, sumCommissions, type OrderCommission } from "@/lib/agents";
+import { getSettings } from "@/lib/settings";
 import { requireMember } from "@/lib/member";
 import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
@@ -21,6 +23,7 @@ type Row = {
   when: string;
   lastUpdate: Date | null;
   canStep: boolean;
+  commission?: OrderCommission;
 };
 
 function OrderList({ items }: { items: Row[] }) {
@@ -40,6 +43,12 @@ function OrderList({ items }: { items: Row[] }) {
                   {r.customer}
                 </span>
               </span>
+              {r.commission && (
+                <span className="block text-xs font-medium tabular-nums text-brand-900">
+                  Komisi {fmtCommission(r.commission.amount, r.commission.currency)}{" "}
+                  {r.commission.state === "masuk" ? "sudah masuk" : "menunggu"}
+                </span>
+              )}
               <span className="block text-xs text-ink/65">
                 {r.when}
                 {r.lastUpdate
@@ -159,6 +168,11 @@ export default async function AgentOrdersPage() {
       canStep: agentStepsFor("voa", v.status).length > 0,
     })),
   ];
+  const commissions = await orderCommissions(me.id, (await getSettings()).agent);
+  for (const r of rows) r.commission = commissions.get(`${r.kind}:${r.id}`);
+  const all = [...commissions.values()];
+  const got = sumCommissions(all.filter((c) => c.state === "masuk"));
+  const next = sumCommissions(all.filter((c) => c.state === "menunggu"));
   // Orders waiting for a step first, then the rest by newest code.
   const active = rows.filter((r) => !["selesai"].includes(r.status));
   const done = rows.filter((r) => r.status === "selesai");
@@ -174,6 +188,9 @@ export default async function AgentOrdersPage() {
           Kirim kabar progres ke customer-mu, atau tandai langkah seperti
           dokumen diterima dan sudah berangkat. Status pembayaran, issued, dan
           OK to Board tetap diurus Temantiket.
+        </p>
+        <p className="mt-2 text-sm font-semibold">
+          Komisi dari order di bawah: {fmtBoth(got)} sudah masuk, {fmtBoth(next)} menunggu.
         </p>
       </div>
       <section>

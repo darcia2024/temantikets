@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "@/db";
 import type { Currency } from "@/db/schema";
 import type { AgentRules, Settings } from "./settings";
@@ -145,6 +145,102 @@ export async function agentHistory(agentId: number, limit = 50) {
     .where(eq(schema.agentLedger.agentId, agentId))
     .orderBy(desc(schema.agentLedger.createdAt), desc(schema.agentLedger.id))
     .limit(limit);
+}
+
+export type CommissionSummary = { earned: AgentBalance; paidOut: AgentBalance; balance: AgentBalance };
+
+/**
+ * Totals from an agent's ledger rows. Always earned - paidOut = balance:
+ * commission taken back (batal) and corrections change "earned", only payouts (cair) change "paidOut".
+ */
+export function commissionSummary(rows: { kind: string; currency: string; amount: number }[]): CommissionSummary {
+  const out: CommissionSummary = { earned: { IDR: 0, USD: 0 }, paidOut: { IDR: 0, USD: 0 }, balance: { IDR: 0, USD: 0 } };
+  for (const r of rows) {
+    const cur = r.currency as "IDR" | "USD";
+    if (r.kind === "cair") out.paidOut[cur] -= r.amount;
+    else out.earned[cur] += r.amount;
+    out.balance[cur] += r.amount;
+  }
+  return out;
+}
+
+export type OrderCommission = {
+  customerId: number;
+  code: string;
+  currency: "IDR" | "USD";
+  amount: number;
+  /** "masuk" = in the ledger; "menunggu" = arrives when the ticket is issued or the VOA paid off */
+  state: "masuk" | "menunggu";
+};
+
+/** Commission per order of the agent's customers, keyed "tiket:12" / "voa:7". */
+export async function orderCommissions(agentId: number, rules: AgentRules): Promise<Map<string, OrderCommission>> {
+  const db = await getDb();
+  const out = new Map<string, OrderCommission>();
+  const customers = await db
+    .select({ id: schema.customers.id })
+    .from(schema.customers)
+    .where(eq(schema.customers.referredById, agentId));
+  const ids = customers.map((c) => c.id);
+  if (!ids.length) return out;
+  const bookings = await db
+    .select()
+    .from(schema.bookings)
+    .where(and(inArray(schema.bookings.customerId, ids), notInArray(schema.bookings.status, ["penawaran", "batal"])));
+  const voas = await db
+    .select()
+    .from(schema.voaOrders)
+    .where(and(inArray(schema.voaOrders.customerId, ids), notInArray(schema.voaOrders.status, ["batal"])));
+  const ledger = await db.select().from(schema.agentLedger).where(eq(schema.agentLedger.agentId, agentId));
+  const pax = bookings.length
+    ? await db
+        .select({ id: schema.bookingPassengers.bookingId, n: count() })
+        .from(schema.bookingPassengers)
+        .where(inArray(schema.bookingPassengers.bookingId, bookings.map((b) => b.id)))
+        .groupBy(schema.bookingPassengers.bookingId)
+    : [];
+  const paxOf = new Map(pax.map((p) => [p.id, Number(p.n)]));
+
+  const add = (key: string, rows: typeof ledger, base: { customerId: number; code: string }, expected: { currency: "IDR" | "USD"; amount: number } | null) => {
+    if (rows.length) {
+      const amount = rows.reduce((s, r) => s + r.amount, 0);
+      if (amount > 0) out.set(key, { ...base, currency: rows[0].currency as "IDR" | "USD", amount, state: "masuk" });
+    } else if (expected && expected.amount > 0) {
+      out.set(key, { ...base, ...expected, state: "menunggu" });
+    }
+  };
+  for (const b of bookings)
+    add(
+      `tiket:${b.id}`,
+      ledger.filter((l) => l.bookingId === b.id),
+      { customerId: b.customerId, code: b.code },
+      b.status === "hold" || b.status === "dibayar"
+        ? { currency: "IDR", amount: ticketCommission(b, paxOf.get(b.id) ?? 0, rules) }
+        : null,
+    );
+  for (const v of voas)
+    add(
+      `voa:${v.id}`,
+      ledger.filter((l) => l.voaId === v.id),
+      { customerId: v.customerId, code: v.code },
+      ["konfirmasi", "dokumen", "dp", "otb_terbit"].includes(v.status)
+        ? { currency: "USD", amount: Math.max(0, rules.voaPerPaxUsd) * v.pax }
+        : null,
+    );
+  return out;
+}
+
+/** "Rp200.000", "$30" or "Rp200.000 + $30". */
+export function fmtBoth(m: AgentBalance): string {
+  if (!m.USD) return fmtCommission(m.IDR, "IDR");
+  if (!m.IDR) return fmtCommission(m.USD, "USD");
+  return `${fmtCommission(m.IDR, "IDR")} + ${fmtCommission(m.USD, "USD")}`;
+}
+
+export function sumCommissions(items: Iterable<{ currency: "IDR" | "USD"; amount: number }>): AgentBalance {
+  const m = { IDR: 0, USD: 0 };
+  for (const i of items) m[i.currency] += i.amount;
+  return m;
 }
 
 export const agentKindLabel: Record<string, string> = {
