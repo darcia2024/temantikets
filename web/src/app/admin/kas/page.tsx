@@ -4,25 +4,35 @@ import { getDb, schema } from "@/db";
 import type { Currency } from "@/db/schema";
 import { Flash } from "@/components/flash";
 import { SubmitButton } from "@/components/submit-button";
-import {
-  Badge,
-  Card,
-  Empty,
-  Field,
-  Input,
-  PageHeader,
-  SectionTitle,
-} from "@/components/ui";
-import { StatStrip } from "@/components/order-table";
-import { cashIdr } from "@/lib/ledger";
+import { Empty, Field, Input, PageHeader } from "@/components/ui";
+import { cashIdr, orderHref, orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange } from "@/lib/reports";
 import { convert } from "@/lib/suppliers";
 import { getSettings } from "@/lib/settings";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDateTime, TZ_WIB } from "@/lib/time";
 import { markDeposited, updateRates } from "./actions";
 
 export const metadata = { title: "Kas" };
+
+const kindLabel: Record<string, string> = {
+  dp: "DP",
+  pelunasan: "Pelunasan",
+  penuh: "Bayar penuh",
+  refund: "Refund",
+};
+const dayLabel = new Intl.DateTimeFormat("id-ID", {
+  timeZone: TZ_WIB,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+const clock = new Intl.DateTimeFormat("id-ID", {
+  timeZone: TZ_WIB,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 export default async function KasPage({
   searchParams,
@@ -94,152 +104,174 @@ export default async function KasPage({
   const topupIdr = sumIdr(topups);
   const payoutIdr = sumIdr(payouts);
 
+  // Whose payment each line is, and the month as a day-by-day journal.
+  const orders = new Map((await orderLines(settings)).map((l) => [`${l.kind}${l.id}`, l]));
+  const orderOf = (p: (typeof recent)[number]) =>
+    orders.get(
+      p.bookingId ? `tiket${p.bookingId}` : p.studentVisaId ? `student${p.studentVisaId}` : `voa${p.voaId}`,
+    );
+  const days = new Map<string, typeof recent>();
+  for (const p of recent) {
+    const k = dayLabel.format(p.receivedAt);
+    days.set(k, [...(days.get(k) ?? []), p]);
+  }
+
   return (
     <>
-      <PageHeader title="Kas & pembayaran" />
-      <Flash sp={sp} />
-      <StatStrip
-        items={[
-          { label: "Masuk bulan ini", value: fmtMoney(inIdr, "IDR"), note: `${money.length} transaksi` },
-          { label: "Refund ke customer", value: fmtMoney(refundIdr, "IDR") },
+      <PageHeader
+        title="Kas & pembayaran"
+        note={
+          cash.length
+            ? `${cash.length} penerimaan tunai belum disetor.`
+            : "Semua uang tunai sudah disetor."
+        }
+        stats={[
+          {
+            label: "Arus kas bersih",
+            value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr, "IDR"),
+            note: "bulan ini",
+          },
+          { label: "Masuk", value: fmtMoney(inIdr, "IDR"), note: `${money.length} transaksi` },
           { label: "Top up supplier", value: fmtMoney(topupIdr, "IDR") },
-          { label: "Komisi agen dicairkan", value: fmtMoney(payoutIdr, "IDR") },
-          { label: "Arus kas bersih", value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr, "IDR") },
+          { label: "Komisi dicairkan", value: fmtMoney(payoutIdr, "IDR") },
+          { label: "Refund", value: fmtMoney(refundIdr, "IDR") },
         ]}
       />
-      <p className="text-xs text-ink/60">
-        Setara Rupiah. Kurs sekarang: USD {fmtMoney(settings.rates.USD, "IDR")}, EGP{" "}
-        {fmtMoney(settings.rates.EGP, "IDR")}. Pembayaran lama tetap memakai kurs saat diterima.
-      </p>
+      <Flash sp={sp} />
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-14">
+        <section className="min-w-0 max-xl:order-2">
+          <h2 className="text-lg font-bold">Transaksi bulan ini</h2>
+          {recent.length === 0 ? (
+            <Empty>Belum ada transaksi bulan ini.</Empty>
+          ) : (
+            [...days].map(([day, rows]) => (
+              <section key={day} className="mt-4">
+                <h3 className="text-sm font-semibold text-ink/70">{day}</h3>
+                <ul className="divide-y divide-ink/10">
+                  {rows.map((p) => {
+                    const o = orderOf(p);
+                    const out = p.kind === "refund";
+                    return (
+                      <li key={p.id}>
+                        <Link
+                          href={o ? orderHref(o) : "/admin/order"}
+                          className="-mx-3 grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3 transition-colors hover:bg-brand-50"
+                        >
+                          <span className="text-sm tabular-nums text-ink/65">
+                            {clock.format(p.receivedAt)}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">{o?.customer ?? "Order"}</span>
+                            <span className="block truncate text-sm text-ink/70">
+                              {kindLabel[p.kind] ?? p.kind} {o?.code}, {p.method}
+                              {p.method === "tunai" ? ` di ${p.receivedBy}` : ""}
+                            </span>
+                          </span>
+                          <span className="text-right font-bold tabular-nums">
+                            {out ? "-" : "+"}
+                            {fmtMoney(Math.abs(p.amount), p.currency)}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))
+          )}
+        </section>
 
-      <SectionTitle>Uang tunai yang belum disetor</SectionTitle>
-      {cash.length === 0 ? (
-        <Empty>Semua uang tunai sudah disetor.</Empty>
-      ) : (
-        <>
-          <div className="mb-4 grid grid-cols-2 gap-x-5 gap-y-4">
-            {[...balances.entries()].map(([holder, m]) => (
-              <Card key={holder} className="pb-0">
-                <p className="text-sm text-ink/70">{holder}</p>
-                {[...m.entries()].map(([c, amt]) => (
-                  <p key={c} className="font-semibold tabular-nums">
-                    {fmtMoney(amt, c)}
-                  </p>
+        <div className="min-w-0 max-xl:contents xl:space-y-8">
+          {cash.length > 0 && (
+            <section className="rounded-2xl bg-brand-200 p-5 text-navy">
+              <h2 className="text-lg font-bold">Tunai belum disetor</h2>
+              <dl className="mt-2 space-y-1">
+                {[...balances.entries()].map(([holder, m]) => (
+                  <div key={holder} className="flex items-baseline justify-between gap-4">
+                    <dt>{holder}</dt>
+                    <dd className="text-right text-xl font-bold tabular-nums">
+                      {[...m.entries()].map(([c, amt]) => (
+                        <span key={c} className="block">
+                          {fmtMoney(amt, c)}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
                 ))}
-              </Card>
-            ))}
-          </div>
-          <Card>
-            <form action={markDeposited} className="space-y-2">
-              {cash.map((p) => (
-                <label key={p.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="paymentIds"
-                    value={p.id}
-                    className="h-5 w-5 accent-brand-600"
+              </dl>
+              <form action={markDeposited} className="mt-3">
+                <ul className="divide-y divide-navy/15 border-y border-navy/15">
+                  {cash.map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 text-sm">
+                      <label className="flex min-h-12 flex-1 items-center gap-3 py-2">
+                        <input
+                          type="checkbox"
+                          name="paymentIds"
+                          value={p.id}
+                          className="h-5 w-5 shrink-0 accent-brand-700"
+                        />
+                        <span>
+                          <span className="block font-semibold tabular-nums">
+                            {fmtMoney(p.amount, p.currency)}
+                          </span>
+                          <span className="block text-xs">
+                            {p.receivedBy}, {fmtDateTime(p.receivedAt)}
+                          </span>
+                        </span>
+                      </label>
+                      <Link
+                        href={`/kwitansi/${p.receiptToken}`}
+                        target="_blank"
+                        className="text-xs font-semibold underline underline-offset-4"
+                      >
+                        Kwitansi
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <SubmitButton variant="secondary" className="mt-4 w-full !ring-0">
+                  Tandai sudah disetor
+                </SubmitButton>
+              </form>
+            </section>
+          )}
+
+          <section className="max-xl:order-3">
+            <h2 className="text-lg font-bold">Kurs dan modal VOA</h2>
+            <p className="mt-1 text-sm text-ink/70">
+              Dipakai untuk menyetarakan semua angka ke Rupiah. Pembayaran lama tetap memakai kurs saat
+              diterima.
+            </p>
+            <form action={updateRates} className="mt-4 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="1 USD = Rp">
+                  <Input name="USD" inputMode="decimal" defaultValue={settings.rates.USD} />
+                </Field>
+                <Field label="Rp1 juta = LE">
+                  <Input
+                    name="lePerJuta"
+                    inputMode="decimal"
+                    defaultValue={Math.round((1_000_000 / settings.rates.EGP) * 100) / 100}
                   />
-                  <span className="flex-1">
-                    {fmtMoney(p.amount, p.currency)}{" "}
-                    <span className="text-gray-500">
-                      · {p.receivedBy} · {fmtDateTime(p.receivedAt)}
-                    </span>
-                  </span>
-                  <Link
-                    href={`/kwitansi/${p.receiptToken}`}
-                    target="_blank"
-                    className="text-xs text-brand-700 underline"
-                  >
-                    kwitansi
-                  </Link>
-                </label>
-              ))}
-              <SubmitButton>Tandai sudah disetor</SubmitButton>
+                </Field>
+              </div>
+              <Field
+                label="Modal VOA per orang (US$)"
+                hint="Hanya tampil di halaman owner. Kosongkan kalau belum mau dihitung."
+              >
+                <Input name="voaCostUsd" inputMode="decimal" defaultValue={settings.voaCostUsd ?? ""} />
+              </Field>
+              <Field
+                label="Pemegang kas tunai"
+                hint="Pisahkan dengan koma, misal: owner, Fulan (Kairo)"
+              >
+                <Input name="cashHolders" defaultValue={settings.cashHolders.join(", ")} />
+              </Field>
+              <SubmitButton variant="secondary">Simpan</SubmitButton>
             </form>
-          </Card>
-        </>
-      )}
-
-      <SectionTitle>Transaksi bulan ini</SectionTitle>
-      {recent.length === 0 ? (
-        <Empty>Belum ada transaksi bulan ini.</Empty>
-      ) : (
-        <Card className="divide-y divide-ink/15 p-0">
-          {recent.map((p) => (
-            <Link
-              key={p.id}
-              href={
-                p.bookingId
-                  ? `/admin/tiket/${p.bookingId}`
-                  : p.studentVisaId
-                    ? `/admin/visa-student/${p.studentVisaId}`
-                    : `/admin/voa/${p.voaId}`
-              }
-              className="flex items-center justify-between px-4 py-3 text-sm hover:text-brand-700"
-            >
-              <span>
-                <span className="font-medium">
-                  {fmtMoney(p.amount, p.currency)}
-                </span>{" "}
-                <span className="text-gray-500">
-                  {p.bookingId
-                    ? "Tiket"
-                    : p.studentVisaId
-                      ? "Visa student"
-                      : "VOA"}{" "}
-                  · {p.method} ·{" "}
-                  {fmtDateTime(p.receivedAt)}
-                </span>
-              </span>
-              <Badge tone={p.kind === "refund" ? "red" : "green"}>
-                {p.kind}
-              </Badge>
-            </Link>
-          ))}
-        </Card>
-      )}
-
-      <SectionTitle>Kurs, modal VOA & pemegang kas</SectionTitle>
-      <Card>
-        <form action={updateRates} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="1 USD = Rp">
-              <Input
-                name="USD"
-                inputMode="decimal"
-                defaultValue={settings.rates.USD}
-              />
-            </Field>
-            <Field label="Rp1 juta = LE">
-              <Input
-                name="lePerJuta"
-                inputMode="decimal"
-                defaultValue={Math.round((1_000_000 / settings.rates.EGP) * 100) / 100}
-              />
-            </Field>
-          </div>
-          <Field
-            label="Modal VOA per orang (US$)"
-            hint="Hanya tampil di halaman owner. Kosongkan kalau belum mau dihitung."
-          >
-            <Input
-              name="voaCostUsd"
-              inputMode="decimal"
-              defaultValue={settings.voaCostUsd ?? ""}
-            />
-          </Field>
-          <Field
-            label="Pemegang kas tunai"
-            hint="Pisahkan dengan koma, misal: owner, Fulan (Kairo)"
-          >
-            <Input
-              name="cashHolders"
-              defaultValue={settings.cashHolders.join(", ")}
-            />
-          </Field>
-          <SubmitButton>Simpan</SubmitButton>
-        </form>
-      </Card>
+          </section>
+        </div>
+      </div>
     </>
   );
 }

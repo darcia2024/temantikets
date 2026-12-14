@@ -1,4 +1,4 @@
-import { OrderTable, StatStrip } from "@/components/order-table";
+import { OrderTable } from "@/components/order-table";
 import { PageHeader, Tabs } from "@/components/ui";
 import { isOwed, orderLines, totals, type OrderKind } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
@@ -47,11 +47,23 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
     { label: "Bulan lalu", value: shiftMonth(thisMonth, -1) },
   ];
   const chip = (active: boolean) =>
-    `rounded-full px-3.5 py-2 text-sm font-medium ${active ? "bg-brand-300 text-navy" : "ring-1 ring-ink/20 hover:bg-brand-100"}`;
+    `rounded-full px-3.5 py-2 text-sm font-medium ${active ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100"}`;
 
   return (
     <>
-      <PageHeader title="Buku order" />
+      <PageHeader
+        title="Buku order"
+        stats={[
+          { label: "Penjualan", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order jadi` },
+          {
+            label: "Margin tiket + VOA",
+            value: fmtMoney(sum.marginIdr, "IDR"),
+            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : "sudah dipotong komisi dan poin",
+          },
+          { label: "Komisi agen", value: fmtMoney(sum.commissionIdr, "IDR") },
+          { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
+        ]}
+      />
       <Tabs
         label="Jenis order"
         items={KINDS.map((k) => ({ href: href({ jenis: k.id }), label: k.label, active: k.id === kind }))}
@@ -66,18 +78,6 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
           Belum dibayar saja
         </a>
       </div>
-      <StatStrip
-        items={[
-          { label: "Penjualan", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order jadi` },
-          {
-            label: "Margin tiket + VOA",
-            value: fmtMoney(sum.marginIdr, "IDR"),
-            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : "sudah dipotong komisi dan poin",
-          },
-          { label: "Komisi agen", value: fmtMoney(sum.commissionIdr, "IDR") },
-          { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
-        ]}
-      />
       <OrderTable lines={lines} />
       <p className="mt-3 text-xs text-ink/60">
         Mata uang lain disetarakan dengan kurs di halaman Kas. Modal VOA per orang juga diisi di sana. Margin

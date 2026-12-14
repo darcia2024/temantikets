@@ -143,6 +143,40 @@ export const STUDENT_VISA_STEPS: StudentVisaStatus[] = [
   "selesai",
 ];
 
+/** What the owner does next at each step. */
+export const bookingTodo: Partial<Record<BookingStatus, string>> = {
+  penawaran: "Tunggu jawaban customer",
+  hold: "Tagih sebelum batas waktu",
+  dibayar: "Issue tiketnya",
+  issued: "Kirim e-ticket, ingatkan H-1",
+  perubahan: "Selesaikan perubahannya",
+  berangkat: "Tutup kalau sudah sampai",
+};
+export const voaTodo: Partial<Record<VoaStatus, string>> = {
+  konfirmasi: "Minta paspor + tiket PP",
+  dokumen: "Tagih DP 50%",
+  dp: "Proses OK to Board",
+  otb_terbit: "Kirim OTB, tagih pelunasan",
+  lunas: "Siapkan Mandub",
+  dijemput: "Tutup kalau sudah beres",
+};
+export const studentTodo: Partial<Record<StudentVisaStatus, string>> = {
+  konfirmasi: "Cek berkas",
+  berkas: "Tagih pembayaran",
+  dibayar: "Masukkan berkas",
+  diproses: "Tunggu visa jadi",
+  visa_jadi: "Kirim paspor",
+  dikirim: "Pastikan paspor sampai",
+};
+export const BOOKING_STEPS: BookingStatus[] = [
+  "penawaran",
+  "hold",
+  "dibayar",
+  "issued",
+  "berangkat",
+  "selesai",
+];
+
 export const mandubStatusMeta: Record<MandubStatus, Meta> = {
   belum: { label: "Belum tiba", tone: "gray" },
   menunggu_gate: { label: "Menunggu di gate", tone: "amber" },

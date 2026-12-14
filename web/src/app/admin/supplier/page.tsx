@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { Monogram } from "@/components/admin-list";
 import { Flash } from "@/components/flash";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Card, Empty, Field, Input, PageHeader } from "@/components/ui";
+import { Empty, Field, Input, PageHeader } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
-import { supplierBalances } from "@/lib/suppliers";
+import { getSettings } from "@/lib/settings";
+import { convert, supplierBalances } from "@/lib/suppliers";
 import { createSupplier } from "./actions";
 import { SupplierFields } from "./supplier-fields";
 
@@ -16,77 +18,95 @@ export default async function SuppliersPage({
 }: PageProps<"/admin/supplier">) {
   const sp = await searchParams;
   const db = await getDb();
-  const [rows, balances] = await Promise.all([
+  const [rows, balances, settings] = await Promise.all([
     db.select().from(schema.suppliers).orderBy(asc(schema.suppliers.name)),
     supplierBalances(),
+    getSettings(),
   ]);
+  const isLow = (s: (typeof rows)[number]) =>
+    s.active && s.lowBalance != null && (balances.get(s.id) ?? 0) < s.lowBalance;
+  const low = rows.filter(isLow);
+  const totalIdr = rows.reduce(
+    (n, s) => n + Math.round(convert(balances.get(s.id) ?? 0, s.currency, "IDR", settings.rates)),
+    0,
+  );
 
   return (
     <>
-      <PageHeader title="Supplier & deposit" />
+      <PageHeader
+        title="Supplier & deposit"
+        note={
+          low.length
+            ? `Saatnya top up: ${low.map((s) => s.name).join(", ")}.`
+            : rows.length
+              ? "Semua saldo masih di atas batas."
+              : undefined
+        }
+        stats={[
+          { label: "Total deposit", value: fmtMoney(totalIdr, "IDR"), note: "setara Rupiah" },
+          { label: "Supplier aktif", value: String(rows.filter((s) => s.active).length) },
+          { label: "Saldo menipis", value: String(low.length) },
+        ]}
+      />
       <Flash sp={sp} />
-      {rows.length === 0 ? (
-        <Empty>
-          Belum ada supplier. Tambah konsolidator/agen tempat lo issued tiket
-          supaya saldo deposit terpantau.
-        </Empty>
-      ) : (
-        <div className="[&>:first-child_.flat-block]:border-t-0">
-          {rows.map((s) => {
-            const bal = balances.get(s.id) ?? 0;
-            const low = s.lowBalance != null && bal < s.lowBalance;
-            return (
-              <Link
-                key={s.id}
-                href={`/admin/supplier/${s.id}`}
-                className="block"
-              >
-                <Card>
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">
-                        {s.name} {!s.active && <Badge>nonaktif</Badge>}
-                      </p>
-                      <p className="text-xs capitalize text-gray-500">
-                        {s.kind}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p
-                        className={`font-bold ${bal < 0 || low ? "text-red-700" : "text-ink"}`}
-                      >
-                        {fmtMoney(bal, s.currency)}
-                      </p>
-                      {low && (
-                        <p className="text-xs font-semibold text-red-700">
-                          Saldo menipis
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-      <details className="mt-4 border-t border-ink/15 py-4">
-        <summary className="cursor-pointer text-sm font-semibold text-brand-700">
-          + Tambah supplier
-        </summary>
-        <form action={createSupplier} className="mt-4 space-y-3">
-          <SupplierFields />
-          <Field label="Saldo deposit saat ini (opsional)">
-            <Input name="opening" inputMode="decimal" />
-          </Field>
-          <SubmitButton>Simpan supplier</SubmitButton>
-        </form>
-      </details>
-      <p className="mt-4 text-xs text-gray-500">
-        Deposit otomatis terpotong harga modal saat booking dengan supplier ini
-        ditandai Issued. Biaya reschedule dan refund dari supplier ikut tercatat
-        dari menu Reschedule/refund di booking.
-      </p>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-14">
+        <section>
+          <h2 className="text-lg font-bold">Saldo per supplier</h2>
+          {rows.length === 0 ? (
+            <Empty>
+              Belum ada supplier. Tambah konsolidator atau agen tempat lo issued tiket supaya saldo
+              deposit terpantau.
+            </Empty>
+          ) : (
+            <ul className="mt-1 divide-y divide-ink/10">
+              {rows.map((s) => {
+                const bal = balances.get(s.id) ?? 0;
+                return (
+                  <li key={s.id}>
+                    <Link
+                      href={`/admin/supplier/${s.id}`}
+                      className="-mx-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-4 transition-colors hover:bg-brand-50"
+                    >
+                      <Monogram name={s.name} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-base font-semibold">{s.name}</span>
+                        <span className="block text-sm capitalize text-ink/70">
+                          {s.kind}
+                          {!s.active && ", nonaktif"}
+                        </span>
+                      </span>
+                      <span className="text-right tabular-nums">
+                        <span className="block text-lg font-bold">{fmtMoney(bal, s.currency)}</span>
+                        {s.lowBalance != null && (
+                          <span
+                            className={`block text-xs ${isLow(s) ? "font-semibold text-brand-700" : "text-ink/65"}`}
+                          >
+                            {isLow(s) ? "Di bawah batas" : "Batas"} {fmtMoney(s.lowBalance, s.currency)}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-4 max-w-prose text-sm text-ink/70">
+            Deposit terpotong harga modal sendiri saat booking dengan supplier ini ditandai Issued. Biaya
+            reschedule dan refund ikut tercatat dari halaman booking.
+          </p>
+        </section>
+        <section className="rounded-2xl bg-brand-50 p-5">
+          <h2 className="text-lg font-bold">Tambah supplier</h2>
+          <form action={createSupplier} className="mt-4 space-y-3">
+            <SupplierFields />
+            <Field label="Saldo deposit saat ini (opsional)">
+              <Input name="opening" inputMode="decimal" />
+            </Field>
+            <SubmitButton>Simpan supplier</SubmitButton>
+          </form>
+        </section>
+      </div>
     </>
   );
 }

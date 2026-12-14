@@ -1,21 +1,31 @@
 import Link from "next/link";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
+import {
+  AirlineMark,
+  DateBlock,
+  groupByDate,
+  ListWithRail,
+  MiniSteps,
+  moneyNote,
+  OrderRow,
+  RowGroup,
+  StageRail,
+} from "@/components/admin-list";
 import { Flash } from "@/components/flash";
-import { Badge, btn, Card, Empty, PageHeader, Tabs } from "@/components/ui";
+import { btn, Empty, PageHeader, Tabs } from "@/components/ui";
+import { isOwed, orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
-import { bookingStatusMeta } from "@/lib/status";
-import { fmtCountdown, fmtDepart } from "@/lib/time";
+import { getSettings } from "@/lib/settings";
+import { BOOKING_STEPS, bookingStatusMeta, bookingTodo } from "@/lib/status";
+import { fmtCountdown, routeTimeZone } from "@/lib/time";
 
 export const metadata = { title: "Tiket" };
 
+const ACTIVE: BookingStatus[] = ["penawaran", "hold", "dibayar", "issued", "perubahan"];
 const tabs: { key: string; label: string; statuses: BookingStatus[] }[] = [
-  {
-    key: "aktif",
-    label: "Aktif",
-    statuses: ["penawaran", "hold", "dibayar", "issued", "perubahan"],
-  },
+  { key: "aktif", label: "Aktif", statuses: ACTIVE },
   { key: "berangkat", label: "Berangkat", statuses: ["berangkat", "selesai"] },
   { key: "batal", label: "Batal", statuses: ["batal"] },
 ];
@@ -25,172 +35,136 @@ export default async function BookingsPage({
 }: PageProps<"/admin/tiket">) {
   const sp = await searchParams;
   const tab = tabs.find((t) => t.key === sp.tab) ?? tabs[0];
+  const stage = tab.key === "aktif" ? (ACTIVE.find((s) => s === sp.tahap) ?? null) : null;
   const db = await getDb();
   const now = new Date();
-  const rows = await db
-    .select({ b: schema.bookings, customerName: schema.customers.name })
-    .from(schema.bookings)
-    .innerJoin(
-      schema.customers,
-      eq(schema.customers.id, schema.bookings.customerId),
-    )
-    .where(inArray(schema.bookings.status, tab.statuses))
-    .orderBy(
-      tab.key === "aktif"
-        ? asc(schema.bookings.departAt)
-        : desc(schema.bookings.departAt),
-    )
-    .limit(200);
+  const [all, settings] = await Promise.all([
+    db
+      .select({ b: schema.bookings, customerName: schema.customers.name })
+      .from(schema.bookings)
+      .innerJoin(schema.customers, eq(schema.customers.id, schema.bookings.customerId))
+      .orderBy(tab.key === "aktif" ? asc(schema.bookings.departAt) : desc(schema.bookings.departAt)),
+    getSettings(),
+  ]);
+  const lines = (await orderLines(settings)).filter((l) => l.kind === "tiket");
+  const money = new Map(lines.map((l) => [l.id, l]));
 
-  const order: BookingStatus[] = [
-    "hold",
-    "dibayar",
-    "penawaran",
-    "perubahan",
-    "issued",
+  type Row = (typeof all)[number];
+  const open = all.filter((r) => ACTIVE.includes(r.b.status));
+  const rows = all
+    .filter((r) => tab.statuses.includes(r.b.status) && (!stage || r.b.status === stage))
+    .slice(0, 200);
+  // A HOLD has a deadline of its own, so it comes before anything sorted by flight date.
+  const holds = rows
+    .filter((r) => r.b.status === "hold")
+    .sort((a, b) => (a.b.timeLimitAt?.getTime() ?? Infinity) - (b.b.timeLimitAt?.getTime() ?? Infinity));
+  const groups = [
+    ...(holds.length ? [{ title: "HOLD, menunggu pembayaran", rows: holds }] : []),
+    ...groupByDate(
+      rows.filter((r) => r.b.status !== "hold"),
+      (r: Row) => r.b.departAt,
+      { closed: tab.key !== "aktif", late: "Sudah lewat tanggal, belum ditutup", now },
+    ),
   ];
-  if (tab.key === "aktif")
-    rows.sort((a, b) => order.indexOf(a.b.status) - order.indexOf(b.b.status));
+
+  const upcoming = open
+    .filter((r) => r.b.departAt && r.b.departAt > now && r.b.status !== "penawaran")
+    .sort((a, b) => a.b.departAt!.getTime() - b.b.departAt!.getTime());
+  const next = upcoming[0];
+  const count = (s: BookingStatus) => open.filter((r) => r.b.status === s).length;
+  const owed = lines.filter(isOwed);
 
   return (
     <>
       <PageHeader
         title="Tiket"
+        note={
+          next
+            ? `Berangkat berikutnya ${next.customerName}, ${next.b.route.replace("-", " ke ")}, ${fmtCountdown(next.b.departAt, now)}.`
+            : "Belum ada keberangkatan yang terjadwal."
+        }
+        stats={[
+          { label: "Booking aktif", value: String(open.length), note: `${upcoming.length} akan berangkat` },
+          { label: "HOLD", value: String(count("hold")), note: "ada batas waktu", href: "/admin/tiket?tahap=hold" },
+          { label: "Siap di-issue", value: String(count("dibayar")), note: "sudah dibayar", href: "/admin/tiket?tahap=dibayar" },
+          {
+            label: "Belum dibayar",
+            value: fmtMoney(owed.reduce((n, l) => n + l.dueIdr, 0), "IDR"),
+            note: `${owed.length} booking`,
+            href: "/admin/order?jenis=tiket&bayar=belum",
+          },
+        ]}
         action={
           <Link href="/admin/tiket/baru" className={btn.primary}>
-            + Baru
+            Tambah booking
           </Link>
         }
       />
       <Flash sp={sp} />
       <Tabs
         label="Pilih status"
-        className="mb-2 lg:mb-4"
         items={tabs.map((t) => ({
           href: `/admin/tiket?tab=${t.key}`,
-          label: t.label,
+          label: `${t.label} ${all.filter((r) => t.statuses.includes(r.b.status)).length}`,
           active: t.key === tab.key,
         }))}
       />
-      {rows.length === 0 ? (
-        <Empty>Tidak ada booking di sini.</Empty>
-      ) : (
-        <>
-          {/* Desktop: dense table */}
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-ink/30 text-left text-sm text-ink/70">
-                  <th className="px-4 py-3 font-medium">Kode</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Rute</th>
-                  <th className="px-4 py-3 font-medium">Berangkat</th>
-                  <th className="px-4 py-3 font-medium">Time limit</th>
-                  <th className="px-4 py-3 text-right font-medium">
-                    Harga jual
-                  </th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ b, customerName }) => {
-                  const meta = bookingStatusMeta[b.status];
-                  const urgent =
-                    b.status === "hold" &&
-                    b.timeLimitAt &&
-                    b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
-                  return (
-                    <tr
-                      key={b.id}
-                      className={`group border-b border-ink/15 hover:bg-brand-100/40 ${urgent ? "bg-red-50/60" : ""}`}
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/admin/tiket/${b.id}`}
-                          className="whitespace-nowrap text-sm font-medium tabular-nums text-brand-700 group-hover:underline"
-                        >
-                          {b.code}
-                        </Link>
-                      </td>
-                      <td className="max-w-48 truncate px-4 py-3 font-medium">
-                        <Link href={`/admin/tiket/${b.id}`}>
-                          {customerName}
-                        </Link>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-ink/80">
-                        {b.route.replace("-", " → ")}
-                        {b.tripType === "return" && (
-                          <span className="ml-1 text-xs text-ink/60">PP</span>
-                        )}
-                        <span className="block text-xs text-ink/65">
-                          {b.airline ?? "-"}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-ink/80">
-                        {fmtDepart(b)}
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-4 py-3 ${urgent ? "font-semibold text-red-700" : "text-ink/75"}`}
-                      >
-                        {b.status === "hold" && b.timeLimitAt
-                          ? fmtCountdown(b.timeLimitAt)
-                          : "-"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-medium">
-                        {fmtMoney(b.sellPrice, b.currency)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <p className="py-3 text-xs text-ink/60">{rows.length} booking</p>
-          </div>
-
-          {/* Phone: cards */}
-          <div className="lg:hidden [&>:first-child_.flat-block]:border-t-0 [&>.flat-block:first-child]:border-t-0">
-            {rows.map(({ b, customerName }) => {
-              const meta = bookingStatusMeta[b.status];
-              const urgent =
-                b.status === "hold" &&
-                b.timeLimitAt &&
-                b.timeLimitAt.getTime() - now.getTime() < 6 * 3600000;
-              return (
-                <Link
+      <ListWithRail
+        rail={
+          tab.key === "aktif" ? (
+            <StageRail
+              title="Posisi booking"
+              base="/admin/tiket"
+              active={stage}
+              stages={ACTIVE.map((s) => ({ key: s, label: bookingStatusMeta[s].label, count: count(s) }))}
+            />
+          ) : null
+        }
+      >
+        {rows.length === 0 ? (
+          <Empty>
+            {stage
+              ? `Tidak ada booking di tahap ${bookingStatusMeta[stage].label}.`
+              : "Tidak ada booking di sini."}
+          </Empty>
+        ) : (
+          groups.map((g) => (
+            <RowGroup key={g.title} title={g.title} count={g.rows.length}>
+              {g.rows.map(({ b, customerName }) => (
+                <OrderRow
                   key={b.id}
                   href={`/admin/tiket/${b.id}`}
-                  className="block"
-                >
-                  <Card>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-semibold">{customerName}</p>
-                        <p className="text-sm text-gray-600">
-                          {b.route} · {b.airline ?? "-"} · {fmtDepart(b)}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {b.code} · {fmtMoney(b.sellPrice, b.currency)}
-                        </p>
-                      </div>
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
-                    </div>
-                    {b.status === "hold" && b.timeLimitAt && (
-                      <p
-                        className={`mt-2 text-sm font-semibold ${urgent ? "text-red-700" : "text-amber-800"}`}
-                      >
-                        Time limit: {fmtCountdown(b.timeLimitAt)}
-                      </p>
-                    )}
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </>
-      )}
+                  lead={<DateBlock date={b.departAt} tz={routeTimeZone(b.route)} />}
+                  title={customerName}
+                  sub={
+                    <>
+                      <span className="font-medium text-ink">{b.route.replace("-", " → ")}</span>
+                      {b.tripType === "return" ? " PP" : ""}
+                      <span className="block truncate text-xs tabular-nums text-ink/60">{b.code}</span>
+                    </>
+                  }
+                  alert={
+                    b.status === "hold" && b.timeLimitAt
+                      ? `Batas bayar ${fmtCountdown(b.timeLimitAt, now)}`
+                      : undefined
+                  }
+                  progress={
+                    <MiniSteps
+                      steps={BOOKING_STEPS}
+                      current={b.status}
+                      label={bookingStatusMeta[b.status].label}
+                      todo={b.status === "batal" ? (b.cancelReason ?? undefined) : bookingTodo[b.status]}
+                    />
+                  }
+                  extra={<AirlineMark name={b.airline} />}
+                  money={fmtMoney(b.sellPrice, b.currency)}
+                  note={b.status === "penawaran" ? "Penawaran" : moneyNote(money.get(b.id))}
+                />
+              ))}
+            </RowGroup>
+          ))
+        )}
+      </ListWithRail>
     </>
   );
 }

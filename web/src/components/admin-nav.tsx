@@ -252,7 +252,7 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
               type="button"
               onClick={() => setAddOpen((v) => !v)}
               aria-expanded={addOpen}
-              className="flex h-9 items-center gap-2 rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy hover:bg-brand-200"
+              className="flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-ink/25 hover:bg-brand-50"
             >
               <NavIcon d="M12 5v14M5 12h14" size={16} />
               Baru

@@ -113,7 +113,7 @@ export async function ProofsSection({
             </p>
             <form
               action={acceptProof.bind(null, p.id, back)}
-              className="mt-2 grid grid-cols-3 gap-2"
+              className="mt-2 grid grid-cols-2 gap-2"
             >
               <Select name="kind" defaultValue={defaultKind}>
                 <option value="dp">DP</option>
@@ -127,10 +127,12 @@ export async function ProofsSection({
               </Select>
               <Input
                 name="amount"
+                aria-label="Nominal"
+                className="col-span-2"
                 inputMode="decimal"
                 defaultValue={String(p.amount)}
               />
-              <SubmitButton className="col-span-3">
+              <SubmitButton className="col-span-2">
                 Terima, catat pembayaran
               </SubmitButton>
             </form>

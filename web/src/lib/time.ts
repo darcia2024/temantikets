@@ -103,6 +103,16 @@ export function fmtDate(
   }).format(d);
 }
 
+/** "05.15": the clock time at a place. */
+export function fmtTime(date: Date, timeZone: string = TZ_WIB): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}
+
 /** "2 jam 15 menit lagi" / "lewat 40 menit" */
 export function fmtCountdown(
   target: Date | null | undefined,

@@ -1,188 +1,177 @@
 import Link from "next/link";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { VoaStatus } from "@/db/schema";
+import {
+  DateBlock,
+  groupByDate,
+  ListWithRail,
+  MiniSteps,
+  moneyNote,
+  OrderRow,
+  RowGroup,
+  StageRail,
+} from "@/components/admin-list";
 import { Flash } from "@/components/flash";
-import { Badge, btn, Card, Empty, PageHeader, Tabs } from "@/components/ui";
+import { btn, Empty, PageHeader, Tabs } from "@/components/ui";
+import { isOwed, orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { passportPhotosByOrder } from "@/lib/passport-photos";
-import { voaStatusMeta } from "@/lib/status";
-import { fmtDateTime, TZ_CAIRO } from "@/lib/time";
+import { getSettings } from "@/lib/settings";
+import { VOA_PUBLIC_STEPS, voaStatusMeta, voaTodo } from "@/lib/status";
+import { fmtCountdown, fmtDateTime, TZ_CAIRO } from "@/lib/time";
 import { PassportThumbs } from "./passport-thumbs";
 
 export const metadata = { title: "VOA" };
 
+const ACTIVE: VoaStatus[] = VOA_PUBLIC_STEPS.filter((s) => s !== "selesai");
 const tabs: { key: string; label: string; statuses: VoaStatus[] }[] = [
-  {
-    key: "aktif",
-    label: "Aktif",
-    statuses: [
-      "konfirmasi",
-      "dokumen",
-      "dp",
-      "otb_terbit",
-      "lunas",
-      "dijemput",
-    ],
-  },
+  { key: "aktif", label: "Aktif", statuses: ACTIVE },
   { key: "selesai", label: "Selesai", statuses: ["selesai"] },
   { key: "batal", label: "Batal", statuses: ["batal"] },
 ];
+
+const timeCairo = new Intl.DateTimeFormat("id-ID", {
+  timeZone: TZ_CAIRO,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 export default async function VoaListPage({
   searchParams,
 }: PageProps<"/admin/voa">) {
   const sp = await searchParams;
   const tab = tabs.find((t) => t.key === sp.tab) ?? tabs[0];
+  const stage = tab.key === "aktif" ? (ACTIVE.find((s) => s === sp.tahap) ?? null) : null;
   const db = await getDb();
-  const rows = await db
-    .select({ v: schema.voaOrders, customerName: schema.customers.name })
-    .from(schema.voaOrders)
-    .innerJoin(
-      schema.customers,
-      eq(schema.customers.id, schema.voaOrders.customerId),
-    )
-    .where(inArray(schema.voaOrders.status, tab.statuses))
-    .orderBy(
-      tab.key === "aktif"
-        ? asc(schema.voaOrders.arrivalAt)
-        : desc(schema.voaOrders.arrivalAt),
-    )
-    .limit(200);
+  const [all, settings] = await Promise.all([
+    db
+      .select({ v: schema.voaOrders, customerName: schema.customers.name })
+      .from(schema.voaOrders)
+      .innerJoin(schema.customers, eq(schema.customers.id, schema.voaOrders.customerId))
+      .orderBy(tab.key === "aktif" ? asc(schema.voaOrders.arrivalAt) : desc(schema.voaOrders.arrivalAt)),
+    getSettings(),
+  ]);
+  const lines = (await orderLines(settings)).filter((l) => l.kind === "voa");
+  const money = new Map(lines.map((l) => [l.id, l]));
+
+  const now = new Date();
+  const open = all.filter((r) => ACTIVE.includes(r.v.status));
+  const rows = all
+    .filter((r) => tab.statuses.includes(r.v.status) && (!stage || r.v.status === stage))
+    .slice(0, 200);
   const passports = await passportPhotosByOrder(rows.map((r) => r.v));
+
+  const upcoming = open
+    .filter((r) => r.v.arrivalAt && r.v.arrivalAt > now)
+    .sort((a, b) => a.v.arrivalAt!.getTime() - b.v.arrivalAt!.getTime());
+  const next = upcoming[0];
+  const week = upcoming.filter((r) => r.v.arrivalAt!.getTime() - now.getTime() < 7 * 86_400_000);
+  const noDocs = open.filter((r) => !r.v.docsPassport || !r.v.docsTicket);
+  const owed = lines.filter(isOwed);
+  const people = (list: typeof open) => list.reduce((n, r) => n + r.v.pax, 0);
 
   return (
     <>
       <PageHeader
         title="Visa on Arrival Mesir"
+        note={
+          next
+            ? `Kedatangan berikutnya ${next.customerName}, ${fmtCountdown(next.v.arrivalAt, now)}.`
+            : "Belum ada kedatangan yang terjadwal."
+        }
+        stats={[
+          { label: "Order aktif", value: String(open.length), note: `${people(open)} orang` },
+          { label: "Tiba 7 hari ke depan", value: String(week.length), note: `${people(week)} orang` },
+          { label: "Dokumen kurang", value: String(noDocs.length), note: "paspor atau tiket PP" },
+          {
+            label: "Belum dibayar",
+            value: fmtMoney(owed.reduce((n, l) => n + (l.due ?? 0), 0), "USD"),
+            note: `${owed.length} order`,
+            href: "/admin/order?jenis=voa&bayar=belum",
+          },
+        ]}
         action={
           <Link href="/admin/voa/baru" className={btn.primary}>
-            + Baru
+            Tambah order VOA
           </Link>
         }
       />
       <Flash sp={sp} />
       <Tabs
         label="Pilih status"
-        className="mb-2 lg:mb-4"
         items={tabs.map((t) => ({
           href: `/admin/voa?tab=${t.key}`,
-          label: t.label,
+          label: `${t.label} ${all.filter((r) => t.statuses.includes(r.v.status)).length}`,
           active: t.key === tab.key,
         }))}
       />
-      {rows.length === 0 ? (
-        <Empty>Tidak ada order di sini.</Empty>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-ink/30 text-left text-sm text-ink/70">
-                  <th className="px-3 py-3 font-medium">Kode</th>
-                  <th className="px-3 py-3 font-medium">Customer</th>
-                  <th className="px-3 py-3 font-medium">Tiba (Kairo)</th>
-                  <th className="px-3 py-3 font-medium">Dokumen</th>
-                  <th className="px-3 py-3 text-right font-medium">Total</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ v, customerName }) => (
-                  <tr
-                    key={v.id}
-                    className="group border-b border-ink/15 hover:bg-brand-100/40"
-                  >
-                    <td className="px-3 py-3">
-                      <Link
-                        href={`/admin/voa/${v.id}`}
-                        className="whitespace-nowrap text-sm font-medium tabular-nums text-brand-700 group-hover:underline"
-                      >
-                        {v.code}
-                      </Link>
-                    </td>
-                    <td className="max-w-44 truncate px-3 py-3 font-medium">
-                      <Link href={`/admin/voa/${v.id}`}>{customerName}</Link>
-                      <span className="block text-xs font-normal text-ink/60">
-                        {v.pax} orang
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-ink/80">
-                      {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
-                      <span className="block text-xs text-ink/60">
-                        {v.flightNo ?? "Penerbangan belum diisi"}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <PassportThumbs
-                        photos={passports.get(v.id) ?? []}
-                        pax={v.pax}
-                        compact
-                      />
-                      <span className="mt-1.5 flex gap-1 text-xs">
-                        <span
-                          className={`rounded px-1.5 py-0.5 ${v.docsPassport ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/60"}`}
-                        >
-                          Paspor
+      <ListWithRail
+        rail={
+          tab.key === "aktif" ? (
+            <StageRail
+              title="Posisi order"
+              base="/admin/voa"
+              active={stage}
+              stages={ACTIVE.map((s) => ({
+                key: s,
+                label: voaStatusMeta[s].label,
+                count: open.filter((r) => r.v.status === s).length,
+              }))}
+            />
+          ) : null
+        }
+      >
+        {rows.length === 0 ? (
+          <Empty>
+            {stage
+              ? `Tidak ada order di tahap ${voaStatusMeta[stage].label}.`
+              : "Tidak ada order di sini."}
+          </Empty>
+        ) : (
+          groupByDate(rows, (r) => r.v.arrivalAt, {
+            closed: tab.key !== "aktif",
+            late: "Sudah lewat jadwal, belum ditutup",
+            now,
+          }).map((g) => (
+            <RowGroup key={g.title} title={g.title} count={g.rows.length}>
+              {g.rows.map(({ v, customerName }) => (
+                <OrderRow
+                  key={v.id}
+                  href={`/admin/voa/${v.id}`}
+                  lead={<DateBlock date={v.arrivalAt} tz={TZ_CAIRO} />}
+                  title={customerName}
+                  sub={
+                    <>
+                      {v.pax} orang, {v.flightNo ?? v.airline ?? "penerbangan belum diisi"}
+                      {v.arrivalAt && (
+                        <span title={fmtDateTime(v.arrivalAt, TZ_CAIRO)}>
+                          , tiba {timeCairo.format(v.arrivalAt)}
                         </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 ${v.docsTicket ? "bg-emerald-50 text-emerald-700" : "bg-ink/[0.05] text-ink/60"}`}
-                        >
-                          Tiket
-                        </span>
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-medium">
-                      {fmtMoney(v.totalUsd, "USD")}
-                    </td>
-                    <td className="px-3 py-3">
-                      <Badge tone={voaStatusMeta[v.status].tone}>
-                        {voaStatusMeta[v.status].label}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="py-3 text-xs text-ink/60">{rows.length} order</p>
-          </div>
-          <div className="lg:hidden [&>:first-child_.flat-block]:border-t-0 [&>.flat-block:first-child]:border-t-0">
-            {rows.map(({ v, customerName }) => (
-              // The name link covers the whole card; the photos sit above it.
-              <Card key={v.id} className="relative">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">
-                      <Link
-                        href={`/admin/voa/${v.id}`}
-                        className="after:absolute after:inset-0"
-                      >
-                        {customerName}
-                      </Link>
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      {v.pax} orang · {v.flightNo ?? "-"} · tiba{" "}
-                      {fmtDateTime(v.arrivalAt, TZ_CAIRO)}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      {v.code} · {fmtMoney(v.totalUsd, "USD")}
-                    </p>
-                  </div>
-                  <Badge tone={voaStatusMeta[v.status].tone}>
-                    {voaStatusMeta[v.status].label}
-                  </Badge>
-                </div>
-                <div className="mt-3">
-                  <PassportThumbs
-                    photos={passports.get(v.id) ?? []}
-                    pax={v.pax}
-                  />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
+                      )}
+                      <span className="block truncate text-xs tabular-nums text-ink/60">{v.code}</span>
+                    </>
+                  }
+                  progress={
+                    <MiniSteps
+                      steps={VOA_PUBLIC_STEPS}
+                      current={v.status}
+                      label={voaStatusMeta[v.status].label}
+                      todo={v.status === "batal" ? (v.cancelReason ?? undefined) : voaTodo[v.status]}
+                    />
+                  }
+                  extra={
+                    <PassportThumbs photos={passports.get(v.id) ?? []} pax={v.pax} compact />
+                  }
+                  money={fmtMoney(v.totalUsd, "USD")}
+                  note={moneyNote(money.get(v.id))}
+                />
+              ))}
+            </RowGroup>
+          ))
+        )}
+      </ListWithRail>
     </>
   );
 }

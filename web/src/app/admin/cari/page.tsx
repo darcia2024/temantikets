@@ -101,7 +101,10 @@ export default async function SearchPage({
 
   return (
     <>
-      <PageHeader title={q ? `Hasil untuk "${q}"` : "Pencarian"} />
+      <PageHeader
+        title={q ? `Hasil untuk "${q}"` : "Pencarian"}
+        note={q && total > 0 ? `${total} yang cocok.` : undefined}
+      />
       <form className="mb-4 lg:hidden">
         <input
           name="q"
@@ -118,7 +121,7 @@ export default async function SearchPage({
       ) : total === 0 ? (
         <Empty>Tidak ada yang cocok.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="[&>h2:first-child]:mt-0">
           {customers.length > 0 && (
             <>
               <SectionTitle>Customer ({customers.length})</SectionTitle>
@@ -127,7 +130,7 @@ export default async function SearchPage({
                   <Link
                     key={c.id}
                     href={`/admin/customer/${c.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
+                    className="flex items-center justify-between gap-3 px-5 py-3 hover:text-brand-700"
                   >
                     <span className="font-medium">{c.name}</span>
                     <span className="text-ink/65">{displayWa(c.wa)}</span>
@@ -144,10 +147,10 @@ export default async function SearchPage({
                   <Link
                     key={b.id}
                     href={`/admin/tiket/${b.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
+                    className="flex items-center justify-between gap-3 px-5 py-3 hover:text-brand-700"
                   >
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-ink/65">
+                      <span className="text-xs tabular-nums text-ink/65">
                         {b.code}
                       </span>
                       <span className="block truncate font-medium">
@@ -175,10 +178,10 @@ export default async function SearchPage({
                   <Link
                     key={v.id}
                     href={`/admin/voa/${v.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
+                    className="flex items-center justify-between gap-3 px-5 py-3 hover:text-brand-700"
                   >
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-ink/65">
+                      <span className="text-xs tabular-nums text-ink/65">
                         {v.code}
                       </span>
                       <span className="block truncate font-medium">
@@ -201,10 +204,10 @@ export default async function SearchPage({
                   <Link
                     key={s.id}
                     href={`/admin/visa-student/${s.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
+                    className="flex items-center justify-between gap-3 px-5 py-3 hover:text-brand-700"
                   >
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-ink/65">
+                      <span className="text-xs tabular-nums text-ink/65">
                         {s.code}
                       </span>
                       <span className="block truncate font-medium">

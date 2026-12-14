@@ -7,11 +7,14 @@ import { AdminTrackingSection } from "@/components/admin-tracking-section";
 import { CopyButton } from "@/components/copy-button";
 import { Flash } from "@/components/flash";
 import { PaymentsSection } from "@/components/payments-section";
+import { DetailColumns, NextStep } from "@/components/admin-list";
+import { OrderProgress, shortSteps } from "@/components/order-progress";
 import { PhotoInput } from "@/components/photo-input";
 import { ProofsSection } from "@/components/proofs-section";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
+  btn,
   Card,
   Field,
   Input,
@@ -26,7 +29,12 @@ import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { displayWa } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
-import { studentVisaNext, studentVisaStatusMeta } from "@/lib/status";
+import {
+  STUDENT_VISA_STEPS,
+  studentTodo,
+  studentVisaNext,
+  studentVisaStatusMeta,
+} from "@/lib/status";
 import {
   isSubmissionDay,
   nextSubmissionDay,
@@ -111,11 +119,62 @@ export default async function StudentVisaPage({
 
   return (
     <>
-      <PageHeader title={student.fullName} back="/admin/visa-student" />
+      <PageHeader
+        title={student.fullName}
+        back="/admin/visa-student"
+        note={
+          <>
+            <span className="tabular-nums">{s.code}</span>, pemesan{" "}
+            <Link href={`/admin/customer/${customer.id}`} className="underline underline-offset-4">
+              {customer.name}
+            </Link>{" "}
+            {displayWa(customer.wa)}
+          </>
+        }
+        stats={[
+          {
+            label: "Berkas dicek",
+            value: `${STUDENT_VISA_DOCS.filter((d) => s[d.field]).length} dari ${STUDENT_VISA_DOCS.length}`,
+          },
+          {
+            label: "Perkiraan visa jadi",
+            value: s.visaIssuedAt
+              ? "Sudah jadi"
+              : s.submittedAt
+                ? fmtDate(visaEstimate(s.submittedAt))
+                : "Belum masuk",
+            note: s.submittedAt ? `berkas masuk ${fmtDate(s.submittedAt)}` : undefined,
+          },
+          { label: "Biaya", value: fmtMoney(s.priceIdr, "IDR"), note: "sudah termasuk ongkir" },
+          {
+            label: "Sisa tagihan",
+            value: balance.due === 0 ? "Lunas" : fmtMoney(balance.due, "IDR"),
+            note: `${fmtMoney(balance.paid, "IDR")} sudah masuk`,
+          },
+        ]}
+        action={
+          <a href={`/lacak/${s.code}`} target="_blank" rel="noopener noreferrer" className={btn.primary}>
+            Halaman lacak
+          </a>
+        }
+      >
+        {s.status !== "batal" && (
+          <OrderProgress
+            steps={shortSteps(STUDENT_VISA_STEPS)}
+            current={s.status}
+            finished={s.status === "selesai"}
+            onDark
+            className="mt-6"
+          />
+        )}
+      </PageHeader>
       <Flash sp={sp} />
 
+      <DetailColumns
+        main={
+          <>
       {s.issue && (
-        <div className="mb-5 rounded-xl bg-brand-200 p-4 text-navy sm:p-5">
+        <div className="mb-5 rounded-2xl bg-brand-200 p-5 text-navy">
           <p className="font-bold">Ada kendala</p>
           <p className="mt-1 whitespace-pre-line wrap-anywhere">{s.issue}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -133,61 +192,8 @@ export default async function StudentVisaPage({
         </div>
       )}
 
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <p className="font-semibold tabular-nums">{s.code}</p>
-          <Badge tone={meta.tone}>{meta.label}</Badge>
-        </div>
-        <dl className="mt-3 divide-y divide-ink/15">
-          <Row label="Customer">
-            <Link
-              href={`/admin/customer/${customer.id}`}
-              className="text-brand-700 underline underline-offset-4"
-            >
-              {customer.name}
-            </Link>
-            <span className="block font-normal text-ink/65">
-              {displayWa(customer.wa)}
-            </span>
-          </Row>
-          <Row label="Dibayar">
-            {fmtMoney(balance.paid, "IDR")} dari {fmtMoney(s.priceIdr, "IDR")}
-          </Row>
-          {s.submittedAt && (
-            <Row label="Berkas masuk">{fmtDate(s.submittedAt)}</Row>
-          )}
-          {s.status === "diproses" && s.submittedAt && (
-            <Row label="Perkiraan jadi">
-              {fmtDate(visaEstimate(s.submittedAt))}
-            </Row>
-          )}
-          {s.visaIssuedAt && (
-            <Row label="Visa jadi">{fmtDateTime(s.visaIssuedAt)}</Row>
-          )}
-          {s.shippedAt && (
-            <Row label="Paspor dikirim">
-              {fmtDateTime(s.shippedAt)}
-              <span className="block font-normal text-ink/65">
-                {s.courier}, resi {s.trackingNo}
-              </span>
-            </Row>
-          )}
-          {s.cancelReason && <Row label="Alasan batal">{s.cancelReason}</Row>}
-        </dl>
-        <a
-          href={`/lacak/${s.code}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`mt-3 inline-block ${edit}`}
-        >
-          Buka halaman lacak
-        </a>
-      </Card>
-
       {!closed && (
-        <>
-          <SectionTitle>Langkah berikutnya</SectionTitle>
-          <Card className="space-y-4">
+        <NextStep hint={studentTodo[s.status]}>
             {paidEarly && (
               <p className="text-sm font-semibold">
                 Pembayaran sudah lunas.{" "}
@@ -291,10 +297,7 @@ export default async function StudentVisaPage({
                 </form>
               </details>
             )}
-          </Card>
-
-          <SectionTitle>Kirim lewat WhatsApp</SectionTitle>
-          <Card className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 border-t border-navy/15 pt-4">
             {s.status === "konfirmasi" && (
               <WaButton href={send(studentVisaTemplates.berkas(customer.name, s))}>
                 Konfirmasi dan minta berkas
@@ -338,8 +341,8 @@ export default async function StudentVisaPage({
                 Kirim nomor resi
               </WaButton>
             )}
-          </Card>
-        </>
+          </div>
+        </NextStep>
       )}
 
       <SectionTitle>Berkas</SectionTitle>
@@ -531,26 +534,6 @@ export default async function StudentVisaPage({
         </div>
       </div>
 
-      <ProofsSection
-        target={{ studentVisaId: id }}
-        back={back}
-        customer={customer}
-        code={s.code}
-        defaultKind="penuh"
-        currentBalance={balance}
-      />
-      <PaymentsSection
-        target={{ studentVisaId: id }}
-        back={back}
-        customer={customer}
-        label={`Visa Entry Student ${s.code}`}
-        defaultCurrency="IDR"
-        defaultKind="penuh"
-        suggested={balance.due || null}
-      />
-
-      <AdminTrackingSection kind="student" orderId={id} />
-
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className={edit}>Ubah biaya dan catatan</summary>
         <form
@@ -587,11 +570,64 @@ export default async function StudentVisaPage({
           </form>
         )}
       </details>
+          </>
+        }
+        side={
+          <>
+      <SectionTitle>Rincian</SectionTitle>
+      <dl className="divide-y divide-ink/10">
+          <Row label="Status">
+            <Badge tone={meta.tone}>{meta.label}</Badge>
+          </Row>
+          {s.submittedAt && (
+            <Row label="Berkas masuk">{fmtDate(s.submittedAt)}</Row>
+          )}
+          {s.status === "diproses" && s.submittedAt && (
+            <Row label="Perkiraan jadi">
+              {fmtDate(visaEstimate(s.submittedAt))}
+            </Row>
+          )}
+          {s.visaIssuedAt && (
+            <Row label="Visa jadi">{fmtDateTime(s.visaIssuedAt)}</Row>
+          )}
+          {s.shippedAt && (
+            <Row label="Paspor dikirim">
+              {fmtDateTime(s.shippedAt)}
+              <span className="block font-normal text-ink/65">
+                {s.courier}, resi {s.trackingNo}
+              </span>
+            </Row>
+          )}
+          {s.cancelReason && <Row label="Alasan batal">{s.cancelReason}</Row>}
+        </dl>
       {s.notes && (
-        <p className="border-t border-ink/15 py-4 text-sm whitespace-pre-line wrap-anywhere">
+        <p className="mt-3 text-sm whitespace-pre-line wrap-anywhere">
           <span className="font-semibold">Catatan internal:</span> {s.notes}
         </p>
       )}
+      <ProofsSection
+        target={{ studentVisaId: id }}
+        back={back}
+        customer={customer}
+        code={s.code}
+        defaultKind="penuh"
+        currentBalance={balance}
+      />
+      <PaymentsSection
+        target={{ studentVisaId: id }}
+        back={back}
+        customer={customer}
+        label={`Visa Entry Student ${s.code}`}
+        defaultCurrency="IDR"
+        defaultKind="penuh"
+        suggested={balance.due || null}
+      />
+
+      <AdminTrackingSection kind="student" orderId={id} />
+
+          </>
+        }
+      />
     </>
   );
 }

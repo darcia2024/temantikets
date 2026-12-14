@@ -63,9 +63,11 @@ export function PassportThumbs({
                 rel="noopener noreferrer"
                 aria-label={`Buka file paspor ${p.name}`}
                 title={p.name}
-                className={`${tile} !grid place-items-center text-xs font-semibold text-brand-700`}
+                className={`${tile} !grid place-items-center text-brand-700 hover:bg-brand-100`}
               >
-                Buka file
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4" />
+                </svg>
               </a>
             )}
           </li>

@@ -83,17 +83,33 @@ export function NoteBlock({ text }: { text: string }) {
   );
 }
 
+export type HeaderStat = {
+  label: string;
+  value: string;
+  note?: string;
+  href?: string;
+};
+
+/** The blue header: the page's name, one line on what matters now, and its key figures. */
 export function PageHeader({
   title,
   back,
+  note,
+  stats = [],
   action,
+  children,
 }: {
   title: string;
   back?: string;
+  note?: ReactNode;
+  stats?: HeaderStat[];
+  /** Desktop only; phones have the centre "+" button. */
   action?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <header className="page-band mb-5 flex items-center gap-3 pb-6 pt-2 text-white lg:mb-8 lg:pb-10 lg:pt-7">
+    <header className="page-band mb-5 pb-6 pt-2 text-white lg:mb-8">
+      <div className="flex items-start gap-3">
       {back && (
         <Link
           href={back}
@@ -117,10 +133,41 @@ export function PageHeader({
           </svg>
         </Link>
       )}
-      <h1 className="min-w-0 flex-1 text-2xl font-bold leading-[1.15] wrap-break-word lg:text-[2.125rem]">
-        {title}
-      </h1>
-      {action}
+        <div className={`min-w-0 flex-1 ${back ? "pt-1.5 lg:pt-0" : ""}`}>
+          <h1 className="text-2xl font-bold leading-[1.15] wrap-break-word lg:text-[2rem]">
+            {title}
+          </h1>
+          {note && <div className="mt-1.5 text-white/90">{note}</div>}
+        </div>
+        {action && <div className="hidden shrink-0 sm:block">{action}</div>}
+      </div>
+      {stats.length > 0 && (
+        <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:mt-7 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:gap-x-8">
+          {stats.map((k) => {
+            const body = (
+              <>
+                <span className="block text-sm text-white/90">{k.label}</span>
+                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl">
+                  {k.value}
+                </span>
+                {k.note && <span className="block text-xs text-white/85">{k.note}</span>}
+              </>
+            );
+            return (
+              <li key={k.label} className="border-t border-white/30 pt-2.5">
+                {k.href ? (
+                  <Link href={k.href} className="block hover:underline hover:underline-offset-4">
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {children}
     </header>
   );
 }

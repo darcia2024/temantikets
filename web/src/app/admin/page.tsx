@@ -21,7 +21,9 @@ import { getSettings } from "@/lib/settings";
 import {
   bookingStatusMeta,
   STUDENT_VISA_STEPS,
+  studentTodo,
   studentVisaStatusMeta,
+  voaTodo,
   VOA_PUBLIC_STEPS,
   voaStatusMeta,
 } from "@/lib/status";
@@ -458,21 +460,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   });
 
   // ---- Work list tabs.
-  const voaAction: Record<string, string> = {
-    konfirmasi: "Minta paspor + tiket PP",
-    dokumen: "Tagih DP 50%",
-    dp: "Proses OK to Board",
-    otb_terbit: "Kirim OTB, tagih pelunasan",
-    lunas: "Siapkan Mandub",
-  };
-  const studentAction: Record<string, string> = {
-    konfirmasi: "Cek berkas",
-    berkas: "Tagih pembayaran",
-    dibayar: "Masukkan berkas",
-    diproses: "Tunggu visa jadi",
-    visa_jadi: "Kirim paspor",
-    dikirim: "Pastikan paspor sampai",
-  };
   const ticketStep: Record<string, number> = {
     hold: 1,
     dibayar: 2,
@@ -503,7 +490,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         title: `${name} · ${v.pax} org`,
         step: `${VOA_PUBLIC_STEPS.indexOf(v.status) + 1}/${VOA_PUBLIC_STEPS.length}`,
         when: v.arrivalAt ? fmtDate(v.arrivalAt, TZ_CAIRO) : "—",
-        next: voaAction[v.status] ?? "",
+        next: voaTodo[v.status] ?? "",
       })),
     },
     {
@@ -516,7 +503,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         title: name,
         step: `${STUDENT_VISA_STEPS.indexOf(s.status) + 1}/${STUDENT_VISA_STEPS.length}`,
         when: fmtDate(s.submittedAt ?? s.createdAt),
-        next: studentAction[s.status] ?? "",
+        next: studentTodo[s.status] ?? "",
       })),
     },
     {

@@ -14,34 +14,6 @@ export function statusMeta(l: Pick<OrderLine, "kind" | "status">) {
 
 const rp = (n: number) => fmtMoney(n, "IDR");
 
-/** A row of key figures, ruled like the rest of the app. */
-export function StatStrip({ items }: { items: { label: string; value: string; note?: string; href?: string }[] }) {
-  return (
-    <ul className="my-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] lg:gap-x-8">
-      {items.map((k) => {
-        const body = (
-          <>
-            <span className="block text-sm text-ink/70">{k.label}</span>
-            <span className="mt-0.5 block text-xl font-bold tabular-nums">{k.value}</span>
-            {k.note && <span className="block text-xs text-ink/60">{k.note}</span>}
-          </>
-        );
-        return (
-          <li key={k.label} className="border-t border-ink/20 pt-2.5">
-            {k.href ? (
-              <Link href={k.href} className="block hover:text-brand-700">
-                {body}
-              </Link>
-            ) : (
-              body
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /** The money of one order, shown on its detail page. */
 export function OrderMoney({ line: l }: { line: OrderLine }) {
   const items = [

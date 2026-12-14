@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sum } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Flash } from "@/components/flash";
+import { DetailColumns } from "@/components/admin-list";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
@@ -55,57 +56,35 @@ export default async function SupplierPage({
   const bal = balances.get(id) ?? 0;
   const low = s.lowBalance != null && bal < s.lowBalance;
 
+  const sums = await db
+    .select({ kind: schema.supplierLedger.kind, total: sum(schema.supplierLedger.amount) })
+    .from(schema.supplierLedger)
+    .where(eq(schema.supplierLedger.supplierId, id))
+    .groupBy(schema.supplierLedger.kind);
+  const sumOf = (k: string) => Number(sums.find((r) => r.kind === k)?.total ?? 0);
+
   return (
     <>
-      <PageHeader title={s.name} back="/admin/supplier" />
+      <PageHeader
+        title={s.name}
+        back="/admin/supplier"
+        note={
+          low
+            ? `Saldo di bawah batas ${fmtMoney(s.lowBalance, s.currency)}. Saatnya top up.`
+            : s.active
+              ? "Saldo aman."
+              : "Supplier ini nonaktif."
+        }
+        stats={[
+          { label: "Saldo deposit", value: fmtMoney(bal, s.currency) },
+          { label: "Total top up", value: fmtMoney(sumOf("topup"), s.currency) },
+          { label: "Terpakai untuk issued", value: fmtMoney(Math.abs(sumOf("potong")), s.currency) },
+        ]}
+      />
       <Flash sp={sp} />
-      <Card>
-        <p className="text-xs uppercase tracking-wide text-gray-500">
-          Saldo deposit
-        </p>
-        <p
-          className={`text-3xl font-bold ${bal < 0 || low ? "text-red-700" : ""}`}
-        >
-          {fmtMoney(bal, s.currency)}
-        </p>
-        {low && (
-          <p className="text-sm font-semibold text-red-700">
-            Di bawah batas {fmtMoney(s.lowBalance, s.currency)}. Saatnya top up.
-          </p>
-        )}
-        {s.notes && <p className="mt-2 text-sm text-gray-600">{s.notes}</p>}
-      </Card>
-
-      <SectionTitle>Catat top up / koreksi</SectionTitle>
-      <Card>
-        <form action={addLedgerEntry.bind(null, id)} className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            <Field label="Jenis">
-              <Select name="kind" defaultValue="topup">
-                <option value="topup">Top up</option>
-                <option value="koreksi">Koreksi</option>
-              </Select>
-            </Field>
-            <Field label="Arah (koreksi)">
-              <Select name="direction" defaultValue="tambah">
-                <option value="tambah">Tambah</option>
-                <option value="kurang">Kurang</option>
-              </Select>
-            </Field>
-            <Field label={`Nominal (${s.currency})`}>
-              <Input name="amount" inputMode="decimal" required />
-            </Field>
-          </div>
-          <Field label="Keterangan">
-            <Input
-              name="note"
-              placeholder="Transfer BCA 20/11, selisih rekonsiliasi..."
-            />
-          </Field>
-          <SubmitButton>Simpan</SubmitButton>
-        </form>
-      </Card>
-
+      <DetailColumns
+        main={
+          <>
       <SectionTitle>Mutasi</SectionTitle>
       {ledger.length === 0 ? (
         <Empty>Belum ada mutasi.</Empty>
@@ -144,6 +123,40 @@ export default async function SupplierPage({
         </Card>
       )}
 
+          </>
+        }
+        side={
+          <>
+      <section className="rounded-2xl !bg-brand-50 !p-5">
+        <h2 className="mb-4 text-lg font-bold">Catat top up atau koreksi</h2>
+        <form action={addLedgerEntry.bind(null, id)} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 [&>:last-child]:col-span-2">
+            <Field label="Jenis">
+              <Select name="kind" defaultValue="topup">
+                <option value="topup">Top up</option>
+                <option value="koreksi">Koreksi</option>
+              </Select>
+            </Field>
+            <Field label="Arah (koreksi)">
+              <Select name="direction" defaultValue="tambah">
+                <option value="tambah">Tambah</option>
+                <option value="kurang">Kurang</option>
+              </Select>
+            </Field>
+            <Field label={`Nominal (${s.currency})`}>
+              <Input name="amount" inputMode="decimal" required />
+            </Field>
+          </div>
+          <Field label="Keterangan">
+            <Input
+              name="note"
+              placeholder="Transfer BCA 20/11, selisih rekonsiliasi..."
+            />
+          </Field>
+          <SubmitButton>Simpan</SubmitButton>
+        </form>
+      </section>
+      {s.notes && <p className="mt-5 whitespace-pre-line text-sm text-ink/75">{s.notes}</p>}
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah supplier
@@ -177,6 +190,9 @@ export default async function SupplierPage({
           </Badge>
         </p>
       </details>
+          </>
+        }
+      />
     </>
   );
 }

@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <DesktopBar logo={<Logo tone="white" size={30} />} />
         <main className="mx-auto max-w-[96rem] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-16">
           {/* Detail and form pages (they have a back button) keep a readable line length on desktop. */}
-          <div className="lg:[&:has(>header_a[aria-label='Kembali'])>:not(header,nav)]:max-w-4xl">
+          <div className="lg:[&:has(>header_a[aria-label='Kembali'])>:not(header,nav,.wide)]:max-w-4xl">
             {children}
           </div>
         </main>

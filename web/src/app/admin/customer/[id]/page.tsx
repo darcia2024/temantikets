@@ -18,8 +18,17 @@ import { SubmitButton } from "@/components/submit-button";
 import { idParam } from "@/lib/form";
 import { displayWa } from "@/lib/phone";
 import { fmtDate } from "@/lib/time";
-import { OrderTable, StatStrip } from "@/components/order-table";
-import { orderLines, totals } from "@/lib/ledger";
+import {
+  DateBlock,
+  DetailColumns,
+  MiniSteps,
+  moneyNote,
+  OrderRow,
+  RowGroup,
+} from "@/components/admin-list";
+import { KIND_LABEL, statusMeta } from "@/components/order-table";
+import { orderHref, orderLines, totals } from "@/lib/ledger";
+import { BOOKING_STEPS, STUDENT_VISA_STEPS, VOA_PUBLIC_STEPS } from "@/lib/status";
 import { fmtMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { passportWarning, waLink } from "@/lib/wa";
@@ -90,22 +99,32 @@ export default async function CustomerPage({
         )
     : [];
 
+  const STEPS = { tiket: BOOKING_STEPS, voa: VOA_PUBLIC_STEPS, student: STUDENT_VISA_STEPS };
+
   return (
     <>
-      <PageHeader title={c.name} back="/admin/customer" />
+      <PageHeader
+        title={c.name}
+        back="/admin/customer"
+        note={
+          <>
+            <span className="tabular-nums">{displayWa(c.wa)}</span>
+            {c.waParent && `, orang tua ${displayWa(c.waParent)}`}
+            {c.agentStatus === "aktif" && ", agen aktif"}
+          </>
+        }
+        stats={[
+          { label: "Total order", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order` },
+          { label: "Sudah dibayar", value: fmtMoney(paidIdr, "IDR") },
+          { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
+          { label: "Poin", value: points.toLocaleString("id-ID"), note: `setara ${fmtMoney(points * settings.points.pointValueIdr, "IDR")}` },
+        ]}
+      />
       <Flash sp={sp} />
-
-      <Card>
-        <p className="text-sm text-gray-500">{displayWa(c.wa)}</p>
-        {c.waParent && (
-          <p className="text-sm text-gray-500">
-            Orang tua: {displayWa(c.waParent)}
-          </p>
-        )}
-        {c.notes && (
-          <p className="mt-2 whitespace-pre-line text-sm">{c.notes}</p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2">
+      <DetailColumns
+        main={
+          <>
+      <div className="mb-8 flex flex-wrap gap-2">
           <WaButton href={waLink(c.wa, `Assalamualaikum ${c.name}, `)}>
             Chat
           </WaButton>
@@ -127,128 +146,30 @@ export default async function CustomerPage({
           >
             + Visa student
           </Link>
-        </div>
-      </Card>
-
-      <StatStrip
-        items={[
-          { label: "Total order", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order` },
-          { label: "Sudah dibayar", value: fmtMoney(paidIdr, "IDR") },
-          { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
-          { label: "Poin", value: points.toLocaleString("id-ID"), note: `≈ ${fmtMoney(points * settings.points.pointValueIdr, "IDR")}` },
-        ]}
-      />
-
-      <SectionTitle>Akun member</SectionTitle>
-      <Card className="space-y-3 text-sm">
-        <p className="text-gray-600">
-          Customer masuk lewat link sekali pakai yang dikirim ke WA-nya (berlaku
-          7 hari), lalu bisa lihat order, kirim bukti transfer, dan data paspor.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <form action={sendLoginLink.bind(null, c.id)}>
-            <SubmitButton variant="wa">Kirim link login via WA</SubmitButton>
-          </form>
-          <form action={revokeLogins.bind(null, c.id)}>
-            <SubmitButton
-              variant="danger"
-              confirm="Keluarkan customer ini dari semua HP yang sudah login?"
-            >
-              Cabut akses
-            </SubmitButton>
-          </form>
-        </div>
-      </Card>
-
-      <SectionTitle>Poin & ajak teman</SectionTitle>
-      <Card className="space-y-3 text-sm">
-        <div className="flex items-baseline justify-between">
-          <span className="text-gray-600">Saldo poin</span>
-          <span className="text-xl font-bold text-brand-700">
-            {points.toLocaleString("id-ID")}
-          </span>
-        </div>
-        {pointRows.length > 0 && (
-          <ul className="divide-y divide-ink/15 text-xs">
-            {pointRows.map((r) => (
-              <li key={r.id} className="flex justify-between py-1.5">
-                <span>
-                  {pointKindLabel[r.kind] ?? r.kind}{" "}
-                  {r.note && <span className="text-gray-500">· {pointNote(r.note)}</span>}
-                </span>
-                <span
-                  className={r.points > 0 ? "text-emerald-700" : "text-red-700"}
-                >
-                  {r.points > 0 ? "+" : ""}
-                  {r.points}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          action={adjustPoints.bind(null, c.id)}
-          className="grid grid-cols-[auto_5rem_1fr_auto] items-end gap-2"
-        >
-          <select
-            name="kind"
-            className="rounded-xl px-2 py-2.5 ring-1 ring-ink/30"
-            defaultValue="tukar"
-          >
-            <option value="tukar">Tukar</option>
-            <option value="koreksi">Koreksi ±</option>
-          </select>
-          <Input name="points" inputMode="numeric" placeholder="50" required />
-          <Input name="note" placeholder="Catatan, mis. potongan TT-..." />
-          <SubmitButton variant="secondary">Catat</SubmitButton>
-          {lines.some((l) => l.dueIdr) && (
-            <label className="col-span-4 block text-xs text-ink/65">
-              Saat tukar, potong tagihan order
-              <select name="order" className="mt-1 block w-full rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-ink/30" defaultValue="">
-                <option value="">Tidak memotong order (hadiah di luar tagihan)</option>
-                {lines.filter((l) => l.dueIdr).map((l) => (
-                  <option key={`${l.kind}:${l.id}`} value={`${l.kind}:${l.id}`}>
-                    {l.code}, sisa {fmtMoney(l.due, l.currency)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </form>
-        <div className="border-t border-gray-100 pt-3">
-          <p>
-            Kode ajakan:{" "}
-            <span className="font-mono font-semibold">{refCode}</span>
-            {referred.length > 0 && (
-              <span className="text-gray-500">
-                {" "}
-                · mengajak {referred.map((r) => r.name).join(", ")}
-              </span>
-            )}
-          </p>
-          <form
-            action={setReferrer.bind(null, c.id)}
-            className="mt-2 flex gap-2"
-          >
-            <Input
-              name="code"
-              defaultValue={referrer?.referralCode ?? ""}
-              placeholder="Kode pengajak"
-              className="uppercase"
+      </div>
+      {lines.length === 0 ? (
+        <>
+          <h2 className="text-lg font-bold">Order</h2>
+          <Empty>Belum pernah order. Catat order pertamanya dari tombol di atas.</Empty>
+        </>
+      ) : (
+        <RowGroup title="Order" count={lines.length}>
+          {lines.map((l) => (
+            <OrderRow
+              key={`${l.kind}${l.id}`}
+              href={orderHref(l)}
+              lead={<DateBlock date={l.createdAt} />}
+              title={`${KIND_LABEL[l.kind]}, ${l.detail}`}
+              sub={<span className="tabular-nums">{l.code}</span>}
+              progress={
+                <MiniSteps steps={STEPS[l.kind]} current={l.status} label={statusMeta(l).label} />
+              }
+              money={fmtMoney(l.total, l.currency)}
+              note={moneyNote(l)}
             />
-            <SubmitButton variant="secondary">Simpan</SubmitButton>
-          </form>
-          <p className="mt-1 text-xs text-gray-500">
-            {referrer
-              ? `Diajak oleh ${referrer.name}${referrer.agentStatus === "aktif" ? " (agen)" : ""}.`
-              : "Belum ada pengajak."}{" "}
-            {referrer?.agentStatus === "aktif"
-              ? "Agen dapat komisi dari setiap order customer ini (tiket saat Issued, VOA saat Lunas)."
-              : "Pengajak dapat bonus poin saat order pertama customer ini jadi. Kalau pengajaknya agen aktif, yang masuk komisi tiap order."}
-          </p>
-        </div>
-      </Card>
-
+          ))}
+        </RowGroup>
+      )}
       <SectionTitle>Penumpang tersimpan</SectionTitle>
       {pax.length === 0 ? (
         <Empty>
@@ -324,9 +245,6 @@ export default async function CustomerPage({
         </form>
       </details>
 
-      <SectionTitle>Order</SectionTitle>
-      <OrderTable lines={lines} showCustomer={false} />
-
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah data customer
@@ -359,6 +277,129 @@ export default async function CustomerPage({
           </div>
         </form>
       </details>
+          </>
+        }
+        side={
+          <>
+      {c.notes && (
+        <div className="mb-8">
+          <h2 className="text-lg font-bold lg:text-xl">Catatan</h2>
+          <p className="mt-2 whitespace-pre-line wrap-anywhere text-sm text-ink/80">{c.notes}</p>
+        </div>
+      )}
+      <SectionTitle>Poin & ajak teman</SectionTitle>
+      <Card className="space-y-3 text-sm">
+        <div className="flex items-baseline justify-between">
+          <span className="text-gray-600">Saldo poin</span>
+          <span className="text-xl font-bold text-brand-700">
+            {points.toLocaleString("id-ID")}
+          </span>
+        </div>
+        {pointRows.length > 0 && (
+          <ul className="divide-y divide-ink/15 text-xs">
+            {pointRows.map((r) => (
+              <li key={r.id} className="flex justify-between py-1.5">
+                <span>
+                  {pointKindLabel[r.kind] ?? r.kind}{" "}
+                  {r.note && <span className="text-gray-500">· {pointNote(r.note)}</span>}
+                </span>
+                <span
+                  className={r.points > 0 ? "text-emerald-700" : "text-red-700"}
+                >
+                  {r.points > 0 ? "+" : ""}
+                  {r.points}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          action={adjustPoints.bind(null, c.id)}
+          className="grid grid-cols-2 items-end gap-2"
+        >
+          <select
+            name="kind"
+            className="rounded-xl px-2 py-2.5 ring-1 ring-ink/30"
+            defaultValue="tukar"
+          >
+            <option value="tukar">Tukar</option>
+            <option value="koreksi">Koreksi ±</option>
+          </select>
+          <Input name="points" aria-label="Jumlah poin" inputMode="numeric" placeholder="50" required />
+          <Input name="note" aria-label="Catatan" placeholder="Catatan, mis. potongan TT-..." className="col-span-2" />
+          {lines.some((l) => l.dueIdr) && (
+            <label className="col-span-2 block text-xs text-ink/65">
+              Saat tukar, potong tagihan order
+              <select name="order" className="mt-1 block w-full rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-ink/30" defaultValue="">
+                <option value="">Tidak memotong order (hadiah di luar tagihan)</option>
+                {lines.filter((l) => l.dueIdr).map((l) => (
+                  <option key={`${l.kind}:${l.id}`} value={`${l.kind}:${l.id}`}>
+                    {l.code}, sisa {fmtMoney(l.due, l.currency)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <SubmitButton variant="secondary" className="justify-self-start">Catat poin</SubmitButton>
+        </form>
+        <div className="border-t border-gray-100 pt-3">
+          <p>
+            Kode ajakan:{" "}
+            <span className="font-mono font-semibold">{refCode}</span>
+            {referred.length > 0 && (
+              <span className="text-gray-500">
+                {" "}
+                · mengajak {referred.map((r) => r.name).join(", ")}
+              </span>
+            )}
+          </p>
+          <form
+            action={setReferrer.bind(null, c.id)}
+            className="mt-2 flex gap-2"
+          >
+            <Input
+              name="code"
+              defaultValue={referrer?.referralCode ?? ""}
+              placeholder="Kode pengajak"
+              className="uppercase"
+            />
+            <SubmitButton variant="secondary">Simpan</SubmitButton>
+          </form>
+          <p className="mt-1 text-xs text-gray-500">
+            {referrer
+              ? `Diajak oleh ${referrer.name}${referrer.agentStatus === "aktif" ? " (agen)" : ""}.`
+              : "Belum ada pengajak."}{" "}
+            {referrer?.agentStatus === "aktif"
+              ? "Agen dapat komisi dari setiap order customer ini (tiket saat Issued, VOA saat Lunas)."
+              : "Pengajak dapat bonus poin saat order pertama customer ini jadi. Kalau pengajaknya agen aktif, yang masuk komisi tiap order."}
+          </p>
+        </div>
+      </Card>
+
+      <SectionTitle>Akun member</SectionTitle>
+      <Card className="space-y-3 text-sm">
+        <p className="text-gray-600">
+          Customer masuk lewat link sekali pakai yang dikirim ke WA-nya (berlaku
+          7 hari), lalu bisa lihat order, kirim bukti transfer, dan data paspor.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <form action={sendLoginLink.bind(null, c.id)}>
+            <SubmitButton variant="wa">Kirim link login via WA</SubmitButton>
+          </form>
+          <form action={revokeLogins.bind(null, c.id)}>
+            <SubmitButton
+              variant="danger"
+              confirm="Keluarkan customer ini dari semua HP yang sudah login?"
+            >
+              Cabut akses
+            </SubmitButton>
+          </form>
+        </div>
+      </Card>
+
+          </>
+        }
+      />
     </>
   );
 }

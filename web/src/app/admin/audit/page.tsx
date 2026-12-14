@@ -19,6 +19,13 @@ const entityLabel: Record<string, string> = {
   request: "Request",
   settings: "Pengaturan",
   file: "File",
+  points: "Poin",
+};
+const actionLabel: Record<string, string> = {
+  create: "dibuat",
+  update: "diubah",
+  delete: "dihapus",
+  rates: "kurs dan modal",
 };
 
 const hrefFor = (entity: string, id: number | null) =>
@@ -86,7 +93,7 @@ export default async function AuditPage({
 
   return (
     <>
-      <PageHeader title="Audit log" />
+      <PageHeader title="Audit log" note="Siapa mengubah apa, dan kapan. Yang terbaru di atas." />
       <Tabs
         label="Saring catatan"
         items={[
@@ -106,7 +113,11 @@ export default async function AuditPage({
             const changes = diff(r.before, r.after).slice(0, 8);
             const href = hrefFor(r.entity, r.entityId);
             return (
-              <Card key={r.id} className="text-sm">
+              <Card
+                key={r.id}
+                className="text-sm lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-x-10"
+              >
+                <div>
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium">
                     {entityLabel[r.entity] ?? r.entity}{" "}
@@ -117,7 +128,7 @@ export default async function AuditPage({
                     ) : r.entityId != null ? (
                       `#${r.entityId}`
                     ) : null}{" "}
-                    · {r.action}
+                    {actionLabel[r.action] ?? r.action}
                   </p>
                   <Badge tone={r.actor === "owner" ? "blue" : "violet"}>
                     {r.actor}
@@ -126,11 +137,12 @@ export default async function AuditPage({
                 <p className="text-xs text-gray-500">
                   {fmtDateTime(r.createdAt)}
                 </p>
+                </div>
                 {changes.length > 0 && (
-                  <ul className="mt-2 space-y-0.5 text-xs">
+                  <ul className="mt-2 space-y-0.5 text-xs lg:mt-0 lg:text-sm">
                     {changes.map((c) => (
                       <li key={c.key} className="break-all">
-                        <span className="font-mono text-gray-500">{c.key}</span>
+                        <span className="text-gray-500">{c.key}</span>
                         :{" "}
                         <span className="text-red-700 line-through">
                           {show(c.from)}

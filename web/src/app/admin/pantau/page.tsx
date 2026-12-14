@@ -38,6 +38,13 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const DAY = 86_400_000;
+/** "mandub:belum->menunggu_gate" in the words the owner sees elsewhere. */
+const mandubMove = (action: string) => {
+  const name = (k: string) =>
+    (mandubStatusMeta as Record<string, { label: string }>)[k]?.label ?? k;
+  const [from, to] = action.replace("mandub:", "").split("->");
+  return to ? `${name(from)} → ${name(to)}` : name(from);
+};
 // Server component rendered per request; "now" is meant to change between renders.
 const nowMs = () => Date.now();
 const daysAgo = (d: Date | null | undefined) =>
@@ -62,8 +69,8 @@ function Stat({
         : "text-ink";
   return (
     <div className="border-t border-ink/15 pt-3">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`text-xl font-bold tabular-nums ${color}`}>{value}</p>
+      <p className="text-sm text-ink/70">{label}</p>
+      <p className={`text-xl font-bold tabular-nums lg:text-2xl ${color}`}>{value}</p>
       {sub && <p className="text-xs text-gray-500">{sub}</p>}
     </div>
   );
@@ -76,8 +83,9 @@ export default async function PantauPage({
   const tab: Tab = sp.t === "agen" || sp.t === "customer" ? sp.t : "pekerja";
   return (
     <>
-      <PageHeader title="Pantau" />
+      <PageHeader title="Pantau" note="Siapa yang bergerak, siapa yang perlu disapa." />
       <Tabs
+        className="mb-6"
         label="Pilih yang dipantau"
         items={TABS.map((t) => ({
           href: `/admin/pantau?t=${t.id}`,
@@ -165,8 +173,8 @@ async function Workers() {
 
   return (
     <>
-      <SectionTitle>Tim Mandub (Kairo)</SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
+      <h2 className="mb-3 text-lg font-bold lg:text-xl">Tim Mandub (Kairo)</h2>
+      <div className="grid grid-cols-3 gap-x-5 lg:gap-x-8">
         <Stat label="Update 7 hari" value={mandub7[0].n} />
         <Stat label="Update 30 hari" value={mandub30[0].n} />
         <Stat
@@ -185,9 +193,9 @@ async function Workers() {
         </Card>
       )}
 
-      <p className="mt-4 mb-2 text-sm font-medium">
-        Kedatangan 2 hari lalu s/d 7 hari ke depan
-      </p>
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-14">
+        <div className="min-w-0">
+      <SectionTitle>Kedatangan sekitar minggu ini</SectionTitle>
       {arrivals.length === 0 ? (
         <Empty>Tidak ada jadwal kedatangan VOA.</Empty>
       ) : (
@@ -218,7 +226,7 @@ async function Workers() {
         </Card>
       )}
 
-      <p className="mt-4 mb-2 text-sm font-medium">Aktivitas Mandub terakhir</p>
+      <SectionTitle>Aktivitas Mandub terakhir</SectionTitle>
       {mandubLog.length === 0 ? (
         <Empty>Belum ada aktivitas dari papan Mandub.</Empty>
       ) : (
@@ -233,7 +241,7 @@ async function Workers() {
                 ) : (
                   "VOA"
                 )}{" "}
-                · {a.action.replace("mandub:", "").replace("->", " → ")}
+                {mandubMove(a.action)}
               </p>
               <p className="text-xs text-gray-500">
                 {fmtDateTime(a.createdAt, TZ_CAIRO)} (waktu Kairo)
@@ -243,6 +251,8 @@ async function Workers() {
         </Card>
       )}
 
+        </div>
+        <div className="min-w-0">
       <SectionTitle>Pemegang kas tunai</SectionTitle>
       {holders.size === 0 ? (
         <Empty>Semua uang tunai sudah disetor.</Empty>
@@ -285,6 +295,8 @@ async function Workers() {
           </Link>
         </div>
       )}
+        </div>
+      </div>
     </>
   );
 }
@@ -369,7 +381,7 @@ async function Agents() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
         <Stat
           label="Agen aktif"
           value={active.length}
@@ -409,7 +421,7 @@ async function Agents() {
       {ranked.length === 0 ? (
         <Empty>Belum ada agen aktif.</Empty>
       ) : (
-        <Card className="divide-y divide-ink/15 p-0 text-sm">
+        <Card className="divide-y divide-ink/15 p-0 text-sm xl:grid xl:grid-cols-2 xl:gap-x-14 xl:divide-y-0 xl:border-t-0 xl:[&>*]:border-t xl:[&>*]:border-ink/15">
           {ranked.map((a) => {
             const s = stats.get(a.id);
             const b = balances.get(a.id) ?? { IDR: 0, USD: 0 };
@@ -605,7 +617,7 @@ async function Customers() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4 lg:gap-x-8">
         <Stat label="Total customer" value={total.n} />
         <Stat
           label="Baru bulan ini"
@@ -631,6 +643,8 @@ async function Customers() {
         Daftar customer pasif untuk disapa ada di Laporan
       </Link>
 
+      <div className="grid xl:grid-cols-2 xl:gap-x-14">
+        <div className="min-w-0">
       <SectionTitle>Customer paling sering order</SectionTitle>
       {topIds.length === 0 ? (
         <Empty>Belum ada order.</Empty>
@@ -659,6 +673,8 @@ async function Customers() {
         </Card>
       )}
 
+        </div>
+        <div className="min-w-0">
       <SectionTitle>Customer terbaru</SectionTitle>
       <Card className="divide-y divide-ink/15 p-0 text-sm">
         {latest.map((c) => {
@@ -688,6 +704,8 @@ async function Customers() {
           );
         })}
       </Card>
+        </div>
+      </div>
     </>
   );
 }

@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import {
-  Card,
   Field,
   Input,
   PageHeader,
-  SectionTitle,
   Textarea,
 } from "@/components/ui";
 import { Flash } from "@/components/flash";
@@ -29,6 +28,20 @@ async function logout() {
   redirect("/login");
 }
 
+/** One setting: what it is on the left, its controls on the right. */
+function Setting({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-14 gap-y-4 border-t border-ink/15 py-7 lg:grid-cols-[18rem_minmax(0,44rem)] lg:py-9">
+      <div>
+        <h2 className="text-lg font-bold leading-tight">{title}</h2>
+        <p className="mt-1 text-sm text-ink/70">{note}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// The sidebar already lists the first six on a computer.
 const links = [
   {
     href: "/admin/laporan",
@@ -80,24 +93,28 @@ export default async function MorePage({
   const mandubToken = process.env.MANDUB_TOKEN;
   return (
     <>
-      <PageHeader title="Pengaturan" />
+      <PageHeader title="Pengaturan" note="Harga, poin, komisi, dan link yang dibagikan." />
       <Flash sp={sp} />
-      <Card className="divide-y divide-ink/15 p-0">
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="block px-4 py-3 hover:text-brand-700"
-          >
-            <p className="font-medium">{l.title}</p>
-            <p className="text-sm text-gray-500">{l.sub}</p>
-          </Link>
+      <ul className="mb-7 divide-y divide-ink/10 lg:flex lg:gap-8 lg:divide-y-0">
+        {links.map((l, i) => (
+          <li key={l.href} className={i < 6 ? "lg:hidden" : "lg:flex-1"}>
+            <Link
+              href={l.href}
+              className="flex items-center justify-between gap-4 py-3 hover:text-brand-700 lg:rounded-2xl lg:bg-brand-50 lg:p-5 lg:hover:bg-brand-100"
+            >
+              <span>
+                <span className="block font-semibold">{l.title}</span>
+                <span className="block text-sm text-ink/70">{l.sub}</span>
+              </span>
+              <span aria-hidden className="text-xl text-ink/40">›</span>
+            </Link>
+          </li>
         ))}
-      </Card>
+      </ul>
 
       <div id="data-contoh" className="scroll-mt-20" />
-      <SectionTitle>Data contoh</SectionTitle>
-      <Card className="space-y-3 text-sm">
+      <Setting title="Data contoh" note="Untuk melihat semua halaman terisi sebelum ada order asli.">
+        <div className="space-y-3 text-sm">
         <p className="text-ink/75">
           Isi aplikasi dengan data contoh untuk melihat semua halaman terisi:
           ±25 customer, 3 agen, 20 tiket, 10 VOA, pembayaran 6 bulan, komisi,
@@ -130,10 +147,11 @@ export default async function MorePage({
           Hapus data contoh sebelum mulai mencatat order asli, supaya laporan
           dan KPI bersih.
         </p>
-      </Card>
+        </div>
+      </Setting>
 
-      <SectionTitle>Link untuk dibagikan</SectionTitle>
-      <Card className="space-y-3 text-sm">
+      <Setting title="Link untuk dibagikan" note="Alamat yang lo kirim ke customer dan tim Kairo.">
+        <div className="space-y-3 text-sm">
         <div>
           <p className="font-medium">Form request tiket (untuk customer)</p>
           <a
@@ -188,10 +206,11 @@ export default async function MorePage({
             (tombol &quot;Kirim link login via WA&quot;).
           </p>
         </div>
-      </Card>
+        </div>
+      </Setting>
 
-      <SectionTitle>Akun member, link bayar & poin</SectionTitle>
-      <Card>
+      <Setting title="Akun member, link bayar &amp; poin" note="Rekening transfer dan aturan poin customer.">
+        <div>
         <form action={updateMemberSettings} className="space-y-3">
           <Field
             label="Rekening untuk transfer"
@@ -242,10 +261,11 @@ export default async function MorePage({
           </p>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
-      </Card>
+        </div>
+      </Setting>
 
-      <SectionTitle>Penawaran, agen & testimoni</SectionTitle>
-      <Card>
+      <Setting title="Penawaran, agen &amp; testimoni" note="Harga layanan, komisi agen, dan testimoni di halaman depan.">
+        <div>
         <form action={updateOfferSettings} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Harga tiket void (Rp)">
@@ -312,10 +332,11 @@ export default async function MorePage({
           </Field>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
-      </Card>
+        </div>
+      </Setting>
 
-      <SectionTitle>Tarif VOA</SectionTitle>
-      <Card className="text-sm">
+      <Setting title="Tarif VOA" note="Harga per orang menurut jumlah rombongan.">
+        <div className="text-sm">
         {settings.voaTiers.map((t) => (
           <p key={t.label} className="flex justify-between py-1">
             <span>
@@ -332,10 +353,11 @@ export default async function MorePage({
             </span>
           </p>
         ))}
-      </Card>
+        </div>
+      </Setting>
 
-      <form action={logout} className="mt-8">
-        <SubmitButton variant="secondary" className="w-full">
+      <form action={logout} className="border-t border-ink/15 pt-7">
+        <SubmitButton variant="secondary" className="w-full sm:w-auto">
           Keluar
         </SubmitButton>
       </form>

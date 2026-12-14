@@ -2,7 +2,7 @@ import Link from "next/link";
 import { and, gte, lt, max, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { getDb, schema } from "@/db";
-import { StatStrip, KIND_LABEL } from "@/components/order-table";
+import { KIND_LABEL } from "@/components/order-table";
 import { Card, Empty, PageHeader, SectionTitle, WaButton } from "@/components/ui";
 import { cashIdr, orderLines, totals, type OrderKind, type OrderLine } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
@@ -81,7 +81,17 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
   const settings = await getSettings();
   const inMonth = (col: PgColumn) => and(gte(col, start), lt(col, end));
 
-  const lines = (await orderLines(settings)).filter((l) => l.createdAt >= start && l.createdAt < end);
+  const allLines = await orderLines(settings);
+  const lines = allLines.filter((l) => l.createdAt >= start && l.createdAt < end);
+  // The chosen month and the five before it.
+  const trend = [-5, -4, -3, -2, -1, 0].map((back) => {
+    const m = monthRange(shiftMonth(ym, back));
+    return {
+      ym: m.ym,
+      ...totals(allLines.filter((l) => l.createdAt >= m.start && l.createdAt < m.end)),
+    };
+  });
+  const peak = Math.max(1, ...trend.map((t) => t.salesIdr));
   const [bookings, payments, requests, lastActivity] = await Promise.all([
     db
       .select({
@@ -156,23 +166,27 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${ym}-15T00:00:00Z`));
-  const arrow = "grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100";
+  const arrow = "grid h-11 w-11 place-items-center rounded-full text-2xl text-white hover:bg-white/15";
+  const juta = (n: number) => (n ? `${(n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt` : "0");
+  const shortMonth = (m: string) =>
+    new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" }).format(new Date(`${m}-15T00:00:00Z`));
 
   return (
     <>
-      <PageHeader title="Laporan" />
-      <div className="mb-2 flex items-center justify-between">
+      <PageHeader
+        title="Laporan"
+        note={
+          <span className="-ml-3 inline-flex items-center">
         <Link href={`/admin/laporan?bulan=${shiftMonth(ym, -1)}`} className={arrow} aria-label="Bulan sebelumnya">
           ‹
         </Link>
-        <p className="text-lg font-bold capitalize">{monthLabel}</p>
+        <span className="min-w-40 text-center text-lg font-bold capitalize">{monthLabel}</span>
         <Link href={`/admin/laporan?bulan=${shiftMonth(ym, 1)}`} className={arrow} aria-label="Bulan berikutnya">
           ›
         </Link>
-      </div>
-
-      <StatStrip
-        items={[
+          </span>
+        }
+        stats={[
           { label: "Penjualan", value: rp(sum.salesIdr), note: `${sum.orders} order`, href: `/admin/order?bulan=${ym}` },
           {
             label: "Margin tiket + VOA",
@@ -188,6 +202,36 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         ]}
       />
 
+      <section>
+        <h2 className="text-lg font-bold lg:text-xl">Penjualan 6 bulan terakhir</h2>
+        <ol className="mt-5 grid grid-cols-6 items-end gap-2 sm:gap-5">
+          {trend.map((t) => {
+            const on = t.ym === ym;
+            return (
+              <li key={t.ym} className="min-w-0">
+                <Link
+                  href={`/admin/laporan?bulan=${t.ym}`}
+                  aria-current={on ? "true" : undefined}
+                  className="group block text-center"
+                >
+                  <span className={`block truncate text-xs tabular-nums sm:text-sm ${on ? "font-bold" : "text-ink/70"}`}>
+                    {juta(t.salesIdr)}
+                  </span>
+                  <span className="mt-1 flex h-36 items-end border-b border-ink/30 lg:h-44">
+                    <span
+                      className={`mx-auto block w-full max-w-24 rounded-t-[4px] ${on ? "bg-brand-700" : "bg-brand-300 group-hover:bg-brand-400"}`}
+                      style={{ height: `${(t.salesIdr / peak) * 100}%` }}
+                    />
+                  </span>
+                  <span className={`mt-2 block text-sm capitalize ${on ? "font-bold" : ""}`}>{shortMonth(t.ym)}</span>
+                  <span className="block text-xs text-ink/65">{t.orders} order</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
       <SectionTitle>Per layanan</SectionTitle>
       <ServiceTable lines={lines} />
       <p className="mt-2 text-xs text-ink/60">
@@ -195,6 +239,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         Kas. Margin visa student tidak dihitung.
       </p>
 
+      <div className="grid xl:grid-cols-2 xl:gap-x-14">
+        <div className="min-w-0">
       <SectionTitle>Per maskapai</SectionTitle>
       {airlines.length === 0 ? (
         <Empty>Belum ada tiket terjual bulan ini.</Empty>
@@ -223,6 +269,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         </Card>
       )}
 
+        </div>
+        <div className="min-w-0">
       <SectionTitle>Uang masuk per metode</SectionTitle>
       {byMethod.size === 0 ? (
         <Empty>Belum ada pembayaran bulan ini.</Empty>
@@ -250,6 +298,9 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
           ))}
         </Card>
       )}
+
+        </div>
+      </div>
 
       <SectionTitle>Belum repeat order lebih dari 12 bulan</SectionTitle>
       {dormant.length === 0 ? (

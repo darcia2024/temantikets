@@ -8,10 +8,13 @@ import { ChangesSection } from "./changes-section";
 import { getDb, schema } from "@/db";
 import { PaymentsSection } from "@/components/payments-section";
 import { ProofsSection } from "@/components/proofs-section";
+import { DetailColumns, NextStep } from "@/components/admin-list";
+import { OrderProgress, shortSteps } from "@/components/order-progress";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
+  btn,
   Card,
   Empty,
   Input,
@@ -24,8 +27,15 @@ import {
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
-import { bookingNext, bookingStatusMeta } from "@/lib/status";
-import { fmtCountdown, fmtDateTime, routeTimeZone } from "@/lib/time";
+import { orderBalance } from "@/lib/payments";
+import { getSettings } from "@/lib/settings";
+import {
+  BOOKING_STEPS,
+  bookingNext,
+  bookingStatusMeta,
+  bookingTodo,
+} from "@/lib/status";
+import { fmtCountdown, fmtDate, fmtDateTime, fmtTime, routeTimeZone } from "@/lib/time";
 import { appUrl, passportWarning, templates, waLink } from "@/lib/wa";
 import {
   deleteBooking,
@@ -98,6 +108,8 @@ export default async function BookingPage({
     .filter((f) => f.kind === "tiket")
     .map((f) => appUrl(`/f/${f.shareToken}`));
   const back = `/admin/tiket/${id}`;
+  const tz = routeTimeZone(b.route);
+  const balance = await orderBalance({ bookingId: id }, await getSettings());
   const margin =
     b.sellPrice != null && b.costPrice != null
       ? b.sellPrice - b.costPrice
@@ -129,98 +141,86 @@ export default async function BookingPage({
 
   return (
     <>
-      <PageHeader title={b.code} back="/admin/tiket" />
-      <Flash sp={sp} legacy={errors} />
-
-      <Card>
-        <div className="flex items-start justify-between">
-          <div>
-            <Link
-              href={`/admin/customer/${customer.id}`}
-              className="font-semibold underline-offset-2 hover:underline"
-            >
-              {customer.name}
+      <PageHeader
+        title={customer.name}
+        back="/admin/tiket"
+        note={
+          <>
+            <span className="tabular-nums">{b.code}</span>,{" "}
+            <Link href={`/admin/customer/${customer.id}`} className="underline underline-offset-4">
+              {displayWa(customer.wa)}
             </Link>
-            <p className="text-sm text-gray-500">{displayWa(customer.wa)}</p>
-          </div>
-          <Badge tone={meta.tone}>{meta.label}</Badge>
-        </div>
-        {b.status === "hold" && b.timeLimitAt && (
-          <p className="mt-3 rounded-xl bg-brand-200 p-4 text-sm font-semibold text-navy">
-            Time limit {fmtDateTime(b.timeLimitAt)} ·{" "}
-            {fmtCountdown(b.timeLimitAt)}
-          </p>
+          </>
+        }
+        stats={[
+          {
+            label: "Rute",
+            value: b.route.replace("-", " → "),
+            note: [b.airline, b.tripType === "return" ? "pulang pergi" : "sekali jalan"].filter(Boolean).join(", "),
+          },
+          {
+            label: "Berangkat",
+            value: b.departAt ? fmtDate(b.departAt, tz) : "Belum diisi",
+            note: b.departAt ? `jam ${fmtTime(b.departAt, tz)}, PNR ${b.pnr ?? "belum ada"}` : undefined,
+          },
+          {
+            label: "Harga jual",
+            value: fmtMoney(b.sellPrice, b.currency),
+            note: `${fmtMoney(balance.paid, balance.currency)} sudah masuk`,
+          },
+          {
+            label: "Sisa tagihan",
+            value: balance.due === 0 ? "Lunas" : fmtMoney(balance.due, balance.currency),
+          },
+        ]}
+        action={
+          <a href={`/lacak/${b.code}`} target="_blank" rel="noopener noreferrer" className={btn.primary}>
+            Halaman lacak
+          </a>
+        }
+      >
+        {b.status !== "batal" && b.status !== "penawaran" && (
+          <OrderProgress
+            steps={shortSteps(BOOKING_STEPS.slice(1))}
+            current={b.status === "perubahan" ? "issued" : b.status}
+            finished={b.status === "selesai"}
+            onDark
+            className="mt-6"
+          />
         )}
-        <dl className="mt-3 divide-y divide-ink/15">
-          <Row label="Rute">{b.route}</Row>
-          <Row label="Maskapai">{b.airline ?? "-"}</Row>
-          <Row label="Berangkat">
-            {fmtDateTime(b.departAt, routeTimeZone(b.route))}
-          </Row>
-          <Row label="PNR">{b.pnr ?? "-"}</Row>
-          <Row label="Supplier">
-            {b.supplierId ? (
-              <Link
-                href={`/admin/supplier/${b.supplierId}`}
-                className="underline underline-offset-2"
-              >
-                {b.supplier}
-              </Link>
-            ) : (
-              (b.supplier ?? "-")
-            )}
-          </Row>
-          <Row label="Harga jual">{fmtMoney(b.sellPrice, b.currency)}</Row>
-          <Row label="Margin">
-            {margin != null ? fmtMoney(margin, b.currency) : "-"}
-          </Row>
-          {b.ticketNumbers && <Row label="No. tiket">{b.ticketNumbers}</Row>}
-          {b.cancelReason && <Row label="Alasan batal">{b.cancelReason}</Row>}
-        </dl>
-        {b.notes && <NoteBlock text={b.notes} />}
-      </Card>
-
-      {bookingNext[b.status].length > 0 && (
-        <>
-          <SectionTitle>Ubah status</SectionTitle>
-          <Card>
-            <form
-              action={setBookingStatus.bind(null, id)}
-              className="flex flex-wrap gap-2"
-            >
-              {bookingNext[b.status]
-                .filter((s) => s !== "batal")
-                .map((s) => (
-                  <SubmitButton key={s} name="to" value={s} variant="secondary">
-                    → {bookingStatusMeta[s].label}
-                  </SubmitButton>
-                ))}
-            </form>
-            {bookingNext[b.status].includes("batal") && (
-              <form
-                action={setBookingStatus.bind(null, id)}
-                className="mt-3 flex gap-2"
-              >
-                <input type="hidden" name="to" value="batal" />
-                <Input name="cancelReason" placeholder="Alasan batal" />
-                <SubmitButton variant="danger" confirm="Batalkan booking ini?">
-                  Batal
+      </PageHeader>
+      <Flash sp={sp} legacy={errors} />
+      <DetailColumns
+        main={
+          <>
+      {(bookingNext[b.status].length > 0 || messages.length > 0) && (
+        <NextStep
+          title={b.status === "batal" ? "Booking ini dibatalkan" : "Langkah berikutnya"}
+          hint={b.status === "batal" ? "Bisa dibuka lagi" : bookingTodo[b.status]}
+        >
+          {b.status === "hold" && b.timeLimitAt && (
+            <p className="font-semibold">
+              Batas bayar {fmtDateTime(b.timeLimitAt)}, {fmtCountdown(b.timeLimitAt)}.
+            </p>
+          )}
+          <form action={setBookingStatus.bind(null, id)} className="flex flex-wrap gap-2 empty:hidden">
+            {bookingNext[b.status]
+              .filter((s) => s !== "batal")
+              .map((s, i) => (
+                <SubmitButton
+                  key={s}
+                  name="to"
+                  value={s}
+                  variant={i ? "secondary" : "primary"}
+                >
+                  Tandai {bookingStatusMeta[s].label}
                 </SubmitButton>
-              </form>
-            )}
-          </Card>
-        </>
-      )}
-
-      {messages.length > 0 && (
-        <>
-          <SectionTitle>Kirim lewat WhatsApp</SectionTitle>
-          <Card className="space-y-3">
-            {recipients.map((r) => (
+              ))}
+          </form>
+          {messages.length > 0 &&
+            recipients.map((r) => (
               <div key={r.label} className="flex flex-wrap items-center gap-2">
-                <span className="w-16 text-xs font-semibold uppercase text-gray-500">
-                  {r.label}
-                </span>
+                <span className="text-sm">Kirim ke {r.label}</span>
                 {messages.map((m) => (
                   <WaButton key={m.label} href={waLink(r.wa, m.text)}>
                     {m.label}
@@ -228,16 +228,25 @@ export default async function BookingPage({
                 ))}
               </div>
             ))}
-            <p className="text-xs text-gray-500">
-              Tombol membuka WhatsApp dengan pesan siap kirim. Tinggal tekan
-              kirim.
-            </p>
-          </Card>
-        </>
+          {bookingNext[b.status].includes("batal") && (
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold underline underline-offset-4">
+                Batalkan booking
+              </summary>
+              <form action={setBookingStatus.bind(null, id)} className="mt-3 flex gap-2">
+                <input type="hidden" name="to" value="batal" />
+                <Input name="cancelReason" aria-label="Alasan batal" placeholder="Alasan batal" />
+                <SubmitButton variant="danger" confirm="Batalkan booking ini?">
+                  Batal
+                </SubmitButton>
+              </form>
+            </details>
+          )}
+        </NextStep>
       )}
 
       {b.segments.length > 0 && (
-        <div className="mt-4">
+        <div className="mt-9 lg:mt-12">
           <ItineraryCard
             code={b.code}
             segments={b.segments}
@@ -248,8 +257,6 @@ export default async function BookingPage({
           />
         </div>
       )}
-
-      <AdminTrackingSection kind="tiket" orderId={id} />
 
       <SectionTitle>Penumpang</SectionTitle>
       <Card>
@@ -362,26 +369,6 @@ export default async function BookingPage({
         hasSupplier={!!b.supplierId}
       />
 
-      {b.status !== "penawaran" && (
-        <ProofsSection
-          target={{ bookingId: id }}
-          back={back}
-          customer={customer}
-          code={b.code}
-          defaultKind="penuh"
-        />
-      )}
-
-      <PaymentsSection
-        target={{ bookingId: id }}
-        back={back}
-        customer={customer}
-        label={`tiket ${b.code}`}
-        defaultCurrency={b.currency}
-        defaultKind="penuh"
-        suggested={b.sellPrice}
-      />
-
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah detail booking
@@ -406,6 +393,60 @@ export default async function BookingPage({
           </form>
         )}
       </details>
+          </>
+        }
+        side={
+          <>
+      <SectionTitle>Rincian</SectionTitle>
+      <dl className="divide-y divide-ink/10">
+          <Row label="Status">
+            <Badge tone={meta.tone}>{meta.label}</Badge>
+          </Row>
+          <Row label="Supplier">
+            {b.supplierId ? (
+              <Link
+                href={`/admin/supplier/${b.supplierId}`}
+                className="underline underline-offset-2"
+              >
+                {b.supplier}
+              </Link>
+            ) : (
+              (b.supplier ?? "-")
+            )}
+          </Row>
+          <Row label="Harga modal">{fmtMoney(b.costPrice, b.currency)}</Row>
+          <Row label="Margin">
+            {margin != null ? fmtMoney(margin, b.currency) : "-"}
+          </Row>
+          {b.ticketNumbers && <Row label="No. tiket">{b.ticketNumbers}</Row>}
+          {b.cancelReason && <Row label="Alasan batal">{b.cancelReason}</Row>}
+        </dl>
+      {b.notes && <NoteBlock text={b.notes} />}
+      {b.status !== "penawaran" && (
+        <ProofsSection
+          target={{ bookingId: id }}
+          back={back}
+          customer={customer}
+          code={b.code}
+          defaultKind="penuh"
+        />
+      )}
+
+      <PaymentsSection
+        target={{ bookingId: id }}
+        back={back}
+        customer={customer}
+        label={`tiket ${b.code}`}
+        defaultCurrency={b.currency}
+        defaultKind="penuh"
+        suggested={b.sellPrice}
+      />
+
+      <AdminTrackingSection kind="tiket" orderId={id} />
+
+          </>
+        }
+      />
     </>
   );
 }
