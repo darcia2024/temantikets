@@ -24,6 +24,7 @@ import { STUDENT_VISA_DOCS } from "@/lib/student-visa";
 import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
 import { appUrl, waLink } from "@/lib/wa";
+import { OrderProgress, shortSteps } from "@/components/order-progress";
 import { OrderTimeline } from "@/components/order-timeline";
 import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
@@ -128,55 +129,9 @@ function News({ items }: { items: OrderUpdateView[] }) {
   );
 }
 
-const TICKET_PROGRESS = [
-  { key: "hold", label: "Dipesan" },
-  { key: "dibayar", label: "Dibayar" },
-  { key: "issued", label: "Issued" },
-  { key: "berangkat", label: "Berangkat" },
-  { key: "selesai", label: "Selesai" },
-];
-const VOA_LABEL: Record<string, string> = {
-  konfirmasi: "Dipesan",
-  dokumen: "Dokumen",
-  dp: "DP masuk",
-  otb_terbit: "OTB terbit",
-  lunas: "Lunas",
-  dijemput: "Dijemput",
-  selesai: "Selesai",
-};
-const STUDENT_LABEL: Record<string, string> = {
-  konfirmasi: "Dipesan",
-  berkas: "Berkas",
-  dibayar: "Dibayar",
-  diproses: "Diproses",
-  visa_jadi: "Visa jadi",
-  dikirim: "Dikirim",
-  selesai: "Selesai",
-};
-const VOA_PROGRESS = VOA_PUBLIC_STEPS.map((k) => ({ key: k, label: VOA_LABEL[k] }));
-const STUDENT_PROGRESS = STUDENT_VISA_STEPS.map((k) => ({ key: k, label: STUDENT_LABEL[k] }));
-
-/** Where the order stands: a segmented bar, with every step named from tablet up. */
-function Progress({ steps, current }: { steps: { key: string; label: string }[]; current: string }) {
-  const at = Math.max(0, steps.findIndex((x) => x.key === current));
-  return (
-    <div className="mt-4">
-      <p className="text-sm font-semibold sm:sr-only">
-        Langkah {at + 1} dari {steps.length}: {steps[at].label}
-      </p>
-      <ol className="mt-1.5 flex gap-1 sm:mt-0">
-        {steps.map((x, i) => (
-          <li key={x.key} aria-current={i === at ? "step" : undefined} className="min-w-0 flex-1">
-            <span className={`block h-1.5 rounded-full ${i < at ? "bg-ocean" : i === at ? "bg-brand-400" : "bg-ink/10"}`} />
-            <span className={`mt-1.5 hidden text-xs sm:block ${i === at ? "font-bold" : i < at ? "text-ink/80" : "text-ink/50"}`}>
-              {x.label}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
+const TICKET_PROGRESS = shortSteps(["hold", "dibayar", "issued", "berangkat", "selesai"]);
+const VOA_PROGRESS = shortSteps(VOA_PUBLIC_STEPS);
+const STUDENT_PROGRESS = shortSteps(STUDENT_VISA_STEPS);
 
 function OrderBlock({ kind, title, meta, badge, children }: { kind: string; title: ReactNode; meta: ReactNode; badge: ReactNode; children: ReactNode }) {
   return (
@@ -446,7 +401,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     meta={`${b.airline ?? "Maskapai menyusul"} · ${fmtDepart(b)} · ${b.code}`}
                     badge={<Badge tone={bookingStatusMeta[b.status].tone}>{bookingStatusMeta[b.status].label}</Badge>}
                   >
-                    <Progress steps={TICKET_PROGRESS} current={b.status === "perubahan" ? "issued" : b.status} />
+                    <OrderProgress steps={TICKET_PROGRESS} current={b.status === "perubahan" ? "issued" : b.status} />
                     {b.status === "hold" && b.timeLimitAt && (
                       <p className="mt-3 text-sm font-semibold text-amber-800">Bayar sebelum {fmtDateTime(b.timeLimitAt)}</p>
                     )}
@@ -477,7 +432,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     meta={`${v.arrivalAt ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} · ` : ""}${v.code}`}
                     badge={<Badge tone={voaStatusMeta[v.status].tone}>{voaStatusMeta[v.status].public}</Badge>}
                   >
-                    <Progress steps={VOA_PROGRESS} current={v.status} />
+                    <OrderProgress steps={VOA_PROGRESS} current={v.status} />
                     <Money line={line} />
                     <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
                       {[
@@ -536,7 +491,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     meta={s.code}
                     badge={<Badge tone={studentVisaStatusMeta[s.status].tone}>{studentVisaStatusMeta[s.status].public}</Badge>}
                   >
-                    <Progress steps={STUDENT_PROGRESS} current={s.status} />
+                    <OrderProgress steps={STUDENT_PROGRESS} current={s.status} />
                     {s.issue && (
                       <p className="mt-3 text-sm font-semibold text-red-700">Ada kendala. Cek pesan WhatsApp dari tim Temantiket.</p>
                     )}

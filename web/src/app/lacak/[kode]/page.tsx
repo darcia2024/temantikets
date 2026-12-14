@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderProgress, shortSteps } from "@/components/order-progress";
 import { Check, Icon, OWNER_WA } from "@/components/public-shell";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
 import {
@@ -13,6 +14,7 @@ import { waLink } from "@/lib/wa";
 import { FlightsToCairo } from "./flights";
 import { FlatCard, LacakFrame } from "./frame";
 import { LacakPassengers } from "./passengers";
+import { LacakSearch } from "../search";
 
 export const metadata = { title: "Lacak Order", robots: { index: false } };
 
@@ -175,12 +177,7 @@ export default async function LacakPage({
             <b className="font-semibold text-ink">TIKET-DES26-007-K7PM</b>. Tiket
             yang belum issued belum bisa dilacak.
           </p>
-          <Link
-            href="/lacak"
-            className={`${button} mt-6 w-full bg-brand-300 text-navy hover:bg-brand-200 sm:w-auto`}
-          >
-            Coba kode lain
-          </Link>
+          <LacakSearch className="mt-5" />
         </FlatCard>
       </LacakFrame>
     );
@@ -274,96 +271,80 @@ export default async function LacakPage({
           <span className="block whitespace-nowrap sm:inline">{r.code}</span>
         </>
       }
-      title={r.statusLabel.replace("OK to Board", "OK to Board")}
+      title={r.statusLabel}
       extra={
         !r.cancelled && (
-          <div className="mt-4 sm:mt-10">
-            <div className="flex gap-1 sm:gap-1.5" aria-hidden>
-              {r.steps.map((s) => (
-                <span
-                  key={s.key}
-                  className={`h-2 flex-1 rounded-full sm:h-3 ${s.done || finished ? "bg-white" : s.current ? "bg-brand-300" : "bg-white/20"}`}
-                />
-              ))}
-            </div>
-            <p className="mt-2 text-sm font-semibold text-white/90 sm:mt-3 sm:text-base">
-              {finished
-                ? `Semua ${total} langkah selesai`
-                : `Langkah ${Math.min(doneCount + 1, total)} dari ${total}`}
-            </p>
-          </div>
+          <OrderProgress
+            steps={shortSteps(r.steps.map((s) => s.key))}
+            current={r.status === "perubahan" ? "issued" : r.status}
+            finished={finished}
+            onDark
+            className="mt-4 sm:mt-10"
+          />
         )
       }
     >
-      {/* DOM order is the phone order: what to do, order facts, then the rest. */}
-      <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-20 lg:grid-rows-[auto_1fr]">
-        {info && (
-          <section className="rounded-xl bg-brand-200 p-4 text-navy sm:p-8">
-            <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
-              {info.turn}
-            </h2>
-            <p className="mt-1.5 max-w-xl text-base sm:mt-4 sm:leading-relaxed sm:text-lg">
-              {info.now}
-            </p>
-            {info.todo && (
-              <p className="mt-1.5 max-w-xl text-base font-semibold sm:mt-2 sm:leading-relaxed sm:text-lg">
-                {info.todo}
+      {/* DOM order is the phone order: what to do, order facts, details, then the whole journey. */}
+      <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-16">
+        <div className="min-w-0 space-y-7 sm:space-y-10">
+          {info && (
+            <section className="rounded-xl bg-brand-200 p-4 text-navy sm:p-8">
+              <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
+                {info.turn}
+              </h2>
+              <p className="mt-1.5 max-w-xl text-base sm:mt-4 sm:text-lg sm:leading-relaxed">
+                {info.now}
               </p>
-            )}
-            {docs && (
-              <ul className="mt-3 space-y-1.5 sm:mt-5 sm:space-y-2">
-                {docs.map((d) => (
-                  <li
-                    key={d.label}
-                    className="flex items-center gap-3 border-t border-navy/20 pt-2"
-                  >
-                    <span
-                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.ok ? "bg-navy text-white" : "ring-2 ring-inset ring-navy/50"}`}
+              {info.todo && (
+                <p className="mt-1.5 max-w-xl text-base font-semibold sm:mt-2 sm:text-lg sm:leading-relaxed">
+                  {info.todo}
+                </p>
+              )}
+              {docs && (
+                <ul className="mt-3 space-y-1.5 sm:mt-5 sm:space-y-2">
+                  {docs.map((d) => (
+                    <li
+                      key={d.label}
+                      className="flex items-center gap-3 border-t border-navy/20 pt-2"
                     >
-                      {d.ok && <Check size={12} />}
-                    </span>
-                    <span className="min-w-0 flex-1 font-semibold leading-snug">
-                      {d.label}
-                    </span>
-                    <span className="shrink-0 text-sm">
-                      {d.ok ? "Diterima" : "Belum"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {info.cta && (
-              <a
-                href={wa(info.cta.ask)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${button} mt-4 w-full bg-navy sm:mt-6 text-white hover:bg-brand-900 sm:w-auto`}
-              >
-                {info.cta.label}
-              </a>
-            )}
-          </section>
-        )}
-
-        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <FlatCard title="Ringkasan" className="lg:sticky lg:top-4">
-            <dl className="divide-y divide-ink/10">
-              {summary.map((d) => (
-                <div
-                  key={d.l}
-                  className="flex items-baseline justify-between gap-5 py-2 sm:py-3.5"
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.ok ? "bg-navy text-white" : "ring-2 ring-inset ring-navy/50"}`}
+                      >
+                        {d.ok && <Check size={12} />}
+                      </span>
+                      <span className="min-w-0 flex-1 font-semibold leading-snug">
+                        {d.label}
+                      </span>
+                      <span className="shrink-0 text-sm">
+                        {d.ok ? "Diterima" : "Belum"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {info.cta && (
+                <a
+                  href={wa(info.cta.ask)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${button} mt-4 w-full bg-navy text-white hover:bg-brand-900 sm:mt-6 sm:w-auto`}
                 >
-                  <dt className="shrink-0 text-sm text-ink/65">{d.l}</dt>
-                  <dd className="text-right font-semibold leading-snug">
-                    {d.v}
-                  </dd>
+                  {info.cta.label}
+                </a>
+              )}
+            </section>
+          )}
+
+          <section>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-ink/15 py-4 sm:grid-cols-3 sm:py-6">
+              {summary.map((d, i) => (
+                <div key={`${d.l}-${i}`} className="min-w-0">
+                  <dt className="text-xs text-ink/65 sm:text-sm">{d.l}</dt>
+                  <dd className="break-words font-semibold leading-snug">{d.v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-2.5 text-xs text-ink/65 sm:mt-4 sm:text-sm">
-              Diperbarui {fmtDateTime(new Date(r.updatedAt))}
-            </p>
-            <div className="mt-3 grid gap-2 sm:mt-5">
+            <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
               <Link
                 href="/akun"
                 className={`${button} bg-brand-300 text-navy hover:bg-brand-200`}
@@ -378,15 +359,16 @@ export default async function LacakPage({
                 href={wa("saya mau tanya order")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`py-2 text-center font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4`}
+                className={`${button} ring-1 ring-inset ring-ink/20 hover:bg-ink/5`}
               >
                 Tanya lewat WhatsApp
               </a>
             </div>
-          </FlatCard>
-        </aside>
+            <p className="mt-3 text-xs text-ink/65 sm:text-sm">
+              Diperbarui {fmtDateTime(new Date(r.updatedAt))}
+            </p>
+          </section>
 
-        <div className="min-w-0 space-y-7 sm:space-y-10">
           {/* Tracking notes from Temantiket or the customer's agent */}
           {r.updates.length > 0 && (
             <FlatCard title="Kabar terbaru">
@@ -412,6 +394,32 @@ export default async function LacakPage({
               </FlatCard>
             )}
 
+          {r.people.length > 0 && (
+            <details className="group border-y border-ink/15 py-4 sm:py-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
+                    {r.student ? "Data pemohon" : "Penumpang & penerbangan"}
+                  </span>
+                  {r.people.map((name, i) => (
+                    <span
+                      key={`${name}-${i}`}
+                      className="mt-1 block text-ink/80"
+                    >
+                      {r.student ? name : `${i + 1}. ${name}`}
+                    </span>
+                  ))}
+                </span>
+                <span className="shrink-0 text-brand-700 transition-transform group-open:rotate-180">
+                  <Icon name="chevron" />
+                </span>
+              </summary>
+              <LacakPassengers code={r.code} flights={!r.student} />
+            </details>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-4">
           {!r.cancelled && (
             <FlatCard title="Perjalanan order">
               <ol>
@@ -463,31 +471,7 @@ export default async function LacakPage({
               </ol>
             </FlatCard>
           )}
-
-          {r.people.length > 0 && (
-            <details className="group border-y border-ink/15 py-4 sm:py-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-                <span>
-                  <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
-                    {r.student ? "Data pemohon" : "Penumpang & penerbangan"}
-                  </span>
-                  {r.people.map((name, i) => (
-                    <span
-                      key={`${name}-${i}`}
-                      className="mt-1 block text-ink/80"
-                    >
-                      {r.student ? name : `${i + 1}. ${name}`}
-                    </span>
-                  ))}
-                </span>
-                <span className="shrink-0 text-brand-700 transition-transform group-open:rotate-180">
-                  <Icon name="chevron" />
-                </span>
-              </summary>
-              <LacakPassengers code={r.code} flights={!r.student} />
-            </details>
-          )}
-        </div>
+        </aside>
       </div>
     </LacakFrame>
   );

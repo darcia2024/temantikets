@@ -1,7 +1,9 @@
-import { redirect } from "next/navigation";
-import { Panel, PublicShell } from "@/components/public-shell";
-import { SubmitButton } from "@/components/submit-button";
-import { Field, Input } from "@/components/ui";
+import Link from "next/link";
+import { shortSteps } from "@/components/order-progress";
+import { OWNER_WA, PublicShell } from "@/components/public-shell";
+import { STUDENT_VISA_STEPS, VOA_PUBLIC_STEPS } from "@/lib/status";
+import { waLink } from "@/lib/wa";
+import { LacakSearch } from "./search";
 
 export const metadata = {
   title: "Lacak Order",
@@ -9,31 +11,26 @@ export const metadata = {
     "Cek status order Visa on Arrival Mesir, Visa Entry Student, atau tiket yang sudah issued.",
 };
 
-async function go(formData: FormData) {
-  "use server";
-  const code = String(formData.get("kode") ?? "")
-    .trim()
-    .toUpperCase();
-  redirect(`/lacak/${encodeURIComponent(code || "-")}`);
-}
-
 const kinds = [
   {
     title: "Visa on Arrival Mesir",
-    body: "Dokumen, DP, OK to Board, sampai dijemput Mandub di gate.",
+    steps: shortSteps(VOA_PUBLIC_STEPS),
     code: "VOA-DES26-003-R4XA",
   },
   {
     title: "Visa Entry Student",
-    body: "Berkas, pembayaran, proses di Jakarta, sampai resi pengiriman paspor.",
+    steps: shortSteps(STUDENT_VISA_STEPS),
     code: "STUDENT-DES26-001-M4QT",
   },
   {
     title: "Tiket pesawat",
-    body: "Setelah tiket issued: berangkat sampai perjalanan selesai.",
+    steps: shortSteps(["issued", "berangkat", "selesai"]),
     code: "TIKET-DES26-007-K7PM",
   },
 ];
+
+const link =
+  "font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
 export default function LacakForm() {
   return (
@@ -41,39 +38,52 @@ export default function LacakForm() {
       top="Lacak order."
       bottom="Pantau tanpa perlu chat."
       lead="Masukkan kode order dari pesan WhatsApp Temantiket."
+      headerExtra={<LacakSearch className="mt-4 sm:mt-7" />}
       photo="cgk"
     >
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-20">
-        <Panel title="Kode order">
-          <form action={go} className="space-y-3 sm:space-y-4">
-            <Field label="Kode" hint="Ada di pesan WhatsApp dari Temantiket.">
-              <Input
-                name="kode"
-                placeholder="VOA-DES26-003-R4XA"
-                required
-                autoCapitalize="characters"
-                className="uppercase"
-              />
-            </Field>
-            <SubmitButton className="w-full">Lacak</SubmitButton>
-          </form>
-        </Panel>
-        <div className="divide-y divide-ink/15 border-t border-ink/15 lg:border-t-0">
-          {kinds.map((k) => (
-            <div
-              key={k.title}
-              className="py-4 lg:first:pt-0"
-            >
-              <p className="font-semibold leading-tight sm:text-lg">{k.title}</p>
-              <p className="mt-0.5 text-sm text-ink/65 sm:mt-1 sm:leading-relaxed">
-                {k.body}
-              </p>
-              <p className="mt-1 text-sm text-ink/75">
-                Contoh kode: {k.code}
-              </p>
+      <h2 className="text-lg font-bold tracking-[-0.022em] sm:text-2xl">
+        Yang bisa kamu pantau
+      </h2>
+      <ul className="mt-3 divide-y divide-ink/15 border-y border-ink/15 sm:mt-5">
+        {kinds.map((k) => (
+          <li key={k.title} className="grid gap-1.5 py-4 sm:py-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
+            <div>
+              <h3 className="font-semibold leading-tight sm:text-lg">{k.title}</h3>
+              <p className="mt-0.5 text-sm text-ink/65">Kode: {k.code}</p>
             </div>
-          ))}
-        </div>
+            <ol className="flex flex-wrap items-center gap-y-1 text-sm text-ink/80 lg:self-center">
+              {k.steps.map((s, i) => (
+                <li key={s.key} className="flex items-center">
+                  {s.label}
+                  {i < k.steps.length - 1 && (
+                    <span className="mx-2 text-ink/40" aria-hidden>
+                      →
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:gap-8">
+        <p>
+          Punya akun?{" "}
+          <Link href="/akun" className={link}>
+            Lihat semua ordermu
+          </Link>
+        </p>
+        <p>
+          Kodenya hilang?{" "}
+          <a
+            href={waLink(OWNER_WA(), "Assalamualaikum Temantiket, boleh minta kode order saya?")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={link}
+          >
+            Minta lewat WhatsApp
+          </a>
+        </p>
       </div>
     </PublicShell>
   );
