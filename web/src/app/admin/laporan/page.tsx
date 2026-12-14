@@ -27,7 +27,34 @@ function ServiceTable({ lines }: { lines: OrderLine[] }) {
   const th = "px-2 py-2.5 text-right font-medium";
   const num = "whitespace-nowrap px-2 py-2.5 text-right tabular-nums";
   return (
-    <div className="overflow-x-auto">
+    <>
+    <ul className="divide-y divide-ink/15 border-t border-ink/15 lg:hidden">
+      {[...rows, { ...all, label: "Total", margin: true }].map((r) => (
+        <li key={r.label} className="py-3">
+          <p className="flex items-baseline justify-between gap-4 text-base font-semibold">
+            <span>{r.label}</span>
+            <span className="tabular-nums">{rp(r.salesIdr)}</span>
+          </p>
+          <p className="text-sm text-ink/65">{r.orders} order</p>
+          {r.orders > 0 && (
+            <dl className="mt-1.5 grid grid-cols-2 gap-x-5 gap-y-1.5 text-sm">
+              {[
+                ["Modal", r.margin ? rp(r.costIdr) : "-"],
+                ["Margin", r.margin ? rp(r.marginIdr) : "-"],
+                ["Komisi", rp(r.commissionIdr)],
+                ["Belum dibayar", rp(r.owedIdr)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-ink/65">{label}</dt>
+                  <dd className="font-medium tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto lg:block">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-ink/40 text-ink/70">
@@ -66,6 +93,7 @@ function ServiceTable({ lines }: { lines: OrderLine[] }) {
         </tfoot>
       </table>
     </div>
+    </>
   );
 }
 
@@ -224,12 +252,13 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
                     />
                   </span>
                   <span className={`mt-2 block text-sm capitalize ${on ? "font-bold" : ""}`}>{shortMonth(t.ym)}</span>
-                  <span className="block text-xs text-ink/65">{t.orders} order</span>
+                  <span className="block whitespace-nowrap text-xs text-ink/65">{t.orders}<span className="max-sm:hidden"> order</span></span>
                 </Link>
               </li>
             );
           })}
         </ol>
+        <p className="mt-2 text-xs text-ink/65 sm:hidden">Angka di bawah nama bulan adalah jumlah order.</p>
       </section>
 
       <SectionTitle>Per layanan</SectionTitle>
@@ -245,7 +274,22 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
       {airlines.length === 0 ? (
         <Empty>Belum ada tiket terjual bulan ini.</Empty>
       ) : (
-        <Card className="overflow-x-auto p-0">
+        <>
+        <ul className="divide-y divide-ink/15 border-t border-ink/15 lg:hidden">
+          {airlines.map((a) => (
+            <li key={a.airline} className="flex items-start justify-between gap-4 py-3">
+              <span>
+                <span className="block text-base font-semibold">{a.airline}</span>
+                <span className="block text-sm text-ink/65">{a.tickets} tiket</span>
+              </span>
+              <span className="text-right tabular-nums">
+                <span className="block text-base font-semibold">{rp(a.revenueIdr)}</span>
+                <span className="block text-sm text-ink/65">margin {rp(a.marginIdr)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full text-sm">
             <thead className="border-b border-ink/30 text-left text-sm text-ink/70">
               <tr>
@@ -267,6 +311,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
             </tbody>
           </table>
         </Card>
+        </>
       )}
 
         </div>

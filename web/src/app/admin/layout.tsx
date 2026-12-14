@@ -3,7 +3,7 @@ import { Logo } from "@/components/logo";
 import { requireOwner } from "@/lib/auth";
 
 // Desktop: menu, top bar and page header share the landing page's blue, the work sits on white.
-// Phone: top bar, bottom tab bar with a centre "new" button, drawer menu.
+// Phone: top bar, bottom tab bar with a centre "new" button, menu in a sheet above it.
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await requireOwner();
   return (
@@ -14,10 +14,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       >
         Langsung ke isi
       </a>
-      <MobileBar
-        logo={<Logo tone="white" size={28} />}
-        drawerLogo={<Logo size={28} />}
-      />
+      <MobileBar logo={<Logo tone="white" size={28} />} />
       <div className="lg:pl-60">
         <DesktopBar logo={<Logo tone="white" size={30} />} />
         <main id="isi" tabIndex={-1} className="px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:pb-16">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { Badge, Card, Empty, PageHeader, Tabs } from "@/components/ui";
+import { Badge, btn, Card, Empty, PageHeader, Tabs } from "@/components/ui";
 import { fmtDateTime } from "@/lib/time";
 
 export const metadata = { title: "Audit log" };
@@ -79,19 +79,36 @@ const show = (v: unknown) =>
       ? JSON.stringify(v)
       : String(v);
 
+function Changes({ items, className = "" }: { items: { key: string; from: unknown; to: unknown }[]; className?: string }) {
+  return (
+    <ul className={`space-y-0.5 text-xs lg:text-sm ${className}`}>
+      {items.map((c) => (
+        <li key={c.key} className="wrap-anywhere">
+          <span className="text-gray-500">{c.key}</span>:{" "}
+          <span className="text-red-700 line-through">{show(c.from)}</span> →{" "}
+          <span className="text-emerald-700">{show(c.to)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function AuditPage({
   searchParams,
 }: PageProps<"/admin/audit">) {
   const sp = await searchParams;
   const entity =
     typeof sp.entity === "string" && entityLabel[sp.entity] ? sp.entity : null;
+  const shown = Math.min(1000, Math.max(50, Number(sp.n) || 50));
   const db = await getDb();
-  const rows = await db
+  const found = await db
     .select()
     .from(schema.auditLog)
     .where(entity ? eq(schema.auditLog.entity, entity) : undefined)
     .orderBy(desc(schema.auditLog.createdAt))
-    .limit(200);
+    .limit(shown + 1);
+
+  const rows = found.slice(0, shown);
 
   return (
     <>
@@ -124,7 +141,7 @@ export default async function AuditPage({
                   <p className="font-medium">
                     {entityLabel[r.entity] ?? r.entity}{" "}
                     {href ? (
-                      <Link href={href} className="text-brand-700 underline">
+                      <Link href={href} className="tap text-brand-700 underline">
                         #{r.entityId}
                       </Link>
                     ) : r.entityId != null ? (
@@ -140,24 +157,31 @@ export default async function AuditPage({
                   {fmtDateTime(r.createdAt)}
                 </p>
                 </div>
-                {changes.length > 0 && (
-                  <ul className="mt-2 space-y-0.5 text-xs lg:mt-0 lg:text-sm">
-                    {changes.map((c) => (
-                      <li key={c.key} className="break-all">
-                        <span className="text-gray-500">{c.key}</span>
-                        :{" "}
-                        <span className="text-red-700 line-through">
-                          {show(c.from)}
-                        </span>{" "}
-                        → <span className="text-emerald-700">{show(c.to)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {changes.length > 2 || JSON.stringify(changes).length > 400 ? (
+                  <>
+                    {/* A phone shows the long ones on request. */}
+                    <details className="lg:hidden">
+                      <summary className="text-sm font-semibold text-brand-700">{changes.length} perubahan</summary>
+                      <Changes items={changes} />
+                    </details>
+                    <Changes items={changes} className="hidden lg:block" />
+                  </>
+                ) : (
+                  changes.length > 0 && <Changes items={changes} className="mt-2 lg:mt-0" />
                 )}
               </Card>
             );
           })}
         </div>
+      )}
+      {found.length > shown && shown < 1000 && (
+        <Link
+          href={`/admin/audit?${new URLSearchParams({ ...(entity && { entity }), n: String(shown + 50) })}`}
+          scroll={false}
+          className={`${btn.secondary} mt-4 max-lg:w-full`}
+        >
+          Tampilkan 50 lagi
+        </Link>
       )}
     </>
   );

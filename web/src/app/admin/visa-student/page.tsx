@@ -168,7 +168,7 @@ export default async function StudentVisaListPage({
                   sub={
                     <>
                       {s.campus ?? `Pemesan ${customer}`}
-                      <span className="block truncate text-xs tabular-nums text-ink/60">{s.code}</span>
+                      <span className="block text-xs tabular-nums text-ink/60 lg:truncate">{s.code}</span>
                     </>
                   }
                   alert={s.issue ? `Kendala: ${s.issue}` : undefined}

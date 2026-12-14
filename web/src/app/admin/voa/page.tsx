@@ -152,7 +152,7 @@ export default async function VoaListPage({
                           , tiba {timeCairo.format(v.arrivalAt)}
                         </span>
                       )}
-                      <span className="block truncate text-xs tabular-nums text-ink/60">{v.code}</span>
+                      <span className="block text-xs tabular-nums text-ink/60 lg:truncate">{v.code}</span>
                     </>
                   }
                   progress={
@@ -166,6 +166,7 @@ export default async function VoaListPage({
                   extra={
                     <PassportThumbs photos={passports.get(v.id) ?? []} pax={v.pax} compact />
                   }
+                  extraOnPhone={passports.has(v.id)}
                   money={fmtMoney(v.totalUsd, "USD")}
                   note={moneyNote(money.get(v.id))}
                 />

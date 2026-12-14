@@ -216,7 +216,7 @@ export default async function AgentsPage({
                           )}
                         </div>
                       </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:pl-[3.75rem]">
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 max-lg:[&_form>button]:w-full max-lg:[&>:not(details)]:flex-1 sm:pl-[3.75rem]">
                         <WaButton href={waLink(a.wa, `Assalamualaikum ${a.name}, `)}>Chat</WaButton>
                         <form action={setAgentStatus.bind(null, a.id)}>
                           <input type="hidden" name="to" value="nonaktif" />
@@ -227,7 +227,7 @@ export default async function AgentsPage({
                             Nonaktifkan
                           </SubmitButton>
                         </form>
-                        <details className="open:basis-full">
+                        <details className="max-lg:basis-full lg:open:basis-full">
                           <summary className={edit}>Catat pencairan</summary>
                   <form
                     action={recordAgentPayout.bind(null, a.id)}

@@ -47,7 +47,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
     { label: "Bulan lalu", value: shiftMonth(thisMonth, -1) },
   ];
   const chip = (active: boolean) =>
-    `rounded-full px-3.5 py-2 text-sm font-medium ${active ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100"}`;
+    `flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium lg:min-h-0 lg:px-3.5 lg:py-2 ${active ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100"}`;
 
   return (
     <>
@@ -68,7 +68,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
         label="Jenis order"
         items={KINDS.map((k) => ({ href: href({ jenis: k.id }), label: k.label, active: k.id === kind }))}
       />
-      <div className="flex flex-wrap gap-2 py-3">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
         {periods.map((p) => (
           <a key={p.label} href={href({ bulan: p.value })} className={chip(month === p.value)}>
             {p.label}

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
+import { ticketTrackable } from "@/lib/lacak";
 import { displayWa } from "@/lib/phone";
 import { orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
@@ -147,7 +148,7 @@ export default async function BookingPage({
         note={
           <>
             <span className="tabular-nums">{b.code}</span>,{" "}
-            <Link href={`/admin/customer/${customer.id}`} className="underline underline-offset-4">
+            <Link href={`/admin/customer/${customer.id}`} className="tap underline underline-offset-4">
               {displayWa(customer.wa)}
             </Link>
           </>
@@ -220,7 +221,7 @@ export default async function BookingPage({
           {messages.length > 0 &&
             recipients.map((r) => (
               <div key={r.label} className="flex flex-wrap items-center gap-2">
-                <span className="text-sm">Kirim ke {r.label}</span>
+                <span className="text-sm max-lg:basis-full">Kirim ke {r.label}</span>
                 {messages.map((m) => (
                   <WaButton key={m.label} href={waLink(r.wa, m.text)}>
                     {m.label}
@@ -321,7 +322,7 @@ export default async function BookingPage({
                 <a
                   href={`/f/${f.shareToken}`}
                   target="_blank"
-                  className="truncate text-brand-700 underline"
+                  className="truncate text-brand-700 underline max-lg:py-2.5"
                 >
                   {f.filename}
                 </a>
@@ -344,10 +345,11 @@ export default async function BookingPage({
           </ul>
         )}
         <form action={uploadBookingFiles.bind(null, id)} className="space-y-2">
-          <div className="flex gap-2">
+          <div className="grid gap-2 sm:flex">
             <select
               name="kind"
-              className="rounded-xl px-2 ring-1 ring-ink/30"
+              aria-label="Jenis file"
+              className="min-h-12 rounded-xl px-3 ring-1 ring-ink/30"
             >
               <option value="tiket">E-ticket</option>
               <option value="bukti">Bukti bayar</option>
@@ -421,6 +423,16 @@ export default async function BookingPage({
           {b.ticketNumbers && <Row label="No. tiket">{b.ticketNumbers}</Row>}
           {b.cancelReason && <Row label="Alasan batal">{b.cancelReason}</Row>}
         </dl>
+      {ticketTrackable(b.status) && (
+        <a
+          href={`/lacak/${b.code}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block py-3 text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 lg:hidden"
+        >
+          Buka halaman lacak
+        </a>
+      )}
       {b.notes && <NoteBlock text={b.notes} />}
       {b.status !== "penawaran" && (
         <ProofsSection

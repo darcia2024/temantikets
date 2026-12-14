@@ -124,7 +124,7 @@ export default async function CustomerPage({
       <DetailColumns
         main={
           <>
-      <div className="mb-8 flex flex-wrap gap-2">
+      <div className="mb-8 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <WaButton href={waLink(c.wa, `Assalamualaikum ${c.name}, `)}>
             Chat
           </WaButton>
@@ -343,7 +343,7 @@ export default async function CustomerPage({
               </select>
             </label>
           )}
-          <SubmitButton variant="secondary" className="justify-self-start">Catat poin</SubmitButton>
+          <SubmitButton variant="secondary" className="max-lg:col-span-full lg:justify-self-start">Catat poin</SubmitButton>
         </form>
         <div className="border-t border-gray-100 pt-3">
           <p>

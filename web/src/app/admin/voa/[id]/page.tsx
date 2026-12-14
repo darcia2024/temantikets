@@ -183,7 +183,7 @@ export default async function VoaPage({
         note={
           <>
             <span className="tabular-nums">{v.code}</span>,{" "}
-            <Link href={`/admin/customer/${customer.id}`} className="underline underline-offset-4">
+            <Link href={`/admin/customer/${customer.id}`} className="tap underline underline-offset-4">
               {displayWa(customer.wa)}
             </Link>
           </>
@@ -471,7 +471,7 @@ export default async function VoaPage({
                 <a
                   href={`/f/${f.shareToken}`}
                   target="_blank"
-                  className="truncate text-brand-700 underline"
+                  className="truncate text-brand-700 underline max-lg:py-2.5"
                 >
                   {f.filename}
                 </a>
@@ -494,10 +494,11 @@ export default async function VoaPage({
           </ul>
         )}
         <form action={uploadVoaFiles.bind(null, id)} className="space-y-2">
-          <div className="flex gap-2">
+          <div className="grid gap-2 sm:flex">
             <select
               name="kind"
-              className="rounded-xl px-2 ring-1 ring-ink/30"
+              aria-label="Jenis file"
+              className="min-h-12 rounded-xl px-3 ring-1 ring-ink/30"
               defaultValue={v.status === "dp" ? "otb" : "boarding"}
             >
               <option value="otb">OK to Board</option>

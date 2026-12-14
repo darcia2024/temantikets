@@ -116,7 +116,7 @@ export default async function CustomersPage({
         </form>
         <Link
           href="/admin/import"
-          className="text-sm font-semibold text-brand-700 underline underline-offset-4"
+          className="tap text-sm font-semibold text-brand-700 underline underline-offset-4"
         >
           Import kontak lama dari HP
         </Link>
@@ -142,7 +142,7 @@ export default async function CustomersPage({
                   >
                     <Monogram name={c.name} />
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-semibold">
+                      <span className="block text-base font-semibold leading-snug lg:truncate lg:leading-normal">
                         {c.name}
                         {c.agentStatus === "aktif" && (
                           <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800">

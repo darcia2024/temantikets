@@ -33,7 +33,7 @@ export function OrderMoney({ line: l }: { line: OrderLine }) {
     );
   }
   return (
-    <dl className="mb-4 grid grid-cols-3 gap-x-5 gap-y-3 border-y border-ink/15 py-3 text-sm">
+    <dl className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-ink/15 py-3 text-sm lg:mb-4 lg:border-b lg:gap-x-5">
       {items.map((i) => (
         <div key={i.label}>
           <dt className="text-xs text-ink/60">{i.label}</dt>
@@ -124,7 +124,7 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
             <Link href={orderHref(l)} className="flex items-start justify-between gap-3 py-3">
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{showCustomer ? l.customer : l.code}</span>
-                <span className="block truncate text-sm text-ink/65">
+                <span className="block text-sm text-ink/65">
                   {KIND_LABEL[l.kind]}, {l.detail}
                 </span>
                 <span className="mt-1 block">

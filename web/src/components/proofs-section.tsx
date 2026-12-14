@@ -118,7 +118,7 @@ export async function ProofsSection({
             <a
               href={`/f/${shareToken}`}
               target="_blank"
-              className="mt-1 inline-block text-xs font-semibold text-brand-700 underline"
+              className="mt-1 inline-block text-xs font-semibold text-brand-700 underline max-lg:py-2.5"
             >
               Lihat bukti: {filename}
             </a>

@@ -235,7 +235,7 @@ async function Workers() {
             <div key={a.id} className="px-4 py-2.5">
               <p>
                 {a.entityId ? (
-                  <Link href={`/admin/voa/${a.entityId}`} className="underline">
+                  <Link href={`/admin/voa/${a.entityId}`} className="tap underline">
                     VOA #{a.entityId}
                   </Link>
                 ) : (
@@ -289,7 +289,7 @@ async function Workers() {
           })}
           <Link
             href="/admin/kas"
-            className="block text-sm text-brand-700 underline"
+            className="block text-sm text-brand-700 underline max-lg:py-3"
           >
             Tandai setoran di Kas
           </Link>

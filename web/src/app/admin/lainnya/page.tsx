@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 import {
   Field,
   Input,
@@ -8,6 +7,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { Setting } from "@/components/setting-panel";
 import { SubmitButton } from "@/components/submit-button";
 import {
   updateMemberSettings,
@@ -34,19 +34,6 @@ async function logout() {
   redirect("/login");
 }
 
-/** One setting: what it is on the left, its controls on the right. */
-function Setting({ id, title, note, children }: { id?: string; title: string; note: string; children: ReactNode }) {
-  return (
-    <section id={id} className="grid scroll-mt-20 gap-x-14 gap-y-4 border-t border-ink/15 py-7 lg:grid-cols-[18rem_minmax(0,44rem)] lg:py-9">
-      <div>
-        <h2 className="text-lg font-bold leading-tight">{title}</h2>
-        <p className="mt-1 text-sm text-ink/70">{note}</p>
-      </div>
-      {children}
-    </section>
-  );
-}
-
 const sections = [
   ["kontak", "Kontak"],
   ["tarif", "Tarif VOA"],
@@ -60,38 +47,8 @@ const sections = [
 const jump =
   "py-1.5 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
-// The sidebar already lists the first six on a computer.
+// The phone menu has these too, so there they are left out.
 const links = [
-  {
-    href: "/admin/laporan",
-    title: "Laporan",
-    sub: "Penjualan & margin per maskapai, VOA, konversi, customer pasif",
-  },
-  {
-    href: "/admin/kas",
-    title: "Kas & pembayaran",
-    sub: "Tunai EGP belum disetor, transaksi, kurs",
-  },
-  {
-    href: "/admin/pantau",
-    title: "Pantau",
-    sub: "Pekerja (Mandub, kas tunai), kinerja agen, customer aktif & pasif",
-  },
-  {
-    href: "/admin/agen",
-    title: "Agen",
-    sub: "Pendaftar baru, saldo komisi, catat pencairan",
-  },
-  {
-    href: "/admin/supplier",
-    title: "Supplier & deposit",
-    sub: "Saldo konsolidator/agen, top up, mutasi",
-  },
-  {
-    href: "/admin/request",
-    title: "Request tiket dari website",
-    sub: "Masuk dari form publik",
-  },
   {
     href: "/admin/import",
     title: "Import kontak lama",
@@ -125,9 +82,9 @@ export default async function MorePage({
     <>
       <PageHeader title="Pengaturan" note="Kontak, harga, aturan, dan tulisan yang tampil di website." />
       <Flash sp={sp} />
-      <ul className="mb-7 divide-y divide-ink/10 lg:flex lg:gap-8 lg:divide-y-0">
-        {links.map((l, i) => (
-          <li key={l.href} className={i < 6 ? "lg:hidden" : "lg:flex-1"}>
+      <ul className="mb-7 hidden gap-8 lg:flex">
+        {links.map((l) => (
+          <li key={l.href} className="flex-1">
             <Link
               href={l.href}
               className="flex items-center justify-between gap-4 py-3 hover:text-brand-700 lg:rounded-2xl lg:bg-brand-50 lg:p-5 lg:hover:bg-brand-100"
@@ -142,7 +99,7 @@ export default async function MorePage({
         ))}
       </ul>
 
-      <nav aria-label="Bagian pengaturan" className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <nav aria-label="Bagian pengaturan" className="mb-6 hidden flex-wrap gap-x-5 gap-y-1 text-sm lg:flex">
         {sections.map(([id, label]) => (
           <a key={id} href={`#${id}`} className={jump}>
             {label}
@@ -593,6 +550,13 @@ export default async function MorePage({
         </div>
       </Setting>
 
+      <Link href="/admin/kas" className="flex items-center justify-between gap-4 border-t border-ink/15 py-4 lg:hidden">
+        <span>
+          <span className="block text-base font-bold leading-tight">Kurs dan modal VOA</span>
+          <span className="mt-1 block text-sm text-ink/70">Diisi di halaman Kas.</span>
+        </span>
+        <span aria-hidden className="text-xl text-ink/50">›</span>
+      </Link>
       <form action={logout} className="border-t border-ink/15 pt-7">
         <SubmitButton variant="secondary" className="w-full sm:w-auto">
           Keluar

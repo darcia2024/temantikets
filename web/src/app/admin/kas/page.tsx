@@ -155,15 +155,15 @@ export default async function KasPage({
                       <li key={p.id}>
                         <Link
                           href={o ? orderHref(o) : "/admin/order"}
-                          className="-mx-3 grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3 transition-colors hover:bg-brand-50"
+                          className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 transition-colors lg:-mx-3 lg:items-center lg:gap-x-4 lg:px-3 lg:hover:bg-brand-50"
                         >
                           <span className="text-sm tabular-nums text-ink/65">
                             {clock.format(p.receivedAt)}
                           </span>
                           <span className="min-w-0">
                             <span className="block truncate font-semibold">{o?.customer ?? "Order"}</span>
-                            <span className="block truncate text-sm text-ink/70">
-                              {kindLabel[p.kind] ?? p.kind} {o?.code}, {p.method}
+                            <span className="block text-sm text-ink/70 lg:truncate">
+                              {kindLabel[p.kind] ?? p.kind} <span className="whitespace-nowrap">{o?.code}</span>, {p.method}
                               {p.method === "tunai" ? ` di ${p.receivedBy}` : ""}
                             </span>
                           </span>
@@ -222,7 +222,7 @@ export default async function KasPage({
                       <Link
                         href={`/kwitansi/${p.receiptToken}`}
                         target="_blank"
-                        className="text-xs font-semibold underline underline-offset-4"
+                        className="tap text-xs font-semibold underline underline-offset-4"
                       >
                         Kwitansi
                       </Link>

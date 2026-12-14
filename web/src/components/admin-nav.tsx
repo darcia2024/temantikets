@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WorldClock } from "./world-clock";
 
 type NavItem = { href: string; label: string; icon: string };
@@ -95,6 +95,11 @@ const groups: { title: string; items: NavItem[] }[] = [
     ],
   },
 ];
+// Only in the phone menu; on a computer Pengaturan links to them.
+const more: NavItem[] = [
+  { href: "/admin/audit", label: "Audit log", icon: "M12 7v5l3 2M12 21a9 9 0 1 0-9-9M3 5v7h7" },
+  { href: "/admin/import", label: "Import kontak", icon: "M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" },
+];
 const allItems = groups.flatMap((g) => g.items);
 const iconOf = (href: string) => allItems.find((i) => i.href === href)!.icon;
 function NavIcon({ d, size = 20 }: { d: string; size?: number }) {
@@ -118,68 +123,49 @@ function NavIcon({ d, size = 20 }: { d: string; size?: number }) {
 const isActive = (path: string, href: string) =>
   href === "/admin" ? path === "/admin" : path.startsWith(href);
 
-/** The full menu, used by the phone drawer. */
-function NavPanel({
-  logo,
-  path,
-  onNavigate,
+/** A panel that slides up from the bottom, close to the thumb. Escape or a tap outside closes it. */
+function Sheet({
+  open,
+  onClose,
+  title,
+  children,
 }: {
-  logo: ReactNode;
-  path: string;
-  onNavigate?: () => void;
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
 }) {
-  const link = (it: NavItem) => {
-    const active = isActive(path, it.href);
-    return (
-      <li key={it.href}>
-        <Link
-          href={it.href}
-          onClick={onNavigate}
-          aria-current={active ? "page" : undefined}
-          className={`flex min-h-11 items-center gap-3 px-3 ${
-            active
-              ? "font-bold text-ink"
-              : "font-medium text-ink/75 hover:text-ink"
-          }`}
-        >
-          <span className={active ? "text-brand-700" : "text-ink/50"}>
-            <NavIcon d={it.icon} size={18} />
-          </span>
-          {it.label}
-        </Link>
-      </li>
-    );
-  };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+    };
+  }, [open, onClose]);
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-white p-3 text-ink">
-      <Link href="/admin" onClick={onNavigate} className="px-3 pb-1 pt-3">
-        {logo}
-      </Link>
-      <p className="px-3 pb-3 text-xs text-ink/55">Back-office CGK ⇄ CAI</p>
-      {groups.map((g) => (
-        <div key={g.title} className="pb-2 pt-3">
-          <p className="px-3 pb-1.5 text-xs font-medium text-ink/50">
-            {g.title}
-          </p>
-          <ul className="space-y-0.5">{g.items.map(link)}</ul>
+    <div className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`} inert={!open}>
+      <button
+        type="button"
+        aria-label={`Tutup ${title}`}
+        tabIndex={-1}
+        onClick={onClose}
+        className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+      />
+      <div
+        className={`absolute inset-x-0 bottom-0 max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-t-2xl bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+          open ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-white pb-1 pl-4 pr-2 pt-3">
+          <p className="text-lg font-bold">{title}</p>
+          <button type="button" onClick={onClose} aria-label="Tutup" className="grid h-11 w-11 place-items-center rounded-full">
+            <NavIcon d="M6 6l12 12M18 6 6 18" size={22} />
+          </button>
         </div>
-      ))}
-      <div className="mt-auto space-y-3 px-1 pt-4">
-        <Link
-          href="/admin/tiket/baru"
-          onClick={onNavigate}
-          className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand-300 text-sm font-semibold text-navy transition hover:bg-brand-200 active:scale-[0.98]"
-        >
-          <NavIcon d="M12 5v14M5 12h14" size={16} />
-          Booking baru
-        </Link>
-        <Link
-          href="/"
-          target="_blank"
-          className="block px-2 text-xs text-ink/60 hover:text-ink"
-        >
-          Buka website ↗
-        </Link>
+        {children}
       </div>
     </div>
   );
@@ -313,207 +299,200 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
   );
 }
 
-/**
- * Phone/tablet: an app-style top bar (logo, search), a bottom tab bar with a
- * centre "new" button, and the full menu as a drawer from the left.
- */
-export function MobileBar({
-  logo,
-  drawerLogo,
-}: {
-  logo: ReactNode;
-  drawerLogo: ReactNode;
-}) {
-  const path = usePathname();
-  const [open, setOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+const BACK = "M15 5l-7 7 7 7";
+const TABS = ["/admin", "/admin/tiket", "/admin/voa"];
 
-  // Close menus when the page changes; lock page scroll while the drawer is open.
+/**
+ * Phone/tablet: a top bar that takes over the page's name once it scrolls away, a bottom
+ * tab bar with a centre "new" button, and the full menu as a sheet above it.
+ */
+export function MobileBar({ logo }: { logo: ReactNode }) {
+  const path = usePathname();
+  const [sheet, setSheet] = useState<"menu" | "new" | null>(null);
+  const [page, setPage] = useState<{ title: string; back: string | null } | null>(null);
+  const close = useCallback(() => setSheet(null), []);
+
+  // Close the sheets when the page changes.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOpen(false);
-    setAddOpen(false);
+    setSheet(null);
   }, [path]);
-  useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.documentElement.style.overflow = "";
-    };
-  }, [open]);
 
+  // Past the blue header, the bar says where you are and keeps the way back at hand.
+  useEffect(() => {
+    const read = () => {
+      const h1 = document.querySelector("#isi .page-band h1");
+      const gone = !!h1 && h1.getBoundingClientRect().bottom < 56;
+      const title = gone ? (h1.textContent ?? "") : null;
+      setPage((was) =>
+        title === (was?.title ?? null)
+          ? was
+          : title === null
+            ? null
+            : {
+                title,
+                back:
+                  document.querySelector("#isi .page-band a[aria-label='Kembali']")?.getAttribute("href") ?? null,
+              },
+      );
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, [path]);
+
+  const tab = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-xs transition active:scale-95";
+  const tone = (active: boolean) => (active ? "font-semibold text-brand-700" : "font-medium text-ink/70");
+  const elsewhere = !TABS.some((t) => isActive(path, t));
   return (
     <>
-      <header className="sticky top-0 z-30 bg-ocean pt-[env(safe-area-inset-top)] text-white lg:hidden">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <Link href="/admin">{logo}</Link>
+      <header className="on-ocean sticky top-0 z-30 bg-ocean pt-[env(safe-area-inset-top)] text-white lg:hidden">
+        <div className="flex h-14 items-center justify-between gap-2 px-4 sm:px-6">
+          {page ? (
+            <div className="flex min-w-0 flex-1 animate-[bar-title_.18s_ease-out] items-center gap-1">
+              {page.back && (
+                <Link href={page.back} aria-label="Kembali" className="-ml-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full">
+                  <NavIcon d={BACK} size={22} />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0 })}
+                aria-label={`${page.title}, ke atas halaman`}
+                className="min-h-11 min-w-0 truncate text-left text-base font-bold"
+              >
+                {page.title}
+              </button>
+            </div>
+          ) : (
+            <Link href="/admin">{logo}</Link>
+          )}
           <Link
             href="/admin/cari"
             aria-label="Cari"
-            className="-mr-2.5 grid h-11 w-11 place-items-center rounded-full transition active:scale-90"
+            className="-mr-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-90"
           >
-            <NavIcon
-              d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
-              size={22}
-            />
+            <NavIcon d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" size={22} />
           </Link>
         </div>
       </header>
 
-      {/* Bottom tab bar (phone) */}
       <nav
         aria-label="Navigasi utama"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
           {[
-            { href: "/admin", label: "Beranda", d: iconOf("/admin") },
-            { href: "/admin/tiket", label: "Tiket", d: iconOf("/admin/tiket") },
+            { href: "/admin", label: "Beranda" },
+            { href: "/admin/tiket", label: "Tiket" },
             null,
-            { href: "/admin/voa", label: "VOA", d: iconOf("/admin/voa") },
-            { href: "menu", label: "Menu", d: "M4 7h16M4 12h10M4 17h16" },
-          ].map((t) => {
-            if (!t)
-              return (
-                <li key="add" className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setAddOpen(true)}
-                    aria-label="Buat baru"
-                    aria-expanded={addOpen}
-                    className="grid h-12 w-12 place-items-center rounded-full bg-brand-300 text-navy transition active:scale-90"
-                  >
-                    <NavIcon d="M12 5v14M5 12h14" size={24} />
-                  </button>
-                </li>
-              );
-            const isMenu = t.href === "menu";
-            const active = isMenu
-              ? open
-              : isActive(path, t.href) && !addOpen && !open;
-            const cls = `flex w-full flex-col items-center gap-0.5 py-1 text-xs font-medium transition active:scale-95 ${
-              active ? "font-semibold text-brand-700" : "text-ink/70"
-            }`;
-            const icon = <NavIcon d={t.d} size={22} />;
-            return (
+            { href: "/admin/voa", label: "VOA" },
+          ].map((t) =>
+            t ? (
               <li key={t.href}>
-                {isMenu ? (
-                  <button
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    aria-expanded={open}
-                    className={cls}
-                  >
-                    {icon}
-                    {t.label}
-                  </button>
-                ) : (
-                  <Link
-                    href={t.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cls}
-                  >
-                    {icon}
-                    {t.label}
-                  </Link>
-                )}
+                <Link
+                  href={t.href}
+                  aria-current={isActive(path, t.href) ? "page" : undefined}
+                  className={`${tab} ${tone(isActive(path, t.href) && !sheet)}`}
+                >
+                  <NavIcon d={iconOf(t.href)} size={22} />
+                  {t.label}
+                </Link>
               </li>
-            );
-          })}
+            ) : (
+              <li key="add" className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setSheet("new")}
+                  aria-label="Buat baru"
+                  aria-expanded={sheet === "new"}
+                  className="grid h-12 w-12 place-items-center rounded-full bg-brand-300 text-navy transition active:scale-90"
+                >
+                  <NavIcon d="M12 5v14M5 12h14" size={24} />
+                </button>
+              </li>
+            ),
+          )}
+          <li>
+            <button
+              type="button"
+              onClick={() => setSheet("menu")}
+              aria-expanded={sheet === "menu"}
+              className={`${tab} ${tone(sheet === "menu" || (elsewhere && !sheet))}`}
+            >
+              <NavIcon d="M4 7h16M4 12h10M4 17h16" size={22} />
+              Menu
+            </button>
+          </li>
         </ul>
       </nav>
 
-      {/* "Buat baru" sheet */}
-      <div
-        className={`fixed inset-0 z-40 lg:hidden ${addOpen ? "" : "pointer-events-none"}`}
-        inert={!addOpen}
-      >
-        <button
-          type="button"
-          aria-label="Tutup"
-          tabIndex={addOpen ? 0 : -1}
-          onClick={() => setAddOpen(false)}
-          className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${addOpen ? "opacity-100" : "opacity-0"}`}
-        />
-        <div
-          className={`absolute inset-x-0 bottom-0 rounded-t-2xl bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
-            addOpen ? "translate-y-0" : "translate-y-full"
-          }`}
-        >
-          <p className="pb-3 pt-2 text-lg font-bold text-ink">Buat baru</p>
-          <ul className="divide-y divide-ink/15 border-t border-ink/15">
-            {[
-              {
-                href: "/admin/tiket/baru",
-                l: "Booking tiket",
-                s: "Tiket pesawat CGK ⇄ CAI",
-                d: iconOf("/admin/tiket"),
-              },
-              {
-                href: "/admin/voa/baru",
-                l: "Order VOA",
-                s: "Visa on Arrival Mesir",
-                d: iconOf("/admin/voa"),
-              },
-              {
-                href: "/admin/visa-student/baru",
-                l: "Visa student",
-                s: "Visa Entry Student, diurus di Jakarta",
-                d: iconOf("/admin/visa-student"),
-              },
-              {
-                href: "/admin/customer/baru",
-                l: "Customer baru",
-                s: "Simpan data pelanggan",
-                d: iconOf("/admin/customer"),
-              },
-            ].map((a) => (
-              <li key={a.href}>
-                <Link
-                  href={a.href}
-                  onClick={() => setAddOpen(false)}
-                  className="flex items-center gap-4 py-3"
-                >
-                  <span className="text-brand-700">
-                    <NavIcon d={a.d} size={22} />
-                  </span>
-                  <span>
-                    <span className="block text-base font-semibold text-ink">
-                      {a.l}
-                    </span>
-                    <span className="block text-sm text-ink/65">{a.s}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <Sheet open={sheet === "new"} onClose={close} title="Buat baru">
+        <ul className="divide-y divide-ink/15">
+          {[
+            { href: "/admin/tiket/baru", l: "Booking tiket", s: "Tiket pesawat CGK ⇄ CAI", d: iconOf("/admin/tiket") },
+            { href: "/admin/voa/baru", l: "Order VOA", s: "Visa on Arrival Mesir", d: iconOf("/admin/voa") },
+            {
+              href: "/admin/visa-student/baru",
+              l: "Visa student",
+              s: "Visa Entry Student, diurus di Jakarta",
+              d: iconOf("/admin/visa-student"),
+            },
+            { href: "/admin/customer/baru", l: "Customer baru", s: "Simpan data pelanggan", d: iconOf("/admin/customer") },
+          ].map((a) => (
+            <li key={a.href}>
+              <Link href={a.href} onClick={close} className="flex items-center gap-4 py-3">
+                <span className="text-brand-700">
+                  <NavIcon d={a.d} size={22} />
+                </span>
+                <span>
+                  <span className="block text-base font-semibold">{a.l}</span>
+                  <span className="block text-sm text-ink/65">{a.s}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
 
-      {/* Drawer */}
-      <div
-        className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`}
-        inert={!open}
-      >
-        <button
-          type="button"
-          aria-label="Tutup menu"
-          tabIndex={open ? 0 : -1}
-          onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
-        />
-        <nav
-          aria-label="Menu admin"
-          className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] overflow-hidden bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
-            open ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <NavPanel
-            logo={drawerLogo}
-            path={path}
-            onNavigate={() => setOpen(false)}
-          />
+      <Sheet open={sheet === "menu"} onClose={close} title="Menu">
+        <nav aria-label="Menu admin">
+          {groups.map((g) => (
+            <div key={g.title} className="pb-2">
+              <p className="pb-1 pt-1.5 text-sm text-ink/65">{g.title}</p>
+              <ul className="grid grid-cols-3 gap-1">
+                {(g.title === "Sistem" ? [...g.items, ...more] : g.items).map((it) => {
+                  const active = isActive(path, it.href);
+                  return (
+                    <li key={it.href}>
+                      <Link
+                        href={it.href}
+                        onClick={close}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-center text-sm ${
+                          active ? "bg-brand-100 font-semibold text-brand-800" : "font-medium"
+                        }`}
+                      >
+                        <span className="text-brand-700">
+                          <NavIcon d={it.icon} size={22} />
+                        </span>
+                        {it.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
-      </div>
+        <a
+          href="/"
+          target="_blank"
+          className="mt-1 flex min-h-12 items-center justify-center border-t border-ink/15 pt-1 text-sm font-semibold text-brand-700"
+        >
+          Buka website
+        </a>
+      </Sheet>
     </>
   );
 }

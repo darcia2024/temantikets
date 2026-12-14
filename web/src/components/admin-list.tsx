@@ -79,6 +79,9 @@ export function AirlineMark({ name }: { name: string | null }) {
   );
 }
 
+/** "Proses OK to Board" reads "proses OK to Board" after a comma; "OTB terbit" keeps its capitals. */
+const midSentence = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+
 /** Where an order stands and what to do next. */
 export function MiniSteps({
   steps,
@@ -103,7 +106,11 @@ export function MiniSteps({
   return (
     <>
       <span className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="truncate font-semibold">{label}</span>
+        <span className="min-w-0 lg:truncate">
+          <span className="font-semibold">{label}</span>
+          {/* On a phone the next step shares the line, so a row stays short. */}
+          {todo && <span className="text-ink/70 lg:hidden">, {midSentence(todo)}</span>}
+        </span>
         <span className="text-xs tabular-nums text-ink/60">
           {at + 1}/{steps.length}
         </span>
@@ -118,7 +125,7 @@ export function MiniSteps({
           />
         ))}
       </span>
-      {todo && <span className="block truncate text-xs text-ink/70">{todo}</span>}
+      {todo && <span className="hidden truncate text-xs text-ink/70 lg:block">{todo}</span>}
     </>
   );
 }
@@ -141,6 +148,7 @@ export function OrderRow({
   alert,
   progress,
   extra,
+  extraOnPhone = true,
   money,
   note,
 }: {
@@ -152,12 +160,14 @@ export function OrderRow({
   alert?: string;
   progress: ReactNode;
   extra?: ReactNode;
+  /** False when a phone can do without it. */
+  extraOnPhone?: boolean;
   money: string;
   note?: string;
 }) {
   return (
     <li
-      className={`relative -mx-3 grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-3 py-4 transition-colors hover:bg-brand-50 lg:isolate lg:gap-x-6 lg:before:absolute lg:before:inset-x-0 lg:before:inset-y-1 lg:before:-z-10 lg:before:rounded-2xl lg:hover:bg-transparent lg:hover:before:bg-brand-50 ${
+      className={`relative grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-2 py-4 transition-colors lg:-mx-3 lg:isolate lg:items-center lg:gap-y-3 lg:px-3 lg:gap-x-6 lg:before:absolute lg:before:inset-x-0 lg:before:inset-y-1 lg:before:-z-10 lg:before:rounded-2xl lg:hover:bg-transparent lg:hover:before:bg-brand-50 ${
         extra
           ? "lg:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_7.5rem] xl:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_8rem_7.5rem]"
           : "lg:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_8.5rem]"
@@ -165,23 +175,24 @@ export function OrderRow({
     >
       <div className="self-start lg:self-center">{lead}</div>
       <div className="min-w-0">
-        <p className="truncate text-base font-semibold">
+        <p className="text-base font-semibold leading-snug lg:truncate lg:leading-normal">
           <Link href={href} className="after:absolute after:inset-0">
             {title}
           </Link>
         </p>
-        <div className="truncate text-sm text-ink/70">{sub}</div>
-        {alert && <p className="truncate text-sm font-semibold text-brand-700">{alert}</p>}
+        <div className="text-sm text-ink/70 lg:truncate">{sub}</div>
+        {alert && <p className="hidden truncate text-sm font-semibold text-brand-700 lg:block">{alert}</p>}
       </div>
       <div className="self-start text-right lg:order-last lg:self-center">
-        <p className="font-bold tabular-nums">{money}</p>
+        <p className="text-base font-bold leading-snug tabular-nums lg:text-[length:inherit] lg:leading-[inherit]">{money}</p>
         {note && <p className="text-xs tabular-nums text-ink/65">{note}</p>}
       </div>
       <div className="col-span-2 col-start-2 min-w-0 lg:col-span-1 lg:col-start-auto">
+        {alert && <p className="mb-1 text-sm font-semibold text-brand-700 lg:hidden">{alert}</p>}
         {progress}
       </div>
       {extra && (
-        <div className="col-span-2 col-start-2 min-w-0 lg:hidden xl:col-span-1 xl:col-start-auto xl:block">
+        <div className={`col-span-2 col-start-2 min-w-0 lg:hidden xl:col-span-1 xl:col-start-auto xl:block ${extraOnPhone ? "" : "hidden"}`}>
           {extra}
         </div>
       )}
@@ -280,7 +291,7 @@ export function StageRail({
               <Link
                 href={on ? base : `${base}?tahap=${s.key}`}
                 aria-current={on ? "true" : undefined}
-                className={`block rounded-full px-3.5 py-2 text-sm transition-colors xl:-mx-3 xl:rounded-xl xl:px-3 ${
+                className={`flex min-h-11 items-center rounded-full px-4 py-2 text-sm xl:block xl:min-h-0 transition-colors xl:-mx-3 xl:rounded-xl xl:px-3 ${
                   on ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100 xl:bg-transparent"
                 }`}
               >
@@ -336,7 +347,7 @@ export function NextStep({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-3xl !bg-brand-100 !p-5 text-navy lg:!p-6 max-lg:[&_.btn-primary]:!bg-navy max-lg:[&_.btn-primary]:!text-white">
+    <section className="next-step rounded-2xl !bg-brand-100 !p-4 text-navy lg:rounded-3xl lg:!p-6 max-lg:[&_.btn-primary]:!bg-navy max-lg:[&_.btn-primary]:!text-white">
       <h2 className="text-sm font-medium">{title}</h2>
       {hint && <p className="mt-0.5 text-xl font-bold leading-snug">{hint}</p>}
       <div className="mt-4 space-y-4">{children}</div>

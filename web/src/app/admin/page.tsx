@@ -117,7 +117,7 @@ function ActionRow({ c }: { c: ActionItem }) {
         <span className="min-w-0">
           <span className="block truncate font-semibold">{c.title}</span>
           <span
-            className={`block truncate text-sm ${c.hot ? "" : "text-ink/65"}`}
+            className={`block text-sm lg:truncate ${c.hot ? "" : "text-ink/65"}`}
           >
             {c.label}
           </span>
@@ -136,7 +136,7 @@ function ActionRow({ c }: { c: ActionItem }) {
 }
 
 const textLink =
-  "text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700";
+  "shrink-0 text-sm font-semibold text-brand-700 underline max-lg:-my-3 max-lg:py-3 decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700";
 
 /* ---------- the page ---------- */
 
@@ -675,7 +675,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <>
-      <header className="page-band mb-7 pb-8 pt-2 text-white">
+      <header className="page-band mb-6 pb-6 pt-1 lg:mb-7 lg:pb-8 lg:pt-2 text-white">
         {/* Desktop only: hidden images are never downloaded on phones. */}
         <div className="absolute -top-px bottom-[var(--sheet-corner)] right-[calc(var(--gut)*-1)] hidden w-[42%] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent_3%,black_65%),linear-gradient(to_bottom,transparent,black_35%)] lg:block">
           <Image
@@ -707,11 +707,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
               Visa student
             </Link>
           </div>
-          <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:mt-9 xl:grid-cols-4">
+          <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 lg:mt-9 lg:gap-y-4 xl:grid-cols-4">
             {figures.map((k) => (
               <li
                 key={k.label}
-                className="border-t border-white/30 pt-2.5 lg:border-0 lg:pt-0"
+                className="border-t border-white/25 pt-2 lg:border-0 lg:pt-0"
               >
                 <Link href={k.href} className="block">
                   <span className="block text-sm text-white/90">{k.label}</span>

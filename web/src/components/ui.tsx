@@ -108,7 +108,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="page-band mb-5 pb-6 pt-2 text-white lg:mb-8">
+    <header className="page-band mb-5 pb-5 pt-1 text-white lg:mb-8 lg:pb-6 lg:pt-2">
       <div className="flex items-start gap-3">
       {back && (
         <Link
@@ -142,7 +142,7 @@ export function PageHeader({
         {action && <div className="hidden shrink-0 sm:block">{action}</div>}
       </div>
       {stats.length > 0 && (
-        <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:mt-7 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:gap-x-8">
+        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 lg:gap-y-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:mt-7 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:gap-x-8">
           {stats.map((k) => {
             const body = (
               <>
@@ -154,7 +154,7 @@ export function PageHeader({
               </>
             );
             return (
-              <li key={k.label} className="border-t border-white/30 pt-2.5 lg:border-0 lg:pt-0">
+              <li key={k.label} className="border-t border-white/25 pt-2 lg:border-0 lg:pt-0">
                 {k.href ? (
                   <Link href={k.href} className="block hover:underline hover:underline-offset-4">
                     {body}
@@ -178,7 +178,7 @@ const btnBase =
 export const btn = {
   primary: `${btnBase} btn-primary`,
   secondary: `${btnBase} btn-secondary bg-white text-ink ring-1 ring-ink/15 hover:bg-ink/[0.03]`,
-  danger: `${btnBase} bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
+  danger: `${btnBase} btn-danger bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
   wa: `${btnBase} btn-wa bg-brand-600 text-white hover:bg-brand-700`,
 };
 
@@ -316,7 +316,7 @@ export function Row({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 mt-9 text-lg font-bold leading-tight text-ink lg:mt-12 lg:text-xl">
+    <h2 className="mb-2 mt-8 text-lg font-bold leading-tight text-ink lg:mb-3 lg:mt-12 lg:text-xl">
       {children}
     </h2>
   );

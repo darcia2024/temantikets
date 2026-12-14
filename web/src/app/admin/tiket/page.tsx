@@ -140,7 +140,8 @@ export default async function BookingsPage({
                     <>
                       <span className="font-medium text-ink">{b.route.replace("-", " → ")}</span>
                       {b.tripType === "return" ? " PP" : ""}
-                      <span className="block truncate text-xs tabular-nums text-ink/60">{b.code}</span>
+                      {b.airline && <span className="lg:hidden">, {b.airline}</span>}
+                      <span className="block text-xs tabular-nums text-ink/60 lg:truncate">{b.code}</span>
                     </>
                   }
                   alert={
@@ -157,6 +158,7 @@ export default async function BookingsPage({
                     />
                   }
                   extra={<AirlineMark name={b.airline} />}
+                  extraOnPhone={false}
                   money={fmtMoney(b.sellPrice, b.currency)}
                   note={b.status === "penawaran" ? "Penawaran" : moneyNote(money.get(b.id))}
                 />
