@@ -3,7 +3,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
-import { VOA_STATUS, type VoaStatus } from "@/db/schema";
+import { PAY_PLANS, VOA_STATUS, type PayPlan, type VoaStatus } from "@/db/schema";
 import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
 import { nextCode } from "@/lib/codes";
@@ -16,10 +16,11 @@ import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
 import { getSettings, voaTierFor } from "@/lib/settings";
 import {
+  canChangePayPlan,
   isVoaAirline,
   VOA_AIRLINES,
+  voaMeta,
   voaNext,
-  voaStatusMeta,
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
@@ -66,6 +67,12 @@ async function voaFields(formData: FormData) {
   };
 }
 
+function payPlanOf(formData: FormData): PayPlan {
+  const plan = (str(formData, "payPlan") ?? "dp") as PayPlan;
+  if (!PAY_PLANS.includes(plan)) fail("Cara bayar tidak valid.");
+  return plan;
+}
+
 export async function createVoa(formData: FormData) {
   await requireOwner();
   const customerId = Number(str(formData, "customerId"));
@@ -85,6 +92,7 @@ export async function createVoa(formData: FormData) {
         .insert(schema.voaOrders)
         .values({
           ...fields,
+          payPlan: payPlanOf(formData),
           code: await nextCode(tx, "VOA"),
           customerId,
           bookingId,
@@ -170,7 +178,30 @@ export async function setVoaDocs(id: number, formData: FormData) {
       { docsPassport, docsTicket },
     );
     revalidatePath(back);
-    return `${back}?ok=${encodeURIComponent(promote ? "Dokumen lengkap. Status jadi Dokumen lengkap, siap tagih DP." : "Checklist disimpan.")}`;
+    return `${back}?ok=${encodeURIComponent(promote ? `Status jadi Dokumen lengkap, ${v.payPlan === "akhir" ? "siap diproses" : "siap tagih DP"}.` : "Checklist disimpan.")}`;
+  });
+}
+
+/** Deposit first, or process first and pay everything after the OK to Board. */
+export async function setVoaPayPlan(id: number, formData: FormData) {
+  await requireOwner();
+  const back = `/admin/voa/${id}`;
+  await guard(back, async () => {
+    const db = await getDb();
+    const payPlan = payPlanOf(formData);
+    const v = await db.query.voaOrders.findFirst({
+      where: eq(schema.voaOrders.id, id),
+    });
+    if (!v) fail("Order tidak ditemukan.");
+    if (!canChangePayPlan(v, payPlan))
+      fail("Cara bayar order ini sudah tidak bisa diganti.");
+    await db
+      .update(schema.voaOrders)
+      .set({ payPlan, updatedAt: new Date() })
+      .where(eq(schema.voaOrders.id, id));
+    await audit("voa", id, "payPlan", { payPlan: v.payPlan }, { payPlan });
+    revalidatePath(back);
+    return `${back}?ok=${encodeURIComponent(payPlan === "akhir" ? "Order ini diproses dulu, bayarnya sekaligus setelah OTB terbit." : "Order ini pakai DP 50% dulu.")}`;
   });
 }
 
@@ -187,7 +218,7 @@ export async function setVoaStatus(id: number, formData: FormData) {
     if (!v) fail("Order tidak ditemukan.");
     if (!voaNext[v.status].includes(to))
       fail(
-        `Tidak bisa pindah dari ${voaStatusMeta[v.status].label} ke ${voaStatusMeta[to].label}.`,
+        `Tidak bisa pindah dari ${voaMeta(v).label} ke ${voaMeta({ ...v, status: to }).label}.`,
       );
     if (to === "dokumen" && !(v.docsPassport && v.docsTicket))
       fail("Centang paspor dan tiket PP di checklist dulu.");
@@ -203,8 +234,10 @@ export async function setVoaStatus(id: number, formData: FormData) {
     if (to === "batal" && !cancelReason) fail("Isi alasan batal dulu.");
     const now = new Date();
     const settings = await getSettings();
+    const bal = await orderBalance({ voaId: id }, settings);
+    // Orders that are paid at the end may have no money to keep.
+    const keepsMoney = v.payPlan === "akhir" ? bal.paid > 0 : v.dpAt;
     if (to === "lunas") {
-      const bal = await orderBalance({ voaId: id }, settings);
       if (bal.due)
         fail(`Belum lunas. Catat pembayaran ${fmtMoney(bal.due, bal.currency)} dulu di bagian Pembayaran.`);
     }
@@ -222,8 +255,8 @@ export async function setVoaStatus(id: number, formData: FormData) {
               : v.mandubStatus,
         cancelReason:
           to === "batal"
-            ? v.dpAt
-              ? `${cancelReason} (DP jadi cancellation fee)`
+            ? keepsMoney
+              ? `${cancelReason} (${v.payPlan === "akhir" ? "uang masuk" : "DP"} jadi cancellation fee)`
               : cancelReason
             : v.cancelReason,
         updatedAt: now,
@@ -244,7 +277,7 @@ export async function setVoaStatus(id: number, formData: FormData) {
     );
     revalidatePath(back);
     revalidatePath("/admin");
-    return `${back}?ok=${encodeURIComponent(`Status jadi ${voaStatusMeta[to].label}.`)}`;
+    return `${back}?ok=${encodeURIComponent(`Status jadi ${voaMeta(after).label}.`)}`;
   });
 }
 

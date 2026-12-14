@@ -157,7 +157,7 @@ export function OrderRow({
 }) {
   return (
     <li
-      className={`relative -mx-3 grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-3 py-4 transition-colors hover:bg-brand-50 lg:gap-x-6 ${
+      className={`relative -mx-3 grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-3 py-4 transition-colors hover:bg-brand-50 lg:isolate lg:gap-x-6 lg:before:absolute lg:before:inset-x-0 lg:before:inset-y-1 lg:before:-z-10 lg:before:rounded-2xl lg:hover:bg-transparent lg:hover:before:bg-brand-50 ${
         extra
           ? "lg:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_7.5rem] xl:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_8rem_7.5rem]"
           : "lg:grid-cols-[3.5rem_minmax(0,1.15fr)_minmax(0,1fr)_8.5rem]"
@@ -270,7 +270,7 @@ export function StageRail({
 }) {
   const most = Math.max(1, ...stages.map((s) => s.count));
   return (
-    <nav aria-label={title}>
+    <nav aria-label={title} className="xl:rounded-3xl xl:bg-brand-50 xl:p-6">
       <h2 className="mb-2 hidden text-lg font-bold xl:block">{title}</h2>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 xl:block xl:overflow-visible">
         {stages.map((s) => {
@@ -281,7 +281,7 @@ export function StageRail({
                 href={on ? base : `${base}?tahap=${s.key}`}
                 aria-current={on ? "true" : undefined}
                 className={`block rounded-full px-3.5 py-2 text-sm transition-colors xl:-mx-3 xl:rounded-xl xl:px-3 ${
-                  on ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100 xl:bg-transparent xl:hover:bg-brand-50"
+                  on ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100 xl:bg-transparent"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-2">
@@ -292,7 +292,7 @@ export function StageRail({
                 </span>
                 <span aria-hidden className={`mt-1.5 hidden h-1.5 rounded-full xl:block ${on ? "bg-white/60" : "bg-ink/[0.07]"}`}>
                   <span
-                    className={`block h-full rounded-full ${on ? "bg-navy" : "bg-brand-500"}`}
+                    className={`block h-full rounded-full ${on ? "bg-ocean" : "bg-brand-500"}`}
                     style={{ width: `${(s.count / most) * 100}%` }}
                   />
                 </span>
@@ -316,7 +316,7 @@ export function StageRail({
 /** A list with its rail: above it on small screens, beside it on wide ones. */
 export function ListWithRail({ rail, children }: { rail: ReactNode; children: ReactNode }) {
   return (
-    <div className="mt-4 grid gap-6 xl:mt-7 xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-12">
+    <div className="mt-4 grid gap-6 xl:mt-7 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-10">
       <aside className="min-w-0 xl:order-last">
         <div className="xl:sticky xl:top-20">{rail}</div>
       </aside>
@@ -336,7 +336,7 @@ export function NextStep({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl !bg-brand-100 !p-5 text-navy [&_.btn-primary]:!bg-navy [&_.btn-primary]:!text-white">
+    <section className="rounded-3xl !bg-brand-100 !p-5 text-navy lg:!p-6 max-lg:[&_.btn-primary]:!bg-navy max-lg:[&_.btn-primary]:!text-white">
       <h2 className="text-sm font-medium">{title}</h2>
       {hint && <p className="mt-0.5 text-xl font-bold leading-snug">{hint}</p>}
       <div className="mt-4 space-y-4">{children}</div>
@@ -348,9 +348,9 @@ export function NextStep({
 export function DetailColumns({ main, side }: { main: ReactNode; side: ReactNode }) {
   const col = "min-w-0 [&>h2:first-child]:mt-0 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0";
   return (
-    <div className="wide grid gap-x-14 gap-y-9 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="wide grid gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
       <div className={col}>{main}</div>
-      <div className={col}>{side}</div>
+      <div className={`${col} xl:rounded-3xl xl:bg-brand-50 xl:p-6`}>{side}</div>
     </div>
   );
 }

@@ -8,38 +8,20 @@ import { BankInfo, ProofForm } from "@/components/proof-form";
 import { PublicFlash } from "@/components/public-flash";
 import { Badge } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
+import { billNow } from "@/lib/invoice";
+import { findPayOrder } from "@/lib/pay-link";
 import { orderBalance, targetIs } from "@/lib/payments";
 import { publicGuard, submitProof } from "@/lib/proofs";
 import { getSettings } from "@/lib/settings";
 import {
   bookingStatusMeta,
   studentVisaStatusMeta,
-  voaStatusMeta,
+  voaMeta,
 } from "@/lib/status";
 import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDateTime, fmtDepart } from "@/lib/time";
 
 export const metadata = { title: "Pembayaran", robots: { index: false } };
-
-const TOKEN = /^[A-Za-z0-9_-]{20,40}$/;
-
-async function findOrder(token: string) {
-  if (!TOKEN.test(token)) return null;
-  const db = await getDb();
-  const b = await db.query.bookings.findFirst({
-    where: eq(schema.bookings.payToken, token),
-  });
-  if (b) return { kind: "booking" as const, b };
-  const v = await db.query.voaOrders.findFirst({
-    where: eq(schema.voaOrders.payToken, token),
-  });
-  if (v) return { kind: "voa" as const, v };
-  const s = await db.query.studentVisas.findFirst({
-    where: eq(schema.studentVisas.payToken, token),
-  });
-  if (s) return { kind: "student" as const, s };
-  return null;
-}
 
 async function send(token: string, formData: FormData) {
   "use server";
@@ -47,7 +29,7 @@ async function send(token: string, formData: FormData) {
   await publicGuard(
     back,
     async () => {
-      const o = await findOrder(token);
+      const o = await findPayOrder(token);
       if (!o) notFound();
       const order =
         o.kind === "booking"
@@ -67,7 +49,7 @@ export default async function PayPage({
 }: PageProps<"/bayar/[token]">) {
   const { token } = await params;
   const sp = await searchParams;
-  const o = await findOrder(token);
+  const o = await findPayOrder(token);
   if (!o) notFound();
   const db = await getDb();
   const settings = await getSettings();
@@ -105,18 +87,20 @@ export default async function PayPage({
   const cancelled = order.status === "batal";
   const paidOff = !cancelled && balance.due === 0;
   const code = order.code;
+  const bill =
+    o.kind === "voa" ? billNow({ ...o.v, kind: "voa" }, balance) : null;
 
   const statusLabel =
     o.kind === "booking"
       ? bookingStatusMeta[o.b.status].label
       : o.kind === "voa"
-        ? voaStatusMeta[o.v.status].public
+        ? voaMeta(o.v).public
         : studentVisaStatusMeta[o.s.status].public;
   const statusTone =
     o.kind === "booking"
       ? bookingStatusMeta[o.b.status].tone
       : o.kind === "voa"
-        ? voaStatusMeta[o.v.status].tone
+        ? voaMeta(o.v).tone
         : studentVisaStatusMeta[o.s.status].tone;
   const pct =
     balance.total && balance.total > 0
@@ -196,21 +180,24 @@ export default async function PayPage({
                   tidak lepas.
                 </p>
               )}
-            {o.kind === "voa" &&
-              !paidOff &&
-              ["konfirmasi", "dokumen"].includes(o.v.status) &&
-              balance.total != null && (
-                <p className="mt-4 text-sm text-ink/80">
-                  DP 50%:{" "}
-                  <span className="font-semibold">
-                    {fmtMoney(balance.total / 2, "USD")}
-                  </span>
-                  . Sisanya dilunasi setelah OK to Board terbit.
-                </p>
-              )}
+            {bill?.note && bill.amount ? (
+              <p className="mt-4 text-sm text-ink/80">
+                {bill.label}:{" "}
+                <span className="font-semibold">
+                  {fmtMoney(bill.amount, "USD")}
+                </span>
+                . {bill.note}
+              </p>
+            ) : null}
             {o.kind === "voa" && (
               <p className="mt-2 text-sm text-ink/80">{VISA_ALL_IN_NOTE}</p>
             )}
+            <Link
+              href={`/invoice/${token}`}
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4"
+            >
+              Lihat invoice
+            </Link>
           </Panel>
 
           {proofs.length > 0 && (
@@ -278,7 +265,7 @@ export default async function PayPage({
                 <ProofForm
                   action={send.bind(null, token)}
                   suggested={{
-                    amount: balance.due,
+                    amount: bill?.amount ?? balance.due,
                     currency: balance.currency,
                   }}
                 />

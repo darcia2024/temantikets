@@ -6,7 +6,7 @@ import { ItineraryCard } from "@/components/itinerary-card";
 import { getDb, schema } from "@/db";
 import { PaymentsSection } from "@/components/payments-section";
 import { DetailColumns, NextStep } from "@/components/admin-list";
-import { OrderProgress, shortSteps } from "@/components/order-progress";
+import { OrderProgress, voaShortSteps } from "@/components/order-progress";
 import { PhotoInput } from "@/components/photo-input";
 import { ProofsSection } from "@/components/proofs-section";
 import { SubmitButton } from "@/components/submit-button";
@@ -26,14 +26,17 @@ import { deleteFile } from "@/app/admin/tiket/actions";
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
-import { orderBalance } from "@/lib/payments";
+import { billNow } from "@/lib/invoice";
+import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import {
+  canChangePayPlan,
   mandubStatusMeta,
+  PAY_PLAN_LABEL,
   VOA_PUBLIC_STEPS,
+  voaMeta,
   voaNext,
-  voaStatusMeta,
-  voaTodo,
+  voaTodoOf,
 } from "@/lib/status";
 import { addBusinessDays, fmtDate, fmtDateTime, fmtTime, TZ_CAIRO } from "@/lib/time";
 import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
@@ -42,6 +45,7 @@ import {
   deleteVoa,
   setVoaDocs,
   setVoaPassengers,
+  setVoaPayPlan,
   setVoaStatus,
   updateVoa,
   uploadVoaFiles,
@@ -101,6 +105,8 @@ export default async function VoaPage({
   ]);
   if (!customer) notFound();
   const balance = await orderBalance({ voaId: id }, settings);
+  const bill = billNow({ ...v, kind: "voa" }, balance);
+  const invoiceUrl = appUrl(`/invoice/${await ensurePayToken({ voaId: id })}`);
   const passportPhotos = allPax.length
     ? await db
         .select({
@@ -134,7 +140,7 @@ export default async function VoaPage({
         )
         .where(eq(schema.bookingPassengers.bookingId, booking.id))
     : [];
-  const meta = voaStatusMeta[v.status];
+  const meta = voaMeta(v);
   const finished = v.status === "selesai";
   const closed = finished || v.status === "batal";
   const hasItinerary = Boolean(booking?.segments.length);
@@ -159,9 +165,7 @@ export default async function VoaPage({
     ((otbEta && v.arrivalAt < otbEta) ||
       (["konfirmasi", "dokumen"].includes(v.status) &&
         !isVisaSubmissionTimely(v.arrivalAt)));
-
-  const half = v.totalUsd != null ? v.totalUsd / 2 : null;
-  const suggestedKind = v.status === "otb_terbit" ? "pelunasan" : "dp";
+  const otherPlan = v.payPlan === "dp" ? "akhir" : "dp";
 
   return (
     <>
@@ -205,7 +209,7 @@ export default async function VoaPage({
       >
         {v.status !== "batal" && (
           <OrderProgress
-            steps={shortSteps(VOA_PUBLIC_STEPS)}
+            steps={voaShortSteps(VOA_PUBLIC_STEPS, v.payPlan)}
             current={v.status}
             finished={finished}
             onDark
@@ -226,7 +230,7 @@ export default async function VoaPage({
       {(!closed || voaNext[v.status].length > 0) && (
         <NextStep
           title={closed ? "Order ini dibatalkan" : "Langkah berikutnya"}
-          hint={closed ? "Bisa dibuka lagi" : voaTodo[v.status]}
+          hint={closed ? "Bisa dibuka lagi" : voaTodoOf(v)}
         >
           <div className="flex flex-wrap items-center gap-2">
             <form action={setVoaStatus.bind(null, id)} className="contents">
@@ -234,7 +238,7 @@ export default async function VoaPage({
                 .filter((s) => s !== "batal")
                 .map((s) => (
                   <SubmitButton key={s} name="to" value={s}>
-                    Tandai {voaStatusMeta[s].label}
+                    Tandai {voaMeta({ ...v, status: s }).label}
                   </SubmitButton>
                 ))}
             </form>
@@ -247,21 +251,24 @@ export default async function VoaPage({
               Konfirmasi + minta dokumen
             </WaButton>
             )}
-            {v.status === "dokumen" && (
+            {v.status === "dokumen" && v.payPlan === "dp" && bill.kind === "dp" && (
               <WaButton
-                href={waLink(customer.wa, voaTemplates.tagihanDp(customer.name, v))}
+                href={waLink(
+                  customer.wa,
+                  voaTemplates.tagihanDp(customer.name, v, bill, invoiceUrl),
+                )}
               >
-                Tagihan DP 50%
+                Kirim invoice DP
               </WaButton>
             )}
             {v.status === "otb_terbit" && (
               <WaButton
                 href={waLink(
                   customer.wa,
-                  voaTemplates.otb(customer.name, v, otbLinks),
+                  voaTemplates.otb(customer.name, v, otbLinks, bill, invoiceUrl),
                 )}
               >
-                Kirim OTB + pelunasan
+                Kirim OTB + invoice
               </WaButton>
             )}
             {(v.status === "lunas" || v.status === "dijemput") && (
@@ -274,6 +281,26 @@ export default async function VoaPage({
               </>
             )}
           </div>
+          {!closed && (
+            <form
+              action={setVoaPayPlan.bind(null, id)}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+            >
+              <span>
+                Cara bayar:{" "}
+                <span className="font-semibold">{PAY_PLAN_LABEL[v.payPlan]}</span>
+              </span>
+              {canChangePayPlan(v, otherPlan) && (
+                <button
+                  name="payPlan"
+                  value={otherPlan}
+                  className="min-h-11 cursor-pointer font-semibold underline underline-offset-4 lg:min-h-0"
+                >
+                  {otherPlan === "akhir" ? "Ganti jadi bayar belakangan" : "Ganti jadi DP dulu"}
+                </button>
+              )}
+            </form>
+          )}
           {voaNext[v.status].includes("batal") && (
             <details>
               <summary className="cursor-pointer text-sm font-semibold underline underline-offset-4">
@@ -285,7 +312,7 @@ export default async function VoaPage({
                 <SubmitButton
                   variant="danger"
                   confirm={
-                    v.dpAt
+                    v.dpAt && v.payPlan === "dp"
                       ? "DP akan dicatat sebagai cancellation fee. Batalkan?"
                       : "Batalkan order ini?"
                   }
@@ -536,7 +563,7 @@ export default async function VoaPage({
             {[v.airline, v.flightNo, v.terminal].filter(Boolean).join(" · ") ||
               "-"}
           </Row>}
-          {v.dpAt && <Row label="DP masuk">{fmtDateTime(v.dpAt)}</Row>}
+          {v.dpAt && <Row label={v.payPlan === "akhir" ? "Mulai diproses" : "DP masuk"}>{fmtDateTime(v.dpAt)}</Row>}
           {otbEta && (
             <Row label="Estimasi OTB terbit">{fmtDateTime(otbEta)}</Row>
           )}
@@ -572,8 +599,8 @@ export default async function VoaPage({
         customer={customer}
         label={`VOA ${v.code}`}
         defaultCurrency="USD"
-        defaultKind={suggestedKind}
-        suggested={half}
+        defaultKind={bill.kind}
+        suggested={bill.amount}
       />
 
       <ProofsSection
@@ -581,8 +608,9 @@ export default async function VoaPage({
         back={back}
         customer={customer}
         code={v.code}
-        defaultKind={suggestedKind}
+        defaultKind={bill.kind}
         currentBalance={balance}
+        bill={bill}
       />
 
       <AdminTrackingSection

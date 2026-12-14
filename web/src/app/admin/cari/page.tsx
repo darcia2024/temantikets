@@ -7,7 +7,7 @@ import { displayWa } from "@/lib/phone";
 import {
   bookingStatusMeta,
   studentVisaStatusMeta,
-  voaStatusMeta,
+  voaMeta,
 } from "@/lib/status";
 import { fmtDepart } from "@/lib/time";
 
@@ -188,8 +188,8 @@ export default async function SearchPage({
                         {name} · {v.pax} orang
                       </span>
                     </span>
-                    <Badge tone={voaStatusMeta[v.status].tone}>
-                      {voaStatusMeta[v.status].label}
+                    <Badge tone={voaMeta(v).tone}>
+                      {voaMeta(v).label}
                     </Badge>
                   </Link>
                 ))}

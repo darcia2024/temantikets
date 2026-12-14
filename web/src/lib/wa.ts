@@ -1,3 +1,4 @@
+import type { Bill } from "./invoice";
 import { fmtMoney } from "./money";
 import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "./time";
 
@@ -54,6 +55,14 @@ export const templates = {
     `Assalamualaikum ${name}, pembayaran ${label} sebesar ${fmtMoney(amount, currency)} sudah kami terima. Terima kasih!\n\n` +
     `Kwitansi: ${link}` +
     sign,
+
+  invoice: (name: string, code: string, bill: Bill, currency: string, link: string) =>
+    `Assalamualaikum ${name}, berikut invoice ${code} dari Temantiket.\n\n` +
+    (bill.amount ? `${bill.label}: ${fmtMoney(bill.amount, currency)}\n` : `Status: ${bill.label}\n`) +
+    (bill.note ? `${bill.note}\n` : "") +
+    `\nInvoice: ${link}\n` +
+    (bill.amount ? `\nSetelah transfer, kirim buktinya lewat link itu ya.` : "") +
+    sign,
 };
 
 type VoaMsg = {
@@ -73,17 +82,20 @@ export const voaTemplates = {
     `Status order bisa dicek di: ${appUrl(`/lacak/${v.code}`)}` +
     sign,
 
-  tagihanDp: (name: string, v: VoaMsg) =>
+  tagihanDp: (name: string, v: VoaMsg, bill: Bill, invoice: string) =>
     `Assalamualaikum ${name}, dokumen untuk ${v.code} sudah lengkap.\n\n` +
-    `Silakan bayar DP 50%: ${fmtMoney(v.totalUsd != null ? v.totalUsd / 2 : null, "USD")}\n` +
-    `Proses OK to Board dimulai setelah DP masuk (3-4 hari kerja).` +
+    `Silakan bayar ${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` +
+    `Proses OK to Board dimulai setelah DP masuk (3-4 hari kerja).\n\n` +
+    `Invoice: ${invoice}\nSetelah transfer, kirim buktinya lewat link itu ya.` +
     sign,
 
-  otb: (name: string, v: VoaMsg, fileLinks: string[]) =>
+  otb: (name: string, v: VoaMsg, fileLinks: string[], bill: Bill, invoice: string) =>
     `Assalamualaikum ${name}, alhamdulillah OK to Board untuk ${v.code} sudah TERBIT.\n\n` +
     (fileLinks.length ? `${fileLinks.join("\n")}\n\n` : "") +
-    `Tunjukkan OK to Board ini saat check-in kalau ditanya soal visa Mesir.\n` +
-    `Mohon lunasi sisa biaya: ${fmtMoney(v.totalUsd != null ? v.totalUsd / 2 : null, "USD")}` +
+    `Tunjukkan OK to Board ini saat check-in kalau ditanya soal visa Mesir.` +
+    (bill.amount
+      ? `\n\nMohon lunasi tagihannya sebelum berangkat: ${fmtMoney(bill.amount, "USD")}\nInvoice: ${invoice}`
+      : "") +
     sign,
 
   hariH: (name: string, v: VoaMsg) =>

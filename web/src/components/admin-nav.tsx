@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WorldClock } from "./world-clock";
 
 type NavItem = { href: string; label: string; icon: string };
@@ -193,16 +193,32 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAddOpen(false);
   }, [path]);
+  const search = useRef<HTMLInputElement>(null);
+  // "/" jumps to the search box from anywhere, Escape closes the "Baru" menu.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAddOpen(false);
+      const t = e.target as HTMLElement;
+      const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+      if (e.key !== "/" || typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!search.current?.offsetParent) return; // phones have their own search page
+      e.preventDefault();
+      search.current.focus();
+      search.current.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-navy text-white lg:flex">
-        <Link href="/admin" className="px-5 pb-4 pt-5">
+      <aside className="on-ocean fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-ocean text-white [scrollbar-color:rgb(255_255_255/0.4)_transparent] [scrollbar-width:thin] lg:flex">
+        <Link href="/admin" className="px-6 pb-5 pt-5 [@media(max-height:50rem)]:pb-3 [@media(max-height:50rem)]:pt-4">
           {logo}
         </Link>
         <nav aria-label="Menu admin" className="flex-1 px-3 pb-4">
           {groups.map((g) => (
-            <div key={g.title} className="pt-4 first:pt-0">
-              <p className="px-2.5 pb-1 text-xs font-medium text-white/55">{g.title}</p>
+            <div key={g.title} className="pt-4 first:pt-0 [@media(max-height:50rem)]:pt-2">
+              <p className="px-2.5 pb-1 text-xs font-medium text-white/80">{g.title}</p>
               <ul>
                 {g.items.map((it) => {
                   const active = isActive(path, it.href);
@@ -211,8 +227,10 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
                       <Link
                         href={it.href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors ${
-                          active ? "bg-brand-300 font-semibold text-navy" : "font-medium text-white/85 hover:bg-white/10"
+                        className={`flex min-h-10 items-center gap-3 rounded-xl [@media(max-height:50rem)]:min-h-8 px-2.5 text-sm transition-colors ${
+                          active
+                            ? "bg-white font-semibold text-navy [&>svg]:text-brand-700"
+                            : "font-medium text-white hover:bg-white/15"
                         }`}
                       >
                         <NavIcon d={it.icon} size={17} />
@@ -225,26 +243,31 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
             </div>
           ))}
         </nav>
-        <Link href="/" target="_blank" className="px-5 py-4 text-xs text-white/65 hover:text-white">
+        <Link href="/" target="_blank" className="px-6 py-4 text-xs text-white/85 [@media(max-height:50rem)]:py-2 hover:text-white hover:underline hover:underline-offset-4">
           Buka website ↗
         </Link>
       </aside>
 
-      <header className="sticky top-0 z-20 hidden border-b border-ink/15 bg-white text-ink lg:block">
-        <div className="flex h-14 items-center gap-5 px-8">
+      <header className="on-ocean sticky top-0 z-20 hidden bg-ocean text-white lg:block">
+        <div className="flex h-16 items-center gap-6 px-[var(--gut)]">
           <form
             action="/admin/cari"
-            className="flex w-full max-w-md items-center gap-2 rounded-full px-4 ring-1 ring-ink/25 focus-within:ring-2 focus-within:ring-brand-600"
+            className="flex w-full max-w-md items-center gap-2 rounded-full bg-white px-4 text-ink focus-within:ring-[3px] focus-within:ring-brand-300"
           >
             <NavIcon d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" size={16} />
             <input
+              ref={search}
               name="q"
+              aria-keyshortcuts="/"
               placeholder="Cari nama, WA, kode order, PNR"
-              className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/60"
+              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/60"
               aria-label="Cari"
             />
+            <kbd aria-hidden className="rounded-md bg-brand-100 px-2 py-0.5 font-sans text-xs font-semibold text-brand-800">
+              /
+            </kbd>
           </form>
-          <div className="ml-auto rounded-full bg-navy px-3 text-white">
+          <div className="ml-auto font-medium">
             <WorldClock />
           </div>
           <div className="relative">
@@ -252,7 +275,7 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
               type="button"
               onClick={() => setAddOpen((v) => !v)}
               aria-expanded={addOpen}
-              className="flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-ink/25 hover:bg-brand-50"
+              className="flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-navy hover:bg-brand-100"
             >
               <NavIcon d="M12 5v14M5 12h14" size={16} />
               Baru
@@ -265,7 +288,7 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
                   className="fixed inset-0 z-0 cursor-default"
                   onClick={() => setAddOpen(false)}
                 />
-                <div className="absolute right-0 top-11 z-10 w-52 animate-[pop_.14s_ease-out] rounded-xl bg-white p-1.5 text-ink shadow-lg shadow-ink/20 ring-1 ring-ink/10">
+                <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-xl bg-white p-1.5 text-ink shadow-lg shadow-ink/20 ring-1 ring-ink/10">
                   {[
                     { href: "/admin/tiket/baru", l: "Booking tiket" },
                     { href: "/admin/voa/baru", l: "Order VOA" },
@@ -402,7 +425,7 @@ export function MobileBar({
       {/* "Buat baru" sheet */}
       <div
         className={`fixed inset-0 z-40 lg:hidden ${addOpen ? "" : "pointer-events-none"}`}
-        aria-hidden={!addOpen}
+        inert={!addOpen}
       >
         <button
           type="button"
@@ -469,7 +492,7 @@ export function MobileBar({
       {/* Drawer */}
       <div
         className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`}
-        aria-hidden={!open}
+        inert={!open}
       >
         <button
           type="button"

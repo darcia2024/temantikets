@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   and,
@@ -11,25 +12,33 @@ import {
 } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { getDb, schema } from "@/db";
+import {
+  DateBlock,
+  MiniSteps,
+  moneyNote,
+  OrderRow,
+} from "@/components/admin-list";
 import { PushToggle } from "@/components/push-toggle";
-import { Tabs } from "@/components/ui";
+import { btn, Tabs } from "@/components/ui";
 import { delta, monthKpi, recentActivity, topAgents } from "@/lib/dashboard";
 import { orderLines, totals } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
 import {
+  BOOKING_STEPS,
   bookingStatusMeta,
+  bookingTodo,
   STUDENT_VISA_STEPS,
   studentTodo,
   studentVisaStatusMeta,
-  voaTodo,
+  voaTodoOf,
   VOA_PUBLIC_STEPS,
-  voaStatusMeta,
+  voaMeta,
 } from "@/lib/status";
 import { visaEstimate } from "@/lib/student-visa";
 import { supplierBalances } from "@/lib/suppliers";
-import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
+import { fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
 
 export const metadata = { title: "Beranda" };
 
@@ -133,7 +142,9 @@ const textLink =
 
 export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
-  const kerja = ["voa", "student", "request", "tiket"].includes(String(sp.kerja))
+  const kerja = ["voa", "student", "request", "tiket"].includes(
+    String(sp.kerja),
+  )
     ? (String(sp.kerja) as "voa" | "student" | "request" | "tiket")
     : null;
 
@@ -459,21 +470,41 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     };
   });
 
+  // The first trip after this week, so an empty week still says what comes next.
+  const later = [
+    ...activeTickets.map(({ b, name }) => ({
+      at: b.departAt,
+      tz: routeTimeZone(b.route),
+      href: `/admin/tiket/${b.id}`,
+      name,
+      what: `berangkat ${b.route.replace("-", " ke ")}`,
+    })),
+    ...voas.map(({ v, name }) => ({
+      at: v.arrivalAt,
+      tz: TZ_CAIRO,
+      href: `/admin/voa/${v.id}`,
+      name,
+      what: "tiba di Kairo",
+    })),
+  ]
+    .filter((t) => t.at && t.at >= weekEnd)
+    .sort((a, b) => a.at!.getTime() - b.at!.getTime())[0];
+
   // ---- Work list tabs.
-  const ticketStep: Record<string, number> = {
-    hold: 1,
-    dibayar: 2,
-    issued: 3,
-    perubahan: 3,
-  };
+  const lineOf = new Map(lines.map((l) => [`${l.kind}${l.id}`, l]));
   type Row = {
     key: string;
     href: string;
-    path: string;
+    sub: string;
     title: string;
-    step?: string;
-    when: string;
-    next: string;
+    at: Date | null;
+    tz?: string;
+    steps?: readonly string[];
+    status: string;
+    label: string;
+    next?: string;
+    money: string;
+    note?: string;
   };
   const tabs: {
     id: "voa" | "student" | "request" | "tiket";
@@ -486,11 +517,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       rows: voas.map(({ v, name }) => ({
         key: `v${v.id}`,
         href: `/admin/voa/${v.id}`,
-        path: `VOA · ${v.airline ?? "maskapai belum diisi"} · ${voaStatusMeta[v.status].label}`,
-        title: `${name} · ${v.pax} org`,
-        step: `${VOA_PUBLIC_STEPS.indexOf(v.status) + 1}/${VOA_PUBLIC_STEPS.length}`,
-        when: v.arrivalAt ? fmtDate(v.arrivalAt, TZ_CAIRO) : "—",
-        next: voaTodo[v.status] ?? "",
+        sub: `${v.pax} orang, ${v.flightNo ?? v.airline ?? "penerbangan belum diisi"}`,
+        title: name,
+        at: v.arrivalAt,
+        tz: TZ_CAIRO,
+        steps: VOA_PUBLIC_STEPS,
+        status: v.status,
+        label: voaMeta(v).label,
+        next: voaTodoOf(v),
+        money: fmtMoney(v.totalUsd, "USD"),
+        note: moneyNote(lineOf.get(`voa${v.id}`)),
       })),
     },
     {
@@ -499,11 +535,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       rows: students.map(({ s, name }) => ({
         key: `sv${s.id}`,
         href: `/admin/visa-student/${s.id}`,
-        path: `${s.code}, ${studentVisaStatusMeta[s.status].label.toLowerCase()}`,
+        sub: s.code,
         title: name,
-        step: `${STUDENT_VISA_STEPS.indexOf(s.status) + 1}/${STUDENT_VISA_STEPS.length}`,
-        when: fmtDate(s.submittedAt ?? s.createdAt),
-        next: studentTodo[s.status] ?? "",
+        at: s.submittedAt ?? s.createdAt,
+        steps: STUDENT_VISA_STEPS,
+        status: s.status,
+        label: studentVisaStatusMeta[s.status].label,
+        next: studentTodo[s.status],
+        money: fmtMoney(s.priceIdr, "IDR"),
+        note: moneyNote(lineOf.get(`student${s.id}`)),
       })),
     },
     {
@@ -512,10 +552,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       rows: requests.map((r) => ({
         key: `r${r.id}`,
         href: "/admin/request",
-        path: `Request · ${r.route.replace("-", "→")} · ${r.returnDate ? "pulang-pergi" : "sekali jalan"}`,
-        title: `${r.name} · ${r.pax} org`,
-        when: fmtDate(r.departDate),
-        next: r.wantsVoa ? "Kirim penawaran + VOA" : "Kirim penawaran",
+        sub: `${r.route.replace("-", " ke ")}, ${r.returnDate ? "pulang pergi" : "sekali jalan"}`,
+        title: r.name,
+        at: r.departDate ? new Date(r.departDate) : null,
+        status: "",
+        label: r.wantsVoa ? "Kirim penawaran + VOA" : "Kirim penawaran",
+        next: r.code,
+        money: `${r.pax} orang`,
       })),
     },
     {
@@ -524,11 +567,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       rows: activeTickets.map(({ b, name }) => ({
         key: `b${b.id}`,
         href: `/admin/tiket/${b.id}`,
-        path: `Tiket · ${b.route.replace("-", "→")} · ${b.airline ?? "-"}`,
+        sub: `${b.route.replace("-", " ke ")}, ${b.airline ?? "maskapai belum diisi"}`,
         title: name,
-        step: `${ticketStep[b.status] ?? 1}/4`,
-        when: b.departAt ? fmtDate(b.departAt, routeTimeZone(b.route)) : "—",
-        next: bookingStatusMeta[b.status].label,
+        at: b.departAt,
+        tz: routeTimeZone(b.route),
+        steps: BOOKING_STEPS,
+        status: b.status,
+        label: bookingStatusMeta[b.status].label,
+        next: bookingTodo[b.status],
+        money: fmtMoney(b.sellPrice, b.currency),
+        note: moneyNote(lineOf.get(`tiket${b.id}`)),
       })),
     },
   ];
@@ -580,7 +628,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       href: `/admin/order?bulan=${ym}`,
       label: "Margin bulan ini",
       value: rpShort(kpi.marginIdr),
-      note: "sudah dipotong komisi dan poin",
+      note: "setelah komisi dan poin",
     },
     {
       href: "/admin/order?bayar=belum",
@@ -590,34 +638,95 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     },
   ];
 
-  return (
-    <>
-      <header className="page-band mb-7 pb-8 pt-2 text-white lg:mb-12 lg:pb-14 lg:pt-9">
-        <h1 className="text-2xl font-bold leading-[1.15] lg:text-4xl">
-          {greeting}, Owner.
-        </h1>
-        <p className="mt-1 text-white/90 lg:mt-2">
-          {todayLong}.{" "}
-          {actions.length
-            ? `${actions.length} hal perlu tindakan.`
-            : "Tidak ada yang mendesak."}
+  // Beside the schedule on desktop, under the work list on phones.
+  const agentBlock = (
+    <section>
+      <SectionHead
+        title="Agen terbaik bulan ini"
+        right={
+          <Link href="/admin/pantau?t=agen" className={textLink}>
+            Semua
+          </Link>
+        }
+      />
+      {agents.length === 0 ? (
+        <p className="border-t border-ink/15 pt-4 text-sm text-ink/65">
+          Belum ada komisi agen bulan ini.
         </p>
-        <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:mt-8 lg:grid-cols-4 lg:gap-x-8">
-          {figures.map((k) => (
-            <li key={k.label} className="border-t border-white/30 pt-2.5">
-              <Link href={k.href} className="block">
-                <span className="block text-sm text-white/90">{k.label}</span>
-                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl">
-                  {k.value}
+      ) : (
+        <ol className="divide-y divide-ink/15 border-t border-ink/15">
+          {agents.map((a) => (
+            <li key={a.id}>
+              <Link href={`/admin/customer/${a.id}`} className={ROW}>
+                <span className="min-w-0 truncate font-semibold">{a.name}</span>
+                <span className="shrink-0 text-right text-sm">
+                  <span className="block font-semibold tabular-nums">
+                    {rpShort(a.idr)}
+                  </span>
+                  <span className="block text-ink/65">{a.orders} order</span>
                 </span>
-                <span className="block text-xs text-white/85">{k.note}</span>
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
+      )}
+    </section>
+  );
+
+  return (
+    <>
+      <header className="page-band mb-7 pb-8 pt-2 text-white">
+        {/* Desktop only: hidden images are never downloaded on phones. */}
+        <div className="absolute -top-px bottom-[var(--sheet-corner)] right-[calc(var(--gut)*-1)] hidden w-[42%] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent_3%,black_65%),linear-gradient(to_bottom,transparent,black_35%)] lg:block">
+          <Image
+            src="/photos/all-gizah-pyramids.jpg"
+            alt=""
+            fill
+            sizes="(min-width: 64rem) 45vw, 1px"
+            className="object-cover object-[75%_60%]"
+          />
+        </div>
+        <div className="relative lg:w-[62%] lg:py-2">
+          <h1 className="text-2xl font-bold leading-[1.15] lg:text-4xl">
+            {greeting}, Owner.
+          </h1>
+          <p className="mt-1 text-white/90 lg:mt-2 lg:text-base">
+            {todayLong}.{" "}
+            {actions.length
+              ? `${actions.length} hal perlu tindakan.`
+              : "Tidak ada yang mendesak."}
+          </p>
+          <div className="mt-6 hidden flex-wrap gap-2 lg:flex">
+            <Link href="/admin/tiket/baru" className={btn.primary}>
+              Booking tiket
+            </Link>
+            <Link href="/admin/voa/baru" className={btn.secondary}>
+              Order VOA
+            </Link>
+            <Link href="/admin/visa-student/baru" className={btn.secondary}>
+              Visa student
+            </Link>
+          </div>
+          <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:mt-9 xl:grid-cols-4">
+            {figures.map((k) => (
+              <li
+                key={k.label}
+                className="border-t border-white/30 pt-2.5 lg:border-0 lg:pt-0"
+              >
+                <Link href={k.href} className="block">
+                  <span className="block text-sm text-white/90">{k.label}</span>
+                  <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl">
+                    {k.value}
+                  </span>
+                  <span className="block text-xs text-white/85">{k.note}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
 
-      <div className="grid gap-9 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <section>
           <SectionHead
             title="Perlu tindakan"
@@ -630,7 +739,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
             }
           />
           {hot.length > 0 && (
-            <ul className="divide-y divide-navy/15 rounded-xl bg-brand-200 px-4 py-1 text-navy">
+            <ul className="divide-y divide-navy/15 rounded-xl bg-brand-200 px-4 py-1 text-navy lg:rounded-3xl lg:bg-brand-100 lg:px-6 lg:py-2">
               {hot.map((c) => (
                 <ActionRow key={c.key} c={c} />
               ))}
@@ -646,7 +755,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
             </ul>
           )}
           {actions.length === 0 && (
-            <p className="border-t border-ink/15 pt-4 text-ink/70">
+            <p className="border-t border-ink/15 pt-4 text-ink/70 lg:rounded-3xl lg:border-0 lg:bg-brand-50 lg:px-6 lg:py-5">
               Tidak ada yang mendesak. Alhamdulillah.
             </p>
           )}
@@ -658,61 +767,88 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         </section>
 
         {/* Beside the lists on desktop; right after the urgent items on phones. */}
-        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <SectionHead title="Jadwal 7 hari" />
-          <ol className="grid grid-cols-7 border-y border-ink/15 py-2 text-center">
-            {days.map((d) => (
-              <li key={d.key} className="relative pb-2.5">
-                <span className="block text-xs text-ink/65">{d.name}</span>
-                <span
-                  className={`mx-auto mt-0.5 grid h-8 w-8 place-items-center rounded-full font-semibold tabular-nums ${d.key === todayKey ? "bg-brand-300 text-navy" : ""}`}
-                >
-                  {d.date}
-                </span>
-                {d.items.length > 0 && (
+        <aside className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <div className="schedule lg:rounded-3xl lg:bg-ocean lg:p-6 lg:text-white">
+            <SectionHead title="Jadwal 7 hari" />
+            <ol className="grid grid-cols-7 border-y border-ink/15 py-2 text-center lg:border-0 lg:py-0">
+              {days.map((d) => (
+                <li key={d.key} className="relative pb-2.5">
+                  <span className="block text-xs opacity-75">{d.name}</span>
                   <span
-                    aria-label={`${d.items.length} penerbangan`}
-                    className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-brand-600"
-                  />
-                )}
-              </li>
-            ))}
-          </ol>
-          {flights.length === 0 ? (
-            <p className="pt-3 text-sm text-ink/65">
-              Tidak ada keberangkatan atau kedatangan 7 hari ke depan.
-            </p>
-          ) : (
-            <ul className="divide-y divide-ink/15">
-              {flights.slice(0, 8).map((f) => (
-                <li key={f.key}>
-                  <Link href={f.href} className={ROW}>
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">
-                        {f.title}
-                      </span>
-                      <span className="block truncate text-sm text-ink/65">
-                        {f.kind === "dep" ? "Berangkat" : "Tiba"} {f.label}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right text-sm tabular-nums">
-                      <span className="block font-semibold">
-                        {weekday(f.at, f.tz)} {timeIn(f.at, f.tz)}
-                      </span>
-                      <span className="block text-ink/65">
-                        {f.tz === TZ_CAIRO ? "Kairo" : "WIB"}
-                      </span>
-                    </span>
-                  </Link>
+                    className={`mx-auto mt-0.5 grid h-8 w-8 place-items-center rounded-full font-semibold tabular-nums ${d.key === todayKey ? "bg-brand-300 text-navy" : ""}`}
+                  >
+                    {d.date}
+                  </span>
+                  {d.items.length > 0 && (
+                    <span
+                      aria-label={`${d.items.length} penerbangan`}
+                      className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-brand-600 lg:bg-brand-300"
+                    />
+                  )}
                 </li>
               ))}
-            </ul>
-          )}
-          <div className="mt-6">
+            </ol>
+            {flights.length === 0 ? (
+              <p className="pt-3 text-sm opacity-85">
+                Minggu ini tidak ada yang terbang.
+              </p>
+            ) : (
+              <ul className="divide-y divide-ink/15 lg:mt-3 lg:divide-white/20">
+                {flights.slice(0, 8).map((f) => (
+                  <li key={f.key}>
+                    <Link
+                      href={f.href}
+                      className={`${ROW} lg:hover:text-brand-200`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">
+                          {f.title}
+                        </span>
+                        <span className="block truncate text-sm opacity-75">
+                          {f.kind === "dep" ? "Berangkat" : "Tiba"} {f.label}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right text-sm tabular-nums">
+                        <span className="block font-semibold">
+                          {weekday(f.at, f.tz)} {timeIn(f.at, f.tz)}
+                        </span>
+                        <span className="block opacity-75">
+                          {f.tz === TZ_CAIRO ? "Kairo" : "WIB"}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {later && (
+              <Link
+                href={later.href}
+                className="mt-4 flex items-center gap-4 rounded-2xl bg-brand-50 p-4 lg:bg-white lg:text-ink"
+              >
+                <span className="w-10 shrink-0">
+                  <DateBlock date={later.at} tz={later.tz} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm text-ink/70">
+                    Setelah minggu ini
+                  </span>
+                  <span className="block truncate font-semibold">
+                    {later.name}
+                  </span>
+                  <span className="block truncate text-sm text-ink/70">
+                    {later.what}
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
+          <div className="mt-6 lg:px-6">
             <PushToggle
               vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
             />
           </div>
+          <div className="mt-6 hidden lg:block lg:px-6">{agentBlock}</div>
         </aside>
 
         <section className="min-w-0">
@@ -728,27 +864,25 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
           {tab.rows.length === 0 ? (
             <p className="pt-4 text-ink/70">Kosong. Semua beres.</p>
           ) : (
-            <ul className="divide-y divide-ink/15">
+            <ul className="mt-2 divide-y divide-ink/15">
               {tab.rows.slice(0, 8).map((r) => (
-                <li key={r.key}>
-                  <Link href={r.href} className={ROW}>
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">
-                        {r.title}
-                      </span>
-                      <span className="block truncate text-sm text-ink/65">
-                        {r.path}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right text-sm">
-                      <span className="block font-semibold">{r.next}</span>
-                      <span className="block tabular-nums text-ink/65">
-                        {r.when}
-                        {r.step ? `, tahap ${r.step}` : ""}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
+                <OrderRow
+                  key={r.key}
+                  href={r.href}
+                  lead={<DateBlock date={r.at} tz={r.tz} />}
+                  title={r.title}
+                  sub={r.sub}
+                  progress={
+                    <MiniSteps
+                      steps={r.steps ?? []}
+                      current={r.status}
+                      label={r.label}
+                      todo={r.next}
+                    />
+                  }
+                  money={r.money}
+                  note={r.note}
+                />
               ))}
             </ul>
           )}
@@ -771,44 +905,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
             </p>
           )}
         </section>
-      </div>
 
-      <div className="mt-10 grid gap-9 lg:mt-16 lg:grid-cols-2 lg:gap-14">
-        <section>
-          <SectionHead
-            title="Agen terbaik bulan ini"
-            right={
-              <Link href="/admin/pantau?t=agen" className={textLink}>
-                Semua
-              </Link>
-            }
-          />
-          {agents.length === 0 ? (
-            <p className="border-t border-ink/15 pt-4 text-sm text-ink/65">
-              Belum ada komisi agen bulan ini.
-            </p>
-          ) : (
-            <ol className="divide-y divide-ink/15 border-t border-ink/15">
-              {agents.map((a) => (
-                <li key={a.id}>
-                  <Link href={`/admin/customer/${a.id}`} className={ROW}>
-                    <span className="min-w-0 truncate font-semibold">
-                      {a.name}
-                    </span>
-                    <span className="shrink-0 text-right text-sm">
-                      <span className="block font-semibold tabular-nums">
-                        {rpShort(a.idr)}
-                      </span>
-                      <span className="block text-ink/65">
-                        {a.orders} order
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        <div className="lg:hidden">{agentBlock}</div>
         <section>
           <SectionHead
             title="Aktivitas terbaru"

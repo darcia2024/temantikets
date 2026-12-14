@@ -1,0 +1,2 @@
+ALTER TABLE "voa_orders" ADD COLUMN "pay_plan" text DEFAULT 'dp' NOT NULL;--> statement-breakpoint
+ALTER TABLE "voa_orders" ADD CONSTRAINT "voa_orders_pay_plan_check" CHECK (pay_plan in ('dp', 'akhir'));

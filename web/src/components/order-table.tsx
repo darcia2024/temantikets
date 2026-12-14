@@ -1,14 +1,16 @@
 import Link from "next/link";
+import type { VoaStatus } from "@/db/schema";
 import { isOwed, orderHref, totals, type OrderLine } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
-import { bookingStatusMeta, studentVisaStatusMeta, voaStatusMeta } from "@/lib/status";
+import { bookingStatusMeta, studentVisaStatusMeta, voaMeta } from "@/lib/status";
 import { fmtDate } from "@/lib/time";
 import { Badge, Empty } from "./ui";
 
 export const KIND_LABEL = { tiket: "Tiket", voa: "VOA", student: "Visa student" } as const;
 
-export function statusMeta(l: Pick<OrderLine, "kind" | "status">) {
-  const all = l.kind === "tiket" ? bookingStatusMeta : l.kind === "voa" ? voaStatusMeta : studentVisaStatusMeta;
+export function statusMeta(l: Pick<OrderLine, "kind" | "status" | "payPlan">) {
+  if (l.kind === "voa") return voaMeta({ status: l.status as VoaStatus, payPlan: l.payPlan ?? "dp" });
+  const all = l.kind === "tiket" ? bookingStatusMeta : studentVisaStatusMeta;
   return (all as Record<string, { label: string; tone: Parameters<typeof Badge>[0]["tone"] }>)[l.status];
 }
 

@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { acceptProof, rejectProof } from "@/app/admin/kas/actions";
+import { billNow, type Bill } from "@/lib/invoice";
 import { fmtMoney } from "@/lib/money";
 import {
   ensurePayToken,
@@ -10,11 +11,12 @@ import {
 } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
-import { appUrl, waLink } from "@/lib/wa";
+import { appUrl, templates, waLink } from "@/lib/wa";
+import { CopyButton } from "./copy-button";
 import { SubmitButton } from "./submit-button";
 import { Badge, Card, Input, SectionTitle, Select, WaButton } from "./ui";
 
-/** Pay link + transfer receipts sent by the customer, for the owner to accept or reject. */
+/** Invoice link + transfer receipts sent by the customer, for the owner to accept or reject. */
 export async function ProofsSection({
   target,
   back,
@@ -22,6 +24,7 @@ export async function ProofsSection({
   code,
   defaultKind,
   currentBalance,
+  bill: givenBill,
 }: {
   target: PayTarget;
   back: string;
@@ -29,6 +32,8 @@ export async function ProofsSection({
   code: string;
   defaultKind: "dp" | "pelunasan" | "penuh";
   currentBalance?: Awaited<ReturnType<typeof orderBalance>>;
+  /** What is asked now; only VOA has steps (deposit, then the rest). */
+  bill?: Bill;
 }) {
   const db = await getDb();
   const settings = await getSettings();
@@ -46,18 +51,17 @@ export async function ProofsSection({
     currentBalance ?? orderBalance(target, settings),
     ensurePayToken(target),
   ]);
-  const payUrl = appUrl(`/bayar/${token}`);
+  const bill = givenBill ?? billNow({ kind: "booking", status: "" }, balance);
+  const url = appUrl(`/invoice/${token}`);
   const msg = (name: string) =>
-    `Assalamualaikum ${name}, berikut link pembayaran ${code} dari Temantiket` +
-    (balance.due ? ` (sisa ${fmtMoney(balance.due, balance.currency)})` : "") +
-    `:\n${payUrl}\n\nSetelah transfer, upload bukti di link itu ya.\n\nSalam,\nTemantiket`;
+    templates.invoice(name, code, bill, balance.currency, url);
   const pending = rows.filter((r) => r.p.status === "menunggu");
   const done = rows.filter((r) => r.p.status !== "menunggu");
 
   return (
     <>
       <SectionTitle>
-        Link bayar & bukti transfer
+        Invoice & bukti transfer
         {pending.length > 0 ? ` (${pending.length} menunggu)` : ""}
       </SectionTitle>
       <Card className="space-y-3 text-sm">
@@ -68,22 +72,31 @@ export async function ProofsSection({
             {fmtMoney(balance.total, balance.currency)}
           </span>
         </div>
+        {balance.due ? (
+          <div className="flex justify-between gap-3">
+            <span className="text-gray-500">Ditagih sekarang</span>
+            <span className="text-right font-medium">
+              {bill.label}, {fmtMoney(bill.amount, balance.currency)}
+            </span>
+          </div>
+        ) : null}
         <a
-          href={`/bayar/${token}`}
+          href={`/invoice/${token}`}
           target="_blank"
           className="block break-all text-xs text-brand-700 underline"
         >
-          {payUrl}
+          {url}
         </a>
         <div className="flex flex-wrap gap-2">
           <WaButton href={waLink(customer.wa, msg(customer.name))}>
-            Kirim link bayar
+            Kirim invoice
           </WaButton>
           {customer.waParent && (
             <WaButton href={waLink(customer.waParent, msg("Bapak/Ibu"))}>
               Ke orang tua
             </WaButton>
           )}
+          <CopyButton text={url} label="Salin link" />
         </div>
 
         {pending.map(({ p, shareToken, filename }) => (

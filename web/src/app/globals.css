@@ -353,15 +353,91 @@ html {
     border-bottom-left-radius: 50% 1.5rem;
     border-bottom-right-radius: 50% 1.5rem;
   }
-  /* Back-office desktop: the module header stays inside the work area, beside the sidebar. */
-  .admin-app .page-band {
-    padding-block: 1.75rem 2rem;
-    margin-bottom: 1.5rem;
+}
+
+/* Back-office on desktop: menu, top bar and page header are one field of the landing page's
+   blue; the work sits on a white sheet tucked into it. Phones keep the app look above. */
+@media (min-width: 64rem) {
+  .erp {
+    --line: #e1ecf5;
+    --sheet-corner: 1.75rem;
+    /* Side padding of the sheet; grows on very wide screens so lines stay readable. */
+    --gut: max(2rem, calc((100vw - 15rem - 92rem) / 2));
   }
-  .admin-app .page-band::before {
-    inset: 0 -2rem;
+  .erp main {
+    padding-inline: var(--gut);
+  }
+  .erp .page-band {
+    padding-block: 0.75rem calc(var(--sheet-corner) + 2rem);
+    margin-bottom: 0.5rem;
+  }
+  .erp .page-band::before {
+    inset: -1px -100vw 0 calc(var(--gut) * -1);
     border-radius: 0;
   }
+  .erp .page-band::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto -100vw -1px calc(var(--gut) * -1);
+    height: var(--sheet-corner);
+    border-top-left-radius: var(--sheet-corner);
+    background: #fff;
+  }
+  /* On white the main action is the brand blue itself; on the blue header it is light blue. */
+  .erp main .btn-primary {
+    background: #0369a1; /* same as bg-ocean */
+    color: #fff;
+  }
+  .erp main .btn-primary:hover {
+    background: var(--color-brand-800);
+  }
+  .erp .page-band .btn-primary {
+    background: var(--color-brand-300);
+    color: var(--color-navy);
+  }
+  .erp .page-band .btn-primary:hover {
+    background: var(--color-brand-200);
+  }
+  .erp .page-band .btn-secondary {
+    background: transparent;
+    color: #fff;
+    --tw-ring-color: rgb(255 255 255 / 0.6);
+  }
+  .erp .page-band .btn-secondary:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .erp .tab-bar {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border: 0;
+  }
+  .erp .tab-bar > a {
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border: 0;
+    border-radius: 99px;
+  }
+  .erp .tab-bar > a:hover {
+    background: var(--color-brand-100);
+  }
+  .erp .tab-bar > a[aria-current] {
+    background: #0369a1;
+    color: #fff;
+  }
+  .erp :is(.flat-block, .empty-note),
+  .erp main :is(ul, ol, dl, table, tr, div, li)[class*="border-ink/"],
+  .erp main [class*="divide-ink/"] > * {
+    border-color: var(--line);
+  }
+}
+/* Keyboard users always see where they are. */
+.admin-app :is(a, button, summary):focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
+}
+.admin-app :is(.page-band, .on-ocean) :is(a, button, summary):focus-visible {
+  outline-color: #fff;
 }
 /* The first block under the header or the tabs needs no second rule. */
 .page-band + .flat-block,

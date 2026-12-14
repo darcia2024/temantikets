@@ -16,6 +16,7 @@ export const PRIVATE_PATHS = [
   "/akun",
   "/bayar",
   "/kwitansi",
+  "/invoice",
   "/masuk",
   "/mandub",
   "/login",

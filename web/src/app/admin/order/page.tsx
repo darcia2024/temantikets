@@ -58,7 +58,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
           {
             label: "Margin tiket + VOA",
             value: fmtMoney(sum.marginIdr, "IDR"),
-            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : "sudah dipotong komisi dan poin",
+            note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : "setelah komisi dan poin",
           },
           { label: "Komisi agen", value: fmtMoney(sum.commissionIdr, "IDR") },
           { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },

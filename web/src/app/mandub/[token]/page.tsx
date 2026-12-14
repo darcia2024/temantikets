@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Badge, Card, Empty, Input } from "@/components/ui";
 import { isMandubToken } from "@/lib/auth";
 import { displayWa } from "@/lib/phone";
-import { mandubStatusMeta, voaStatusMeta } from "@/lib/status";
+import { mandubStatusMeta, voaMeta } from "@/lib/status";
 import { TZ_CAIRO } from "@/lib/time";
 import { setMandubStatus } from "./actions";
 
@@ -167,7 +167,7 @@ export default async function MandubBoard({
                   </p>
                   {!ready && (
                     <p className="mt-2 text-xs font-medium text-amber-800">
-                      Status order: {voaStatusMeta[v.status].label} (belum
+                      Status order: {voaMeta(v).label} (belum
                       lunas)
                     </p>
                   )}

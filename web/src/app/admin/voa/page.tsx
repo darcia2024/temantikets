@@ -18,12 +18,14 @@ import { isOwed, orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { passportPhotosByOrder } from "@/lib/passport-photos";
 import { getSettings } from "@/lib/settings";
-import { VOA_PUBLIC_STEPS, voaStatusMeta, voaTodo } from "@/lib/status";
+import { VOA_PUBLIC_STEPS, voaMeta, voaStatusMeta, voaTodoOf } from "@/lib/status";
 import { fmtCountdown, fmtDateTime, TZ_CAIRO } from "@/lib/time";
 import { PassportThumbs } from "./passport-thumbs";
 
 export const metadata = { title: "VOA" };
 
+/** Both payment plans share one stage in the list, so it gets a name that fits both. */
+const stageLabel = (s: VoaStatus) => (s === "dp" ? "OTB diproses" : voaStatusMeta[s].label);
 const ACTIVE: VoaStatus[] = VOA_PUBLIC_STEPS.filter((s) => s !== "selesai");
 const tabs: { key: string; label: string; statuses: VoaStatus[] }[] = [
   { key: "aktif", label: "Aktif", statuses: ACTIVE },
@@ -116,7 +118,7 @@ export default async function VoaListPage({
               active={stage}
               stages={ACTIVE.map((s) => ({
                 key: s,
-                label: voaStatusMeta[s].label,
+                label: stageLabel(s),
                 count: open.filter((r) => r.v.status === s).length,
               }))}
             />
@@ -126,7 +128,7 @@ export default async function VoaListPage({
         {rows.length === 0 ? (
           <Empty>
             {stage
-              ? `Tidak ada order di tahap ${voaStatusMeta[stage].label}.`
+              ? `Tidak ada order di tahap ${stageLabel(stage)}.`
               : "Tidak ada order di sini."}
           </Empty>
         ) : (
@@ -157,8 +159,8 @@ export default async function VoaListPage({
                     <MiniSteps
                       steps={VOA_PUBLIC_STEPS}
                       current={v.status}
-                      label={voaStatusMeta[v.status].label}
-                      todo={v.status === "batal" ? (v.cancelReason ?? undefined) : voaTodo[v.status]}
+                      label={voaMeta(v).label}
+                      todo={v.status === "batal" ? (v.cancelReason ?? undefined) : voaTodoOf(v)}
                     />
                   }
                   extra={

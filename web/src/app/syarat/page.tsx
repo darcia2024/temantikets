@@ -99,7 +99,8 @@ const sections = (wa: string): LegalSection[] => [
           </li>
           <li>
             Visa on Arrival dibayar dalam Rupiah dengan DP 50%. Sisanya dilunasi setelah OK
-            to Board terbit.
+            to Board terbit. Kalau sudah disepakati lewat WhatsApp, order bisa kami proses dulu
+            dan dibayar sekaligus setelah OK to Board terbit.
           </li>
           <li>
             Tarif Visa on Arrival kami all in: sudah mencakup biaya visa, OK to Board, dan

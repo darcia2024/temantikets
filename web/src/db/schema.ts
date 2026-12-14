@@ -54,6 +54,10 @@ export const VOA_STATUS = [
 ] as const;
 export type VoaStatus = (typeof VOA_STATUS)[number];
 
+/** VOA: "dp" = 50% first, the rest after OK to Board. "akhir" = we start without money, everything is paid at once after OK to Board. */
+export const PAY_PLANS = ["dp", "akhir"] as const;
+export type PayPlan = (typeof PAY_PLANS)[number];
+
 // Visa Entry Student, processed in Jakarta (entry visa in the passport, before flying).
 export const STUDENT_VISA_STATUS = [
   "konfirmasi",
@@ -298,6 +302,7 @@ export const voaOrders = pgTable(
     rateUsd: money("rate_usd"),
     totalUsd: money("total_usd"),
     status: text("status").$type<VoaStatus>().notNull().default("konfirmasi"),
+    payPlan: text("pay_plan").$type<PayPlan>().notNull().default("dp"),
     arrivalAt: ts("arrival_at"),
     airline: text("airline"),
     flightNo: text("flight_no"),
@@ -306,6 +311,7 @@ export const voaOrders = pgTable(
     terminal: text("terminal"),
     docsPassport: boolean("docs_passport").notNull().default(false),
     docsTicket: boolean("docs_ticket").notNull().default(false),
+    // When work on the OK to Board started: the deposit came in, or the owner started without one.
     dpAt: ts("dp_at"),
     otbIssuedAt: ts("otb_issued_at"),
     mandubStatus: text("mandub_status")
@@ -326,6 +332,7 @@ export const voaOrders = pgTable(
     index("voa_orders_booking_id_idx").on(t.bookingId),
     index("voa_orders_arrival_at_idx").on(t.arrivalAt),
     check("voa_orders_status_check", inList("status", VOA_STATUS)),
+    check("voa_orders_pay_plan_check", inList("pay_plan", PAY_PLANS)),
     check(
       "voa_orders_mandub_status_check",
       inList("mandub_status", MANDUB_STATUS),

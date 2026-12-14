@@ -3,7 +3,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui";
 import { SegmentFields } from "@/components/segment-fields";
 import { SubmitButton } from "@/components/submit-button";
 import type { VoaTier } from "@/lib/settings";
-import { VOA_AIRLINES } from "@/lib/status";
+import { PAY_PLAN_LABEL, VOA_AIRLINES } from "@/lib/status";
 import { VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 import { TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 
@@ -50,6 +50,14 @@ export function VoaFields({
           )
           .join(" · ")}
       </p>
+      {!v && (
+        <Field label="Cara bayar" hint="Bisa diganti lagi di halaman order.">
+          <Select name="payPlan" defaultValue="dp">
+            <option value="dp">{PAY_PLAN_LABEL.dp}</option>
+            <option value="akhir">{PAY_PLAN_LABEL.akhir}</option>
+          </Select>
+        </Field>
+      )}
       <Field label="Jadwal mendarat di Kairo" hint={VISA_SUBMISSION_RULE}>
         <Input
           name="arrivalAt"

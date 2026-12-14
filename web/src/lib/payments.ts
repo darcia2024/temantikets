@@ -64,7 +64,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
     const v = await tx.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, target.voaId) });
     if (v && p.kind === "dp" && (v.status === "konfirmasi" || v.status === "dokumen")) {
       await tx.update(schema.voaOrders).set({ status: "dp", dpAt: new Date(), updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
-      moved = " Status order jadi DP masuk.";
+      moved = v.payPlan === "akhir" ? " Status order jadi Diproses." : " Status order jadi DP masuk.";
     }
     if (v && p.kind !== "dp" && settled && v.status === "otb_terbit") {
       await tx.update(schema.voaOrders).set({ status: "lunas", updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
@@ -129,7 +129,8 @@ export async function stepBack(tx: Tx, target: PayTarget, settings: Settings): P
       await tx.delete(schema.agentLedger).where(and(eq(schema.agentLedger.voaId, v.id), eq(schema.agentLedger.kind, "komisi")));
       return " Status order kembali ke OTB terbit, poin dan komisinya ditarik.";
     }
-    if (v?.status === "dp" && bal.paid <= 0) {
+    // An order that is paid at the end is allowed to be in progress without money.
+    if (v?.status === "dp" && v.payPlan === "dp" && bal.paid <= 0) {
       const status = v.docsPassport && v.docsTicket ? "dokumen" : "konfirmasi";
       await tx.update(schema.voaOrders).set({ status, dpAt: null, updatedAt: now }).where(eq(schema.voaOrders.id, v.id));
       return " DP dibatalkan, status order ikut kembali.";

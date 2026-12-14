@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OrderProgress, shortSteps } from "@/components/order-progress";
+import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-progress";
 import { Check, Icon, OWNER_WA } from "@/components/public-shell";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
 import {
@@ -88,6 +88,26 @@ const STEP_INFO: Record<string, StepInfo> = {
     turn: "Ada yang mau ditanyakan?",
     now: "Order ini sudah dibatalkan. Chat kami kalau ada pertanyaan atau mau pesan lagi.",
     cta: { label: "Chat WhatsApp", ask: "saya mau tanya order" },
+  },
+};
+
+// VOA orders that are processed first and paid in one go after the OK to Board.
+const PAY_LATER_INFO: Record<string, StepInfo> = {
+  dokumen: {
+    turn: "Giliran kami bekerja.",
+    now: "Dokumen sudah lengkap dan kami cek. OK to Board segera kami urus.",
+    todo: "Pembayarannya sekaligus nanti, setelah OK to Board terbit.",
+  },
+  dp: {
+    turn: "Giliran kami bekerja.",
+    now: "Tim sedang mengurus OK to Board ke maskapai, biasanya 3-4 hari kerja.",
+    todo: "Tidak perlu apa-apa dulu. Pembayarannya sekaligus setelah OK to Board terbit.",
+  },
+  otb_terbit: {
+    turn: "Saatnya bayar.",
+    now: "OK to Board sudah terbit dan dikirim ke WhatsApp-mu.",
+    todo: "Lunasi tagihannya sebelum berangkat. Simpan file OTB di HP.",
+    cta: { label: "Bayar lewat WhatsApp", ask: "saya mau bayar order" },
   },
 };
 
@@ -191,7 +211,7 @@ export default async function LacakPage({
     ? r.student.issue
       ? ISSUE_INFO
       : STUDENT_INFO[r.status]
-    : STEP_INFO[r.status];
+    : ((r.payPlan === "akhir" && PAY_LATER_INFO[r.status]) || STEP_INFO[r.status]);
   const docs =
     r.status === "konfirmasi" && r.docs
       ? [
@@ -275,7 +295,11 @@ export default async function LacakPage({
       extra={
         !r.cancelled && (
           <OrderProgress
-            steps={shortSteps(r.steps.map((s) => s.key))}
+            steps={
+              r.payPlan
+                ? voaShortSteps(r.steps.map((s) => s.key), r.payPlan)
+                : shortSteps(r.steps.map((s) => s.key))
+            }
             current={r.status === "perubahan" ? "issued" : r.status}
             finished={finished}
             onDark

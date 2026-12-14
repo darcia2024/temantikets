@@ -9,7 +9,7 @@ import { Panel, SectionHeading } from "@/components/public-shell";
 import { getDb, schema } from "@/db";
 import { idParam } from "@/lib/form";
 import { requireMember } from "@/lib/member";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import { bookingStatusMeta, voaMeta } from "@/lib/status";
 import { fmtDateTime, routeTimeZone, TZ_CAIRO } from "@/lib/time";
 import { agentStepsFor, canAgentTrack, orderUpdates } from "@/lib/tracking";
 
@@ -56,7 +56,7 @@ export default async function AgentOrderPage({
           },
         ]
       : [
-          { l: "Status", v: voaStatusMeta[order.status].label },
+          { l: "Status", v: voaMeta(order).label },
           { l: "Jumlah", v: `${order.pax} orang` },
           {
             l: "Penerbangan",

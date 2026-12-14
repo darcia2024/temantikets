@@ -14,6 +14,7 @@ const PLACEHOLDERS: [RegExp, string][] = [
   [/^\/bayar\/[^/]+/, "/bayar/[token]"],
   [/^\/masuk\/[^/]+/, "/masuk/[token]"],
   [/^\/kwitansi\/[^/]+/, "/kwitansi/[token]"],
+  [/^\/invoice\/[^/]+/, "/invoice/[token]"],
   [/^\/lacak\/[^/]+/, "/lacak/[kode]"],
   [/^\/akun\/tiket\/[^/]+/, "/akun/tiket/[id]"],
   [/^\/akun\/agen\/order\/(tiket|voa)\/[^/]+/, "/akun/agen/order/$1/[id]"],

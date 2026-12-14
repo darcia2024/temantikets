@@ -1,6 +1,7 @@
 import type {
   BookingStatus,
   MandubStatus,
+  PayPlan,
   StudentVisaStatus,
   VoaStatus,
 } from "@/db/schema";
@@ -65,6 +66,27 @@ export const voaStatusMeta: Record<VoaStatus, Meta & { public: string }> = {
     public: "Selesai, selamat datang di Kairo",
   },
   batal: { label: "Batal", tone: "red", public: "Order dibatalkan" },
+};
+
+type VoaStage = { status: VoaStatus; payPlan: PayPlan };
+
+/** Status names of one VOA order. Without a deposit the "dp" step simply means "in progress". */
+export const voaMeta = (v: VoaStage): Meta & { public: string } =>
+  v.status === "dp" && v.payPlan === "akhir"
+    ? { label: "Diproses", tone: "amber", public: "OK to Board diproses" }
+    : voaStatusMeta[v.status];
+
+/** Going back to a deposit only makes sense before the work has started. */
+export const canChangePayPlan = (v: VoaStage, to: PayPlan) =>
+  v.payPlan !== to &&
+  (to === "akhir"
+    ? ["konfirmasi", "dokumen", "dp", "otb_terbit"]
+    : ["konfirmasi", "dokumen"]
+  ).includes(v.status);
+
+export const PAY_PLAN_LABEL: Record<PayPlan, string> = {
+  dp: "DP 50% dulu, sisanya setelah OTB terbit",
+  akhir: "Diproses dulu, bayar sekaligus setelah OTB terbit",
 };
 
 export const voaNext: Record<VoaStatus, VoaStatus[]> = {
@@ -152,7 +174,7 @@ export const bookingTodo: Partial<Record<BookingStatus, string>> = {
   perubahan: "Selesaikan perubahannya",
   berangkat: "Tutup kalau sudah sampai",
 };
-export const voaTodo: Partial<Record<VoaStatus, string>> = {
+const voaTodo: Partial<Record<VoaStatus, string>> = {
   konfirmasi: "Minta paspor + tiket PP",
   dokumen: "Tagih DP 50%",
   dp: "Proses OK to Board",
@@ -160,6 +182,12 @@ export const voaTodo: Partial<Record<VoaStatus, string>> = {
   lunas: "Siapkan Mandub",
   dijemput: "Tutup kalau sudah beres",
 };
+const VOA_TODO_AKHIR: Partial<Record<VoaStatus, string>> = {
+  dokumen: "Mulai proses OK to Board",
+  otb_terbit: "Kirim OTB, tagih semuanya",
+};
+export const voaTodoOf = (v: VoaStage) =>
+  (v.payPlan === "akhir" && VOA_TODO_AKHIR[v.status]) || voaTodo[v.status];
 export const studentTodo: Partial<Record<StudentVisaStatus, string>> = {
   konfirmasi: "Cek berkas",
   berkas: "Tagih pembayaran",

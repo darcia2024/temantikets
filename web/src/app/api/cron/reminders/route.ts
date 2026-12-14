@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { safeEqual } from "@/lib/auth";
 import { pushToOwner, type PushPayload } from "@/lib/push";
+import { voaMeta } from "@/lib/status";
 import { isVisaSubmissionTimely } from "@/lib/visa-policy";
 import {
   addBusinessDays,
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
         key: `otb:${v.id}:${v.status}`,
         payload: {
           title: `OK to Board mepet · ${name}`,
-          body: `${v.code} tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}, status masih ${v.status}`,
+          body: `${v.code} tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}, status masih ${voaMeta(v).label}`,
           url: `/admin/voa/${v.id}`,
         },
       });

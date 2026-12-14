@@ -147,14 +147,14 @@ export function PageHeader({
             const body = (
               <>
                 <span className="block text-sm text-white/90">{k.label}</span>
-                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl">
+                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-[1.75rem] lg:leading-tight">
                   {k.value}
                 </span>
                 {k.note && <span className="block text-xs text-white/85">{k.note}</span>}
               </>
             );
             return (
-              <li key={k.label} className="border-t border-white/30 pt-2.5">
+              <li key={k.label} className="border-t border-white/30 pt-2.5 lg:border-0 lg:pt-0">
                 {k.href ? (
                   <Link href={k.href} className="block hover:underline hover:underline-offset-4">
                     {body}
@@ -195,7 +195,7 @@ export function Tabs({
   return (
     <nav
       aria-label={label}
-      className={`flex gap-6 overflow-x-auto border-b border-ink/15 [scrollbar-width:none] lg:gap-8 ${className}`}
+      className={`tab-bar flex gap-6 overflow-x-auto border-b border-ink/15 [scrollbar-width:none] lg:gap-8 ${className}`}
     >
       {items.map((t) => (
         <Link

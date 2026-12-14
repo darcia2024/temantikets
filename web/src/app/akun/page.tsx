@@ -18,13 +18,13 @@ import {
   STUDENT_VISA_STEPS,
   studentVisaStatusMeta,
   VOA_PUBLIC_STEPS,
-  voaStatusMeta,
+  voaMeta,
 } from "@/lib/status";
 import { STUDENT_VISA_DOCS } from "@/lib/student-visa";
 import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
 import { appUrl, waLink } from "@/lib/wa";
-import { OrderProgress, shortSteps } from "@/components/order-progress";
+import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-progress";
 import { OrderTimeline } from "@/components/order-timeline";
 import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
@@ -130,7 +130,6 @@ function News({ items }: { items: OrderUpdateView[] }) {
 }
 
 const TICKET_PROGRESS = shortSteps(["hold", "dibayar", "issued", "berangkat", "selesai"]);
-const VOA_PROGRESS = shortSteps(VOA_PUBLIC_STEPS);
 const STUDENT_PROGRESS = shortSteps(STUDENT_VISA_STEPS);
 
 function OrderBlock({ kind, title, meta, badge, children }: { kind: string; title: ReactNode; meta: ReactNode; badge: ReactNode; children: ReactNode }) {
@@ -264,7 +263,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         key: `v${v.id}`,
         code: v.code,
         title: `VOA · ${v.pax} orang`,
-        label: voaStatusMeta[v.status].label,
+        label: voaMeta(v).label,
         href: `/lacak/${v.code}`,
       })),
     ...students
@@ -430,9 +429,9 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     kind="Visa on Arrival Mesir"
                     title={`${v.pax} orang`}
                     meta={`${v.arrivalAt ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} · ` : ""}${v.code}`}
-                    badge={<Badge tone={voaStatusMeta[v.status].tone}>{voaStatusMeta[v.status].public}</Badge>}
+                    badge={<Badge tone={voaMeta(v).tone}>{voaMeta(v).public}</Badge>}
                   >
-                    <OrderProgress steps={VOA_PROGRESS} current={v.status} />
+                    <OrderProgress steps={voaShortSteps(VOA_PUBLIC_STEPS, v.payPlan)} current={v.status} />
                     <Money line={line} />
                     <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
                       {[

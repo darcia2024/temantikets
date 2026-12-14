@@ -7,7 +7,7 @@ import { getDb, schema } from "@/db";
 import { fmtBoth, fmtCommission, orderCommissions, sumCommissions, type OrderCommission } from "@/lib/agents";
 import { getSettings } from "@/lib/settings";
 import { requireMember } from "@/lib/member";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import { bookingStatusMeta, voaMeta } from "@/lib/status";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
 import { agentStepsFor } from "@/lib/tracking";
 
@@ -160,7 +160,7 @@ export default async function AgentOrdersPage() {
       code: v.code,
       customer,
       status: v.status,
-      statusLabel: voaStatusMeta[v.status].label,
+      statusLabel: voaMeta(v).label,
       when: v.arrivalAt
         ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}`
         : `${v.pax} orang`,

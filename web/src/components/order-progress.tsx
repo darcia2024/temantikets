@@ -1,3 +1,5 @@
+import type { PayPlan } from "@/db/schema";
+
 /** Short step names for all three services, by status key. */
 export const STEP_SHORT: Record<string, string> = {
   konfirmasi: "Dipesan",
@@ -19,6 +21,12 @@ export const STEP_SHORT: Record<string, string> = {
 
 export const shortSteps = (keys: readonly string[]) =>
   keys.map((key) => ({ key, label: STEP_SHORT[key] ?? key }));
+
+/** VOA orders that are paid at the end have no deposit step. */
+export const voaShortSteps = (keys: readonly string[], plan: PayPlan) =>
+  shortSteps(keys).map((s) =>
+    s.key === "dp" && plan === "akhir" ? { ...s, label: "Diproses" } : s,
+  );
 
 /** Where the order stands: a segmented bar, with every step named from tablet up. */
 export function OrderProgress({

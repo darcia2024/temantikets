@@ -15,7 +15,7 @@
  */
 import { eq, inArray } from "drizzle-orm";
 import { getDb, schema, type Db } from "@/db";
-import type { Currency } from "@/db/schema";
+import type { Currency, PayPlan } from "@/db/schema";
 import type { Settings } from "./settings";
 import { convert } from "./suppliers";
 
@@ -77,6 +77,8 @@ export type OrderLine = {
   detail: string;
   airline: string | null;
   status: string;
+  /** VOA only: deposit first, or everything at the end. */
+  payPlan?: PayPlan;
   createdAt: Date;
   currency: Currency;
   total: number | null;
@@ -258,6 +260,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       customerId: o.customerId,
       customer,
       detail: `${o.pax} orang`,
+      payPlan: o.payPlan,
       airline: o.airline,
       status: o.status,
       createdAt: o.createdAt,

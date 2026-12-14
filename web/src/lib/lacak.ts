@@ -1,6 +1,6 @@
 import { count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { BookingStatus, FlightSegment } from "@/db/schema";
+import type { BookingStatus, FlightSegment, PayPlan } from "@/db/schema";
 import { ORDER_CODE } from "./codes";
 import { flightsToCairo, segmentInstant } from "./itinerary";
 import {
@@ -8,7 +8,7 @@ import {
   STUDENT_VISA_STEPS,
   studentVisaStatusMeta,
   VOA_PUBLIC_STEPS,
-  voaStatusMeta,
+  voaMeta,
 } from "./status";
 import { STUDENT_VISA_DOCS } from "./student-visa";
 import { orderUpdates, type OrderKind } from "./tracking";
@@ -28,7 +28,9 @@ export type LacakResult = {
   arrivalAt: string | null;
   /** VOA: which documents we already have. */
   docs: { passport: boolean; ticket: boolean } | null;
-  /** VOA: when the deposit was paid (OK to Board is due 3-4 working days later). */
+  /** VOA: deposit first, or everything at once after OK to Board. */
+  payPlan: PayPlan | null;
+  /** VOA: when work on the OK to Board started (it is due 3-4 working days later). */
   dpAt: string | null;
   flightNo: string | null;
   /** Flights from home to Cairo, transits included (never the return flight). Empty when not filled in. */
@@ -141,16 +143,17 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     pax: v.pax,
     people: await peopleOf("voa", v.id),
     status: v.status,
-    statusLabel: voaStatusMeta[v.status].public,
+    statusLabel: voaMeta(v).public,
     cancelled: v.status === "batal",
     steps: VOA_PUBLIC_STEPS.map((s, i) => ({
       key: s,
-      label: voaStatusMeta[s].public,
+      label: voaMeta({ status: s, payPlan: v.payPlan }).public,
       done: idx >= 0 && i < idx,
       current: i === idx,
     })),
     arrivalAt: v.arrivalAt?.toISOString() ?? null,
     docs: { passport: v.docsPassport, ticket: v.docsTicket },
+    payPlan: v.payPlan,
     dpAt: v.dpAt?.toISOString() ?? null,
     flightNo: v.flightNo,
     flights: await voaFlights(v),
@@ -193,6 +196,7 @@ async function lacakStudent(code: string): Promise<LacakResult | null> {
     })),
     arrivalAt: null,
     docs: null,
+    payPlan: null,
     dpAt: null,
     flightNo: null,
     flights: [],
@@ -251,6 +255,7 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     })),
     arrivalAt: null,
     docs: null,
+    payPlan: null,
     dpAt: null,
     flightNo: null,
     flights: flightsToCairo(b.segments),
