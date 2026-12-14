@@ -157,7 +157,7 @@ export default async function CustomerPage({
           </span>
         </div>
         {pointRows.length > 0 && (
-          <ul className="divide-y divide-gray-100 text-xs">
+          <ul className="divide-y divide-ink/15 text-xs">
             {pointRows.map((r) => (
               <li key={r.id} className="flex justify-between py-1.5">
                 <span>
@@ -180,7 +180,7 @@ export default async function CustomerPage({
         >
           <select
             name="kind"
-            className="rounded-xl px-2 py-2.5 ring-1 ring-gray-300"
+            className="rounded-xl px-2 py-2.5 ring-1 ring-ink/30"
             defaultValue="tukar"
           >
             <option value="tukar">Tukar</option>
@@ -231,7 +231,7 @@ export default async function CustomerPage({
           ulang.
         </Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {pax.map((p) => {
             const warn = passportWarning(p.passportExpiry, null);
             return (
@@ -262,7 +262,7 @@ export default async function CustomerPage({
                         key={f.shareToken}
                         href={`/f/${f.shareToken}`}
                         target="_blank"
-                        className="mr-2 text-xs text-brand-600 underline"
+                        className="mr-2 text-xs text-brand-700 underline"
                       >
                         Foto paspor: {f.filename}
                       </a>
@@ -289,7 +289,7 @@ export default async function CustomerPage({
           })}
         </Card>
       )}
-      <details className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-3 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-brand-600">
           + Tambah penumpang
         </summary>
@@ -303,12 +303,12 @@ export default async function CustomerPage({
       {bookings.length === 0 ? (
         <Empty>Belum ada booking.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {bookings.map((b) => (
             <Link
               key={b.id}
               href={`/admin/tiket/${b.id}`}
-              className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+              className="flex items-center justify-between px-4 py-3 hover:text-brand-700"
             >
               <div>
                 <p className="font-medium">
@@ -330,12 +330,12 @@ export default async function CustomerPage({
       {voas.length === 0 ? (
         <Empty>Belum ada order VOA.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {voas.map((v) => (
             <Link
               key={v.id}
               href={`/admin/voa/${v.id}`}
-              className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+              className="flex items-center justify-between px-4 py-3 hover:text-brand-700"
             >
               <div>
                 <p className="font-medium">{v.code}</p>
@@ -349,7 +349,7 @@ export default async function CustomerPage({
         </Card>
       )}
 
-      <details className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah data customer
         </summary>

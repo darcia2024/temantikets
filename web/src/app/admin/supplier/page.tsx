@@ -31,7 +31,7 @@ export default async function SuppliersPage({
           supaya saldo deposit terpantau.
         </Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="[&>:first-child_.flat-block]:border-t-0">
           {rows.map((s) => {
             const bal = balances.get(s.id) ?? 0;
             const low = s.lowBalance != null && bal < s.lowBalance;
@@ -41,7 +41,7 @@ export default async function SuppliersPage({
                 href={`/admin/supplier/${s.id}`}
                 className="block"
               >
-                <Card className={low ? "ring-2 ring-red-300" : ""}>
+                <Card>
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold">
@@ -70,7 +70,7 @@ export default async function SuppliersPage({
           })}
         </div>
       )}
-      <details className="mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-4 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-brand-700">
           + Tambah supplier
         </summary>

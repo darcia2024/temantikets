@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { getDb, schema } from "@/db";
 import { PushToggle } from "@/components/push-toggle";
+import { Tabs } from "@/components/ui";
 import { delta, monthKpi, recentActivity, topAgents } from "@/lib/dashboard";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
@@ -24,7 +25,7 @@ import {
 import { supplierBalances } from "@/lib/suppliers";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
 
-export const metadata = { title: "Ops Center" };
+export const metadata = { title: "Beranda" };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -36,15 +37,6 @@ const rpShort = (n: number) =>
     : Math.abs(n) >= 1e6
       ? `Rp ${(n / 1e6).toFixed(1).replace(".", ",")} jt`
       : `Rp ${Math.round(n).toLocaleString("id-ID")}`;
-
-const initials = (name: string) =>
-  name
-    .replace(/\(.*?\)/g, "")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
 
 /** "45 mnt", "5 jam", "3 hari", or "lewat" once the moment has passed. */
 function shortLeft(ms: number) {
@@ -78,130 +70,58 @@ const timeIn = (d: Date, tz: string) =>
 
 /* ---------- small pieces ---------- */
 
-function Avatars({ names }: { names: string[] }) {
-  return (
-    <span className="flex">
-      {names.slice(0, 3).map((n, i) => (
-        <span
-          key={i}
-          className="-ml-1.5 grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-800 ring-2 ring-white first:ml-0"
-        >
-          {n}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function SectionHead({
-  title,
-  count,
-  right,
-}: {
-  title: string;
-  count?: number;
-  right?: ReactNode;
-}) {
+function SectionHead({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="text-lg font-semibold tracking-tight">
-        {title}
-        {count != null && (
-          <sup className="ml-1 text-xs font-medium text-ink/55">{count}</sup>
-        )}
-      </h2>
+      <h2 className="text-lg font-bold leading-tight lg:text-xl">{title}</h2>
       {right}
     </div>
   );
 }
 
-type CardItem = {
+type ActionItem = {
   key: string;
   href: string;
   label: string;
   title: string;
   big: string;
-  chip: string;
-  chipIcon?: "clock" | "check" | "user";
-  people?: string[];
+  note: string;
   hot?: boolean;
 };
 
-const ICON: Record<NonNullable<CardItem["chipIcon"]>, string> = {
-  clock: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
-  check: "M20 6 9 17l-5-5",
-  user: "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
-};
+const ROW = "flex items-center justify-between gap-4 py-3 hover:text-brand-700";
 
-/** A card in the "Perlu tindakan" and "Jadwal terdekat" rows. */
-function OrderCard({ c }: { c: CardItem }) {
+/** One thing to do: who and what on the left, how urgent or how much on the right. */
+function ActionRow({ c }: { c: ActionItem }) {
   return (
-    <Link
-      href={c.href}
-      className={`flex w-[78%] shrink-0 snap-start flex-col justify-between rounded-3xl p-4 transition hover:-translate-y-0.5 sm:w-[46%] lg:w-auto ${
-        c.hot ? "bg-brand-300 text-brand-900" : "bg-white text-ink"
-      }`}
-    >
-      <div>
-        <p
-          className={`truncate text-xs ${c.hot ? "text-brand-900/80" : "text-ink/60"}`}
-        >
-          {c.label}
-        </p>
-        <div className="mt-1 flex items-start justify-between gap-3">
-          <p className="min-w-0 truncate font-semibold">{c.title}</p>
-          <p className="shrink-0 text-2xl font-semibold leading-none tracking-tight tabular-nums">
-            {c.big}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-between gap-2">
-        {c.people?.length ? <Avatars names={c.people} /> : <span />}
-        <span
-          className={`inline-flex min-w-0 items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
-            c.hot ? "ring-brand-900/40" : "text-ink/70 ring-ink/15"
-          }`}
-        >
-          {c.chipIcon && (
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d={ICON[c.chipIcon]} />
-            </svg>
-          )}
-          <span className="truncate">{c.chip}</span>
+    <li>
+      <Link
+        href={c.href}
+        className={c.hot ? ROW.replace(" hover:text-brand-700", "") : ROW}
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">{c.title}</span>
+          <span
+            className={`block truncate text-sm ${c.hot ? "" : "text-ink/65"}`}
+          >
+            {c.label}
+          </span>
         </span>
-      </div>
-    </Link>
+        <span className="shrink-0 text-right">
+          <span className="block font-bold tabular-nums">{c.big}</span>
+          <span
+            className={`block text-sm tabular-nums ${c.hot ? "" : "text-ink/65"}`}
+          >
+            {c.note}
+          </span>
+        </span>
+      </Link>
+    </li>
   );
 }
 
-function AddCard({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="grid w-[40%] shrink-0 snap-start place-items-center rounded-3xl border-2 border-dashed border-brand-200 p-4 text-center text-sm font-medium text-brand-800 transition hover:bg-white sm:w-[30%] lg:w-auto"
-    >
-      <span>
-        <span className="mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-full bg-white text-xl leading-none">
-          +
-        </span>
-        {label}
-      </span>
-    </Link>
-  );
-}
-
-const ROW_SCROLL =
-  "-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0";
+const textLink =
+  "text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700";
 
 /* ---------- the page ---------- */
 
@@ -210,19 +130,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   const kerja = ["voa", "request", "tiket"].includes(String(sp.kerja))
     ? (String(sp.kerja) as "voa" | "request" | "tiket")
     : null;
-  const panel = ["agenda", "aktivitas"].includes(String(sp.panel))
-    ? (String(sp.panel) as "agenda" | "aktivitas")
-    : "statistik";
-  const link = (over: Record<string, string>) => {
-    const q = new URLSearchParams({
-      ...(kerja ? { kerja } : {}),
-      ...(panel !== "statistik" ? { panel } : {}),
-      ...over,
-    });
-    for (const [k, v] of [...q]) if (!v) q.delete(k);
-    const s = q.toString();
-    return `/admin${s ? `?${s}` : ""}`;
-  };
 
   const db = await getDb();
   const settings = await getSettings();
@@ -394,8 +301,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   );
 
   // ---- Perlu tindakan: what can't wait, most urgent first.
-  const actions: CardItem[] = [
-    ...holds.map(({ b, name }): CardItem => {
+  const actions: ActionItem[] = [
+    ...holds.map(({ b, name }): ActionItem => {
       const left = b.timeLimitAt
         ? b.timeLimitAt.getTime() - now.getTime()
         : Infinity;
@@ -405,15 +312,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         label: `HOLD · ${b.airline ?? b.route}`,
         title: name,
         big: Number.isFinite(left) ? shortLeft(left) : "—",
-        chip: b.timeLimitAt
+        note: b.timeLimitAt
           ? `batas ${timeIn(b.timeLimitAt, WIB)} WIB`
           : b.code,
-        chipIcon: "clock",
-        people: [initials(name)],
         hot: left < 6 * HOUR,
       };
     }),
-    ...proofs.map(({ p, bookingCode, voaCode }): CardItem => ({
+    ...proofs.map(({ p, bookingCode, voaCode }): ActionItem => ({
       key: `p${p.id}`,
       href: p.bookingId
         ? `/admin/tiket/${p.bookingId}`
@@ -421,46 +326,41 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       label: "Bukti transfer masuk",
       title: bookingCode ?? voaCode ?? "Order",
       big: fmtMoney(p.amount, p.currency),
-      chip: "Cek mutasi",
-      chipIcon: "check",
-      people: p.payerName ? [initials(p.payerName)] : [],
+      note: "Cek mutasi",
       hot: true,
     })),
-    ...paidNotIssued.map(({ b, name }): CardItem => ({
+    ...paidNotIssued.map(({ b, name }): ActionItem => ({
       key: `i${b.id}`,
       href: `/admin/tiket/${b.id}`,
       label: `Sudah bayar · ${b.airline ?? b.route}`,
       title: name,
       big: "Issue",
-      chip: b.code,
-      people: [initials(name)],
+      note: b.code,
     })),
-    ...openChanges.map(({ c, code, name }): CardItem => ({
+    ...openChanges.map(({ c, code, name }): ActionItem => ({
       key: `c${c.id}`,
       href: `/admin/tiket/${c.bookingId}`,
       label: c.kind === "refund" ? "Refund" : "Reschedule",
       title: name,
       big: c.status === "diajukan" ? "Baru" : "Proses",
-      chip: code,
-      people: [initials(name)],
+      note: code,
     })),
-    ...lowSuppliers.map((s): CardItem => ({
+    ...lowSuppliers.map((s): ActionItem => ({
       key: `s${s.id}`,
       href: `/admin/supplier/${s.id}`,
       label: "Deposit supplier menipis",
       title: s.name,
       big: fmtMoney(balances.get(s.id) ?? 0, s.currency),
-      chip: `batas ${fmtMoney(s.lowBalance, s.currency)}`,
+      note: `batas ${fmtMoney(s.lowBalance, s.currency)}`,
       hot: true,
     })),
-    ...requests.map((r): CardItem => ({
+    ...requests.map((r): ActionItem => ({
       key: `r${r.id}`,
       href: "/admin/request",
       label: `Request · ${r.route.replace("-", "→")}`,
       title: r.name,
       big: `${r.pax} org`,
-      chip: r.code,
-      people: [initials(r.name)],
+      note: r.code,
     })),
   ].sort((a, b) => Number(!!b.hot) - Number(!!a.hot));
 
@@ -473,7 +373,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     label: string;
     title: string;
     tz: string;
-    people: string[];
   };
   const flights: Flight[] = [
     ...weekFlights.map(({ b, name }): Flight => ({
@@ -484,7 +383,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       label: `${b.segments?.[0]?.flightNo ?? b.airline ?? "Tiket"} · ${b.route.replace("-", "→")}`,
       title: name,
       tz: routeTimeZone(b.route),
-      people: [initials(name)],
     })),
     ...weekArrivals.map(({ v, name }): Flight => ({
       key: `v${v.id}`,
@@ -494,12 +392,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       label: `${v.flightNo ?? v.airline ?? "VOA"} · tiba CAI`,
       title: v.pax > 1 ? `${name} +${v.pax - 1}` : name,
       tz: TZ_CAIRO,
-      people: [initials(name)],
     })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
-  const upcoming = flights.filter(
-    (f) => f.at.getTime() >= now.getTime() - 2 * HOUR,
-  );
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart.getTime() + i * DAY + 12 * HOUR);
     const key = dayKey(d);
@@ -531,7 +425,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     path: string;
     title: string;
     step?: string;
-    people: string[];
     when: string;
     next: string;
   };
@@ -549,7 +442,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         path: `VOA · ${v.airline ?? "maskapai belum diisi"} · ${voaStatusMeta[v.status].label}`,
         title: `${name} · ${v.pax} org`,
         step: `${VOA_PUBLIC_STEPS.indexOf(v.status) + 1}/${VOA_PUBLIC_STEPS.length}`,
-        people: [initials(name)],
         when: v.arrivalAt ? fmtDate(v.arrivalAt, TZ_CAIRO) : "—",
         next: voaAction[v.status] ?? "",
       })),
@@ -562,7 +454,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         href: "/admin/request",
         path: `Request · ${r.route.replace("-", "→")} · ${r.returnDate ? "pulang-pergi" : "sekali jalan"}`,
         title: `${r.name} · ${r.pax} org`,
-        people: [initials(r.name)],
         when: fmtDate(r.departDate),
         next: r.wantsVoa ? "Kirim penawaran + VOA" : "Kirim penawaran",
       })),
@@ -576,7 +467,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         path: `Tiket · ${b.route.replace("-", "→")} · ${b.airline ?? "-"}`,
         title: name,
         step: `${ticketStep[b.status] ?? 1}/4`,
-        people: [initials(name)],
         when: b.departAt ? fmtDate(b.departAt, routeTimeZone(b.route)) : "—",
         next: bookingStatusMeta[b.status].label,
       })),
@@ -608,459 +498,291 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     ? Math.round((kpi.ticketMargin / kpi.ticketRevenue) * 100)
     : null;
 
-  return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]">
-      {/* ================= main column ================= */}
-      <div className="min-w-0 space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
-              {greeting}, Owner
-            </h1>
-            <p className="mt-1 text-sm text-ink/65">
-              {todayLong} ·{" "}
-              {actions.length
-                ? `${actions.length} hal perlu tindakan`
-                : "tidak ada yang mendesak"}
-            </p>
-          </div>
-          <div className="flex gap-5">
-            {[
-              { href: "/admin/tiket", l: "Tiket", n: activeTickets.length },
-              { href: "/admin/voa", l: "VOA", n: voas.length },
-            ].map((s) => (
-              <Link
-                key={s.href}
-                href={s.href}
-                className="group flex items-center gap-2 text-lg font-semibold"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-brand-700 transition group-hover:bg-brand-200">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M7 17 17 7M8 7h9v9" />
-                  </svg>
-                </span>
-                {s.l}
-                <sup className="text-xs font-medium text-ink/55">{s.n}</sup>
-              </Link>
-            ))}
-          </div>
-        </header>
+  const hot = actions.filter((c) => c.hot).slice(0, 5);
+  const rest = actions.filter((c) => !c.hot).slice(0, 5);
+  const hidden = actions.length - hot.length - rest.length;
+  const figures = [
+    {
+      href: "/admin/laporan",
+      label: "Uang masuk bulan ini",
+      value: rpShort(kpi.cashIn),
+      note:
+        cashIn == null
+          ? "semua mata uang"
+          : cashIn === 0
+            ? "sama dengan bulan lalu"
+            : `${cashIn > 0 ? "naik" : "turun"} ${Math.abs(cashIn)}% dari bulan lalu`,
+    },
+    {
+      href: "/admin/laporan",
+      label: "Margin tiket bulan ini",
+      value: rpShort(kpi.ticketMargin),
+      note:
+        marginPct == null ? "belum ada tiket" : `${marginPct}% dari penjualan`,
+    },
+    {
+      href: "/admin/tiket",
+      label: "Tiket berjalan",
+      value: String(activeTickets.length),
+      note: `${kpi.tickets} terjual bulan ini`,
+    },
+    {
+      href: "/admin/voa",
+      label: "VOA berjalan",
+      value: String(voas.length),
+      note: `${kpi.voaPax} orang bulan ini`,
+    },
+  ];
 
+  return (
+    <>
+      <header className="page-band mb-7 pb-8 pt-2 text-white lg:mb-12 lg:pb-14 lg:pt-9">
+        <h1 className="text-2xl font-bold leading-[1.15] lg:text-4xl">
+          {greeting}, Owner.
+        </h1>
+        <p className="mt-1 text-white/90 lg:mt-2">
+          {todayLong}.{" "}
+          {actions.length
+            ? `${actions.length} hal perlu tindakan.`
+            : "Tidak ada yang mendesak."}
+        </p>
+        <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:mt-8 lg:grid-cols-4 lg:gap-x-8">
+          {figures.map((k) => (
+            <li key={k.label} className="border-t border-white/30 pt-2.5">
+              <Link href={k.href} className="block">
+                <span className="block text-sm text-white/90">{k.label}</span>
+                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl">
+                  {k.value}
+                </span>
+                <span className="block text-xs text-white/85">{k.note}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </header>
+
+      <div className="grid gap-9 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-12">
         <section>
           <SectionHead
             title="Perlu tindakan"
-            count={actions.length}
             right={
               cash.length > 0 && (
-                <Link
-                  href="/admin/kas"
-                  className="text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {cash.length} tunai belum disetor →
+                <Link href="/admin/kas" className={textLink}>
+                  {cash.length} tunai belum disetor
                 </Link>
               )
             }
           />
-          <div className={ROW_SCROLL}>
-            {actions.slice(0, 5).map((c) => (
-              <OrderCard key={c.key} c={c} />
-            ))}
-            {actions.length === 0 && (
-              <p className="flex w-full shrink-0 items-center rounded-3xl bg-white p-5 text-sm text-ink/70 lg:col-span-2">
-                Tidak ada yang mendesak. Alhamdulillah.
-              </p>
-            )}
-            <AddCard href="/admin/voa/baru" label="Order VOA" />
-          </div>
-          {actions.length > 5 && (
-            <p className="mt-2 text-sm text-ink/60">
-              +{actions.length - 5} lagi di daftar kerja dan halaman Tiket.
+          {hot.length > 0 && (
+            <ul className="divide-y divide-navy/15 rounded-xl bg-brand-200 px-4 py-1 text-navy">
+              {hot.map((c) => (
+                <ActionRow key={c.key} c={c} />
+              ))}
+            </ul>
+          )}
+          {rest.length > 0 && (
+            <ul
+              className={`divide-y divide-ink/15 ${hot.length ? "mt-1" : "border-t border-ink/15"}`}
+            >
+              {rest.map((c) => (
+                <ActionRow key={c.key} c={c} />
+              ))}
+            </ul>
+          )}
+          {actions.length === 0 && (
+            <p className="border-t border-ink/15 pt-4 text-ink/70">
+              Tidak ada yang mendesak. Alhamdulillah.
+            </p>
+          )}
+          {hidden > 0 && (
+            <p className="border-t border-ink/15 pt-3 text-sm text-ink/65">
+              {hidden} lagi ada di daftar kerja di bawah.
             </p>
           )}
         </section>
 
-        <section>
-          <SectionHead title="Jadwal terdekat" count={upcoming.length} />
-          <div className={ROW_SCROLL}>
-            {upcoming.slice(0, 3).map((f, i) => (
-              <OrderCard
-                key={f.key}
-                c={{
-                  key: f.key,
-                  href: f.href,
-                  label: f.label,
-                  title: f.title,
-                  big: weekday(f.at, f.tz),
-                  chip: `${timeIn(f.at, f.tz)} ${f.tz === TZ_CAIRO ? "Kairo" : "WIB"}`,
-                  chipIcon: f.kind === "arr" ? "user" : "clock",
-                  people: f.people,
-                  hot: i === 0,
-                }}
-              />
-            ))}
-            {upcoming.length === 0 && (
-              <p className="flex w-full shrink-0 items-center rounded-3xl bg-white p-5 text-sm text-ink/70 lg:col-span-3">
-                Tidak ada keberangkatan atau kedatangan 7 hari ke depan.
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section>
-          <SectionHead title="Daftar kerja" count={tab.rows.length} />
-          <nav
-            aria-label="Daftar kerja"
-            className="mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none]"
-          >
-            {tabs.map((t) => (
-              <Link
-                key={t.id}
-                href={link({ kerja: t.id })}
-                aria-current={t.id === tab.id ? "page" : undefined}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
-                  t.id === tab.id
-                    ? "bg-brand-200 text-brand-900"
-                    : "bg-white text-ink/70 hover:text-ink"
-                }`}
-              >
-                {t.label}
+        {/* Beside the lists on desktop; right after the urgent items on phones. */}
+        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <SectionHead title="Jadwal 7 hari" />
+          <ol className="grid grid-cols-7 border-y border-ink/15 py-2 text-center">
+            {days.map((d) => (
+              <li key={d.key} className="relative pb-2.5">
+                <span className="block text-xs text-ink/65">{d.name}</span>
                 <span
-                  className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs ${
-                    t.id === tab.id
-                      ? "bg-white text-brand-900"
-                      : "bg-brand-50 text-ink/70"
-                  }`}
+                  className={`mx-auto mt-0.5 grid h-8 w-8 place-items-center rounded-full font-semibold tabular-nums ${d.key === todayKey ? "bg-brand-300 text-navy" : ""}`}
                 >
-                  {t.rows.length}
+                  {d.date}
                 </span>
-              </Link>
+                {d.items.length > 0 && (
+                  <span
+                    aria-label={`${d.items.length} penerbangan`}
+                    className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-brand-600"
+                  />
+                )}
+              </li>
             ))}
-          </nav>
-          {tab.rows.length === 0 ? (
-            <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
-              Kosong. Semua beres.
+          </ol>
+          {flights.length === 0 ? (
+            <p className="pt-3 text-sm text-ink/65">
+              Tidak ada keberangkatan atau kedatangan 7 hari ke depan.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-ink/15">
+              {flights.slice(0, 8).map((f) => (
+                <li key={f.key}>
+                  <Link href={f.href} className={ROW}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">
+                        {f.title}
+                      </span>
+                      <span className="block truncate text-sm text-ink/65">
+                        {f.kind === "dep" ? "Berangkat" : "Tiba"} {f.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right text-sm tabular-nums">
+                      <span className="block font-semibold">
+                        {weekday(f.at, f.tz)} {timeIn(f.at, f.tz)}
+                      </span>
+                      <span className="block text-ink/65">
+                        {f.tz === TZ_CAIRO ? "Kairo" : "WIB"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-6">
+            <PushToggle
+              vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
+            />
+          </div>
+        </aside>
+
+        <section className="min-w-0">
+          <SectionHead title="Daftar kerja" />
+          <Tabs
+            label="Daftar kerja"
+            items={tabs.map((t) => ({
+              href: `/admin?kerja=${t.id}`,
+              label: `${t.label} (${t.rows.length})`,
+              active: t.id === tab.id,
+            }))}
+          />
+          {tab.rows.length === 0 ? (
+            <p className="pt-4 text-ink/70">Kosong. Semua beres.</p>
+          ) : (
+            <ul className="divide-y divide-ink/15">
               {tab.rows.slice(0, 8).map((r) => (
                 <li key={r.key}>
-                  <Link
-                    href={r.href}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-3xl bg-white px-4 py-3 transition hover:ring-2 hover:ring-brand-200 sm:grid-cols-[minmax(0,1fr)_3.5rem_4.5rem_5.5rem_1rem] sm:px-5"
-                  >
+                  <Link href={r.href} className={ROW}>
                     <span className="min-w-0">
-                      <span className="block truncate text-xs text-ink/60">
-                        {r.path}
-                      </span>
                       <span className="block truncate font-semibold">
                         {r.title}
                       </span>
-                      <span className="block truncate text-xs text-brand-800 sm:hidden">
-                        {r.next} · {r.when}
+                      <span className="block truncate text-sm text-ink/65">
+                        {r.path}
                       </span>
                     </span>
-                    <span className="hidden text-sm tabular-nums text-ink/65 sm:block">
-                      {r.step ?? ""}
+                    <span className="shrink-0 text-right text-sm">
+                      <span className="block font-semibold">{r.next}</span>
+                      <span className="block tabular-nums text-ink/65">
+                        {r.when}
+                        {r.step ? `, tahap ${r.step}` : ""}
+                      </span>
                     </span>
-                    <span className="hidden sm:block">
-                      <Avatars names={r.people} />
-                    </span>
-                    <span className="hidden text-right text-sm text-ink/65 sm:block">
-                      {r.when}
-                    </span>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden
-                      className="text-ink/40"
-                    >
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
           {tab.rows.length > 8 && (
-            <Link
-              href={
-                tab.id === "request"
-                  ? "/admin/request"
-                  : tab.id === "voa"
-                    ? "/admin/voa"
-                    : "/admin/tiket"
-              }
-              className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline"
-            >
-              Lihat semua {tab.rows.length} →
-            </Link>
+            <p className="border-t border-ink/15 pt-3">
+              <Link
+                href={
+                  tab.id === "request"
+                    ? "/admin/request"
+                    : tab.id === "voa"
+                      ? "/admin/voa"
+                      : "/admin/tiket"
+                }
+                className={textLink}
+              >
+                Lihat semua {tab.rows.length}
+              </Link>
+            </p>
           )}
         </section>
       </div>
 
-      {/* ================= right rail ================= */}
-      <aside className="min-w-0 space-y-5 lg:border-l lg:border-brand-100 lg:pl-6">
-        <nav aria-label="Panel" className="flex gap-1.5">
-          {(
-            [
-              { id: "agenda", l: "Agenda" },
-              { id: "aktivitas", l: "Aktivitas" },
-              { id: "statistik", l: "Statistik" },
-            ] as const
-          ).map((p) => (
-            <Link
-              key={p.id}
-              href={link({ panel: p.id === "statistik" ? "" : p.id })}
-              aria-current={p.id === panel ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                p.id === panel
-                  ? "bg-brand-200 text-brand-900"
-                  : "bg-white text-ink/70 hover:text-ink"
-              }`}
-            >
-              {p.l}
-            </Link>
-          ))}
-        </nav>
-
-        {panel === "statistik" && (
-          <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-              <Link
-                href="/admin/laporan"
-                className="rounded-3xl bg-brand-300 p-5 text-brand-900 transition hover:-translate-y-0.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">Uang masuk</p>
-                  <span className="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-brand-900/40">
-                    {cashIn == null
-                      ? "bulan ini"
-                      : `${cashIn >= 0 ? "+" : ""}${cashIn}%`}
-                  </span>
-                </div>
-                <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">
-                  {rpShort(kpi.cashIn)}
-                </p>
-                <p className="text-xs text-brand-900/80">
-                  bulan ini, semua mata uang
-                </p>
+      <div className="mt-10 grid gap-9 lg:mt-16 lg:grid-cols-2 lg:gap-14">
+        <section>
+          <SectionHead
+            title="Agen terbaik bulan ini"
+            right={
+              <Link href="/admin/pantau?t=agen" className={textLink}>
+                Semua
               </Link>
-              <Link
-                href="/admin/laporan"
-                className="rounded-3xl bg-brand-100 p-5 text-brand-900 transition hover:-translate-y-0.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">Margin tiket</p>
-                  {marginPct != null && (
-                    <span className="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-brand-900/40">
-                      {marginPct}%
+            }
+          />
+          {agents.length === 0 ? (
+            <p className="border-t border-ink/15 pt-4 text-sm text-ink/65">
+              Belum ada komisi agen bulan ini.
+            </p>
+          ) : (
+            <ol className="divide-y divide-ink/15 border-t border-ink/15">
+              {agents.map((a) => (
+                <li key={a.id}>
+                  <Link href={`/admin/customer/${a.id}`} className={ROW}>
+                    <span className="min-w-0 truncate font-semibold">
+                      {a.name}
                     </span>
-                  )}
-                </div>
-                <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">
-                  {rpShort(kpi.ticketMargin)}
-                </p>
-                <p className="text-xs text-brand-900/80">
-                  {kpi.tickets} tiket · {kpi.voaPax} orang VOA
-                </p>
-              </Link>
-            </div>
-
-            <div className="rounded-3xl bg-white p-4">
-              <p className="font-semibold">Jadwal 7 hari</p>
-              <div className="mt-3 grid grid-cols-7 gap-1 text-center">
-                {days.map((d) => (
-                  <div
-                    key={d.key}
-                    className={`rounded-full py-1.5 ${d.key === todayKey ? "bg-brand-200 text-brand-900" : "text-ink/65"}`}
-                  >
-                    <span className="block text-[11px]">{d.name}</span>
-                    <span className="block text-sm font-semibold tabular-nums text-ink">
-                      {d.date}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="relative mt-2 grid h-40 grid-cols-7 gap-1">
-                {days.map((d) => (
-                  <div key={d.key} className="relative rounded-lg bg-brand-50">
-                    {d.items.map((f) => (
-                      <Link
-                        key={f.key}
-                        href={f.href}
-                        title={`${f.label} · ${f.title} · ${timeIn(f.at, f.tz)} ${f.tz === TZ_CAIRO ? "Kairo" : "WIB"}`}
-                        className={`absolute inset-x-1 h-5 rounded-md ${f.kind === "dep" ? "bg-brand-400" : "bg-brand-200 ring-1 ring-brand-300"}`}
-                        style={{
-                          top: `calc(${(hourIn(f.at) / 24) * 100}% - 4px)`,
-                        }}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/65">
-                <span className="flex gap-3">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-brand-400" />{" "}
-                    Berangkat
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-brand-200 ring-1 ring-brand-300" />{" "}
-                    Tiba Kairo
-                  </span>
-                </span>
-                <span>jam WIB, 00-24</span>
-              </div>
-              <p className="mt-3 text-lg font-semibold">
-                Total: {flights.length} penerbangan
-              </p>
-            </div>
-          </>
-        )}
-
-        {panel === "agenda" && (
-          <div className="space-y-4">
-            {days.filter((d) => d.items.length).length === 0 && (
-              <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
-                Tidak ada jadwal 7 hari ke depan.
-              </p>
-            )}
-            {days
-              .filter((d) => d.items.length)
-              .map((d) => (
-                <div key={d.key}>
-                  <p className="mb-2 text-sm font-semibold">
-                    {d.name}, {d.date}
-                    {d.key === todayKey && (
-                      <span className="ml-2 font-normal text-brand-700">
-                        hari ini
+                    <span className="shrink-0 text-right text-sm">
+                      <span className="block font-semibold tabular-nums">
+                        {rpShort(a.idr)}
                       </span>
-                    )}
-                  </p>
-                  <ul className="space-y-2">
-                    {d.items.map((f) => (
-                      <li key={f.key}>
-                        <Link
-                          href={f.href}
-                          className="flex items-center gap-3 rounded-2xl bg-white p-3 hover:ring-2 hover:ring-brand-200"
-                        >
-                          <span
-                            className={`h-9 w-1.5 shrink-0 rounded-full ${f.kind === "dep" ? "bg-brand-400" : "bg-brand-200"}`}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">
-                              {f.title}
-                            </span>
-                            <span className="block truncate text-xs text-ink/60">
-                              {f.label}
-                            </span>
-                          </span>
-                          <span className="text-sm font-medium tabular-nums">
-                            {timeIn(f.at, f.tz)}
-                            <span className="block text-right text-[11px] font-normal text-ink/55">
-                              {f.tz === TZ_CAIRO ? "Kairo" : "WIB"}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                      <span className="block text-ink/65">
+                        {a.orders} order
+                      </span>
+                    </span>
+                  </Link>
+                </li>
               ))}
-          </div>
-        )}
-
-        {panel === "aktivitas" && (
-          <div className="space-y-5">
-            <div className="rounded-3xl bg-white p-4">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">Agen terbaik bulan ini</p>
-                <Link
-                  href="/admin/pantau?t=agen"
-                  className="text-xs font-medium text-brand-700 hover:underline"
-                >
-                  Semua
-                </Link>
-              </div>
-              {agents.length === 0 ? (
-                <p className="mt-3 text-sm text-ink/65">
-                  Belum ada komisi agen bulan ini.
+            </ol>
+          )}
+        </section>
+        <section>
+          <SectionHead
+            title="Aktivitas terbaru"
+            right={
+              <Link href="/admin/audit" className={textLink}>
+                Audit log
+              </Link>
+            }
+          />
+          <ul className="divide-y divide-ink/15 border-t border-ink/15">
+            {activity.map((a) => (
+              <li key={a.id} className="py-3 text-sm">
+                <p className="truncate font-semibold">
+                  {a.href ? (
+                    <Link href={a.href} className="hover:text-brand-700">
+                      {a.what}
+                    </Link>
+                  ) : (
+                    a.what
+                  )}
                 </p>
-              ) : (
-                <ol className="mt-3 space-y-2.5">
-                  {agents.map((a) => (
-                    <li key={a.id} className="flex items-center gap-3">
-                      <Avatars names={[initials(a.name)]} />
-                      <Link
-                        href={`/admin/customer/${a.id}`}
-                        className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
-                      >
-                        {a.name}
-                      </Link>
-                      <span className="text-right text-xs">
-                        <span className="block font-semibold tabular-nums">
-                          {rpShort(a.idr)}
-                        </span>
-                        <span className="text-ink/60">{a.orders} order</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-            <div className="rounded-3xl bg-white p-4">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">Aktivitas terbaru</p>
-                <Link
-                  href="/admin/audit"
-                  className="text-xs font-medium text-brand-700 hover:underline"
-                >
-                  Audit log
-                </Link>
-              </div>
-              <ul className="mt-3 space-y-3">
-                {activity.map((a) => (
-                  <li key={a.id} className="text-sm">
-                    <p className="truncate font-medium">
-                      {a.href ? (
-                        <Link href={a.href} className="hover:underline">
-                          {a.what}
-                        </Link>
-                      ) : (
-                        a.what
-                      )}
-                    </p>
-                    <p className="truncate text-xs text-ink/60">
-                      {a.action} · {a.who} · {fmtDateTime(a.at)}
-                    </p>
-                  </li>
-                ))}
-                {activity.length === 0 && (
-                  <li className="text-sm text-ink/65">Belum ada aktivitas.</li>
-                )}
-              </ul>
-            </div>
-          </div>
-        )}
-
-        <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-      </aside>
-    </div>
+                <p className="truncate text-ink/65">
+                  {a.action}, {a.who}, {fmtDateTime(a.at)}
+                </p>
+              </li>
+            ))}
+            {activity.length === 0 && (
+              <li className="py-4 text-sm text-ink/65">Belum ada aktivitas.</li>
+            )}
+          </ul>
+        </section>
+      </div>
+    </>
   );
 }

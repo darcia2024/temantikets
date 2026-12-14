@@ -28,7 +28,7 @@ export function ArrivalGallery({ photos }: { photos: ArrivalPhoto[] }) {
         <h3 id="arrival-photos" className="text-lg font-bold tracking-tight text-ink">
           Foto hari H
         </h3>
-        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
+        <span className="text-sm text-ink/65">
           {photos.length} foto
         </span>
       </header>

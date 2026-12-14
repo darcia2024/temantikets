@@ -67,8 +67,8 @@ export default async function AgentsPage({
         pulang-pergi {fmtCommission(r.ticketReturnIdr, "IDR")} per penumpang
         (masuk saat Issued), VOA {fmtCommission(r.voaPerPaxUsd, "USD")} per
         orang (saat Lunas). Berlaku untuk customer yang &quot;Diajak oleh&quot;
-        agen ini. Ubah angkanya di Lainnya. Pendaftaran publik:{" "}
-        <a className="text-brand-600 underline" href="/agen" target="_blank">
+        agen ini. Ubah angkanya di Pengaturan. Pendaftaran publik:{" "}
+        <a className="text-brand-700 underline" href="/agen" target="_blank">
           {appUrl("/agen")}
         </a>
       </Card>
@@ -122,7 +122,7 @@ export default async function AgentsPage({
       <SectionTitle>
         Misi agen ({missions.filter((m) => m.active).length} aktif)
       </SectionTitle>
-      <details className="mb-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+      <details className="border-t border-ink/15 py-4">
         <summary className="cursor-pointer font-medium">
           + Buat misi baru
         </summary>
@@ -187,7 +187,7 @@ export default async function AgentsPage({
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200">
+                    <span className="text-sm font-bold text-brand-700">
                       +{m.points.toLocaleString("id-ID")} poin
                     </span>
                     {expired ? (
@@ -200,13 +200,13 @@ export default async function AgentsPage({
                   </div>
                 </div>
                 {m.active && active.length > 0 && (
-                  <div className="divide-y divide-ink/5 rounded-2xl ring-1 ring-ink/5">
+                  <div className="divide-y divide-ink/15 border-y border-ink/15">
                     {active.map((a) => {
                       const at = m.doneBy.get(a.id);
                       return (
                         <div
                           key={a.id}
-                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                          className="flex items-center justify-between gap-3 py-2.5 text-sm"
                         >
                           <span className="min-w-0 truncate font-medium">
                             {a.name}
@@ -289,7 +289,7 @@ export default async function AgentsPage({
                     )}
                   </div>
                 </div>
-                <details className="rounded-lg bg-gray-50 p-3">
+                <details className="border-t border-ink/10 pt-3">
                   <summary className="cursor-pointer font-medium">
                     Catat pencairan / koreksi
                   </summary>
@@ -343,7 +343,7 @@ export default async function AgentsPage({
       {inactive.length > 0 && (
         <>
           <SectionTitle>Nonaktif</SectionTitle>
-          <Card className="divide-y divide-gray-100 p-0 text-sm">
+          <Card className="divide-y divide-ink/15 p-0 text-sm">
             {inactive.map((a) => (
               <div
                 key={a.id}

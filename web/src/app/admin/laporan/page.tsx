@@ -35,11 +35,11 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <Card className="bg-brand-50 ring-brand-100">
+    <div className="border-t border-ink/15 pt-3">
       <p className="text-sm font-medium text-ink/70">{label}</p>
       <p className="mt-0.5 text-xl font-bold tabular-nums text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
-    </Card>
+    </div>
   );
 }
 
@@ -177,25 +177,25 @@ export default async function ReportPage({
   return (
     <>
       <PageHeader title="Laporan" back="/admin/lainnya" />
-      <div className="mb-4 flex items-center justify-between rounded-full bg-brand-100 px-2 py-1">
+      <div className="mb-5 flex items-center justify-between">
         <Link
           href={`/admin/laporan?bulan=${shiftMonth(ym, -1)}`}
-          className="rounded-full px-4 py-2 text-lg text-brand-900 hover:bg-brand-200"
+          className="grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100"
           aria-label="Bulan sebelumnya"
         >
           ‹
         </Link>
-        <p className="font-semibold capitalize">{monthLabel}</p>
+        <p className="text-lg font-bold capitalize">{monthLabel}</p>
         <Link
           href={`/admin/laporan?bulan=${shiftMonth(ym, 1)}`}
-          className="rounded-full px-4 py-2 text-lg text-brand-900 hover:bg-brand-200"
+          className="grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100"
           aria-label="Bulan berikutnya"
         >
           ›
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-6">
         <Stat
           label="Tiket terjual"
           value={String(tickets)}
@@ -234,7 +234,7 @@ export default async function ReportPage({
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <thead className="bg-brand-50 text-left text-xs font-semibold text-ink/70">
+            <thead className="border-b border-ink/30 text-left text-sm text-ink/70">
               <tr>
                 <th className="px-4 py-2">Maskapai</th>
                 <th className="px-2 py-2 text-right">Tiket</th>
@@ -242,7 +242,7 @@ export default async function ReportPage({
                 <th className="px-4 py-2 text-right">Margin</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-ink/15">
               {airlines.map((a) => (
                 <tr key={a.airline}>
                   <td className="px-4 py-2 font-medium">{a.airline}</td>
@@ -298,7 +298,7 @@ export default async function ReportPage({
           Tidak ada. Semua customer bertransaksi dalam 12 bulan terakhir.
         </Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {dormant.map((c) => (
             <div
               key={c.id}

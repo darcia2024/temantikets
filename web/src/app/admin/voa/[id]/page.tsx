@@ -159,7 +159,7 @@ export default async function VoaPage({
       <PageHeader title={customer.name} back="/admin/voa" />
       <Flash sp={sp} legacy={errors} />
       {tooClose && (
-        <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
+        <p className="mb-3 rounded-xl bg-brand-200 p-4 text-sm font-semibold text-navy">
           {VISA_SUBMISSION_RULE} Jadwal order ini terlalu dekat; cek progres pengurusannya.
         </p>
       )}
@@ -175,18 +175,18 @@ export default async function VoaPage({
           </div>
           <Badge tone={meta.tone}>{meta.label}</Badge>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-brand-50 p-3">
+        <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-ink/15 pt-4 sm:grid-cols-3">
+          <div>
             <dt className="text-xs text-ink/70">Penumpang</dt>
-            <dd className="mt-1 text-sm font-semibold text-ink">{v.pax} orang</dd>
+            <dd className="mt-0.5 font-semibold text-ink">{v.pax} orang</dd>
           </div>
-          <div className="rounded-xl bg-brand-50 p-3">
+          <div>
             <dt className="text-xs text-ink/70">Tiba di Kairo</dt>
-            <dd className="mt-1 text-sm font-semibold text-ink">{fmtDateTime(v.arrivalAt, TZ_CAIRO)}</dd>
+            <dd className="mt-0.5 font-semibold text-ink">{fmtDateTime(v.arrivalAt, TZ_CAIRO)}</dd>
           </div>
-          <div className="col-span-2 rounded-xl bg-brand-50 p-3 sm:col-span-1">
+          <div className="col-span-2 sm:col-span-1">
             <dt className="text-xs text-ink/70">Pembayaran tercatat</dt>
-            <dd className="mt-1 text-sm font-semibold text-ink">
+            <dd className="mt-0.5 font-semibold text-ink">
               {fmtMoney(balance.paid, balance.currency)}
               {balance.total !== null && ` / ${fmtMoney(balance.total, balance.currency)}`}
             </dd>
@@ -197,7 +197,7 @@ export default async function VoaPage({
             Status layanan sudah melewati tahap pelunasan. Catatan pembayaran masih menyisakan {fmtMoney(balance.due, balance.currency)}.
           </p>
         )}
-        <dl className="mt-3 divide-y divide-gray-100">
+        <dl className="mt-3 divide-y divide-ink/15">
           <Row label="Tarif">
             {v.rateUsd != null ? `${fmtMoney(v.rateUsd, "USD")}/orang` : "Nego"}
           </Row>
@@ -223,12 +223,12 @@ export default async function VoaPage({
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {finished && arrivalPhotos.length > 0 && (
-            <a href="#dokumentasi" className="inline-flex min-h-11 items-center rounded-xl bg-ink px-3.5 text-sm font-semibold text-white hover:bg-brand-900">
+            <a href="#dokumentasi" className="inline-flex min-h-11 items-center rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy hover:bg-brand-200">
               Lihat dokumentasi
             </a>
           )}
           <a
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             href={`/lacak/${v.code}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -352,7 +352,7 @@ export default async function VoaPage({
       />
 
       {v.notes?.trim() && (
-        <details className="mt-4 rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/5">
+        <details className="mt-4 border-t border-ink/15 py-4">
           <summary className="cursor-pointer text-sm font-semibold text-ink">Catatan internal</summary>
           <NoteBlock text={v.notes} />
         </details>
@@ -390,7 +390,7 @@ export default async function VoaPage({
             Belum ada data paspor.{" "}
             <Link
               href={`/admin/customer/${customer.id}`}
-              className="text-brand-600 underline"
+              className="text-brand-700 underline"
             >
               Tambah
             </Link>
@@ -403,7 +403,7 @@ export default async function VoaPage({
                 (f) => f.passengerId === p.id,
               );
               return (
-                <div key={p.id} className="rounded-2xl bg-brand-50 p-3.5">
+                <div key={p.id} className="border-t border-ink/15 py-4 first-of-type:border-t-0 first-of-type:pt-0">
                   <label className="flex items-start gap-2 text-sm">
                     <input
                       type="checkbox"
@@ -472,7 +472,7 @@ export default async function VoaPage({
         {fileRows.length === 0 ? (
           <p className="text-sm text-gray-500">Belum ada file.</p>
         ) : otherFiles.length > 0 && (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-ink/15">
             {otherFiles.map((f) => (
               <li
                 key={f.id}
@@ -481,7 +481,7 @@ export default async function VoaPage({
                 <a
                   href={`/f/${f.shareToken}`}
                   target="_blank"
-                  className="truncate text-brand-600 underline"
+                  className="truncate text-brand-700 underline"
                 >
                   {f.filename}
                 </a>
@@ -507,7 +507,7 @@ export default async function VoaPage({
           <div className="flex gap-2">
             <select
               name="kind"
-              className="rounded-xl px-2 ring-1 ring-gray-300"
+              className="rounded-xl px-2 ring-1 ring-ink/30"
               defaultValue={v.status === "dp" ? "otb" : "boarding"}
             >
               <option value="otb">OK to Board</option>
@@ -544,7 +544,7 @@ export default async function VoaPage({
         suggested={half}
       />
 
-      <details className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah detail order
         </summary>

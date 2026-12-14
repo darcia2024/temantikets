@@ -3,7 +3,7 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { VoaStatus } from "@/db/schema";
 import { Flash } from "@/components/flash";
-import { Badge, btn, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, Empty, PageHeader, Tabs } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
 import { passportPhotosByOrder } from "@/lib/passport-photos";
 import { voaStatusMeta } from "@/lib/status";
@@ -62,25 +62,23 @@ export default async function VoaListPage({
         }
       />
       <Flash sp={sp} />
-      <div className="mb-4 flex gap-2">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            href={`/admin/voa?tab=${t.key}`}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${t.key === tab.key ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        label="Pilih status"
+        className="mb-2 lg:mb-4"
+        items={tabs.map((t) => ({
+          href: `/admin/voa?tab=${t.key}`,
+          label: t.label,
+          active: t.key === tab.key,
+        }))}
+      />
       {rows.length === 0 ? (
         <Empty>Tidak ada order di sini.</Empty>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+          <div className="hidden overflow-x-auto lg:block">
             <table className="w-full text-sm">
-              <thead className="bg-brand-50/50">
-                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
+              <thead>
+                <tr className="border-b border-ink/30 text-left text-sm text-ink/70">
                   <th className="px-3 py-3 font-medium">Kode</th>
                   <th className="px-3 py-3 font-medium">Customer</th>
                   <th className="px-3 py-3 font-medium">Tiba (Kairo)</th>
@@ -93,7 +91,7 @@ export default async function VoaListPage({
                 {rows.map(({ v, customerName }) => (
                   <tr
                     key={v.id}
-                    className="group border-b border-ink/5 last:border-0 hover:bg-brand-50/40"
+                    className="group border-b border-ink/15 hover:bg-brand-100/40"
                   >
                     <td className="px-3 py-3">
                       <Link
@@ -146,11 +144,9 @@ export default async function VoaListPage({
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/60">
-              {rows.length} order
-            </p>
+            <p className="py-3 text-xs text-ink/60">{rows.length} order</p>
           </div>
-          <div className="grid gap-2 lg:hidden">
+          <div className="lg:hidden [&>:first-child_.flat-block]:border-t-0 [&>.flat-block:first-child]:border-t-0">
             {rows.map(({ v, customerName }) => (
               // The name link covers the whole card; the photos sit above it.
               <Card key={v.id} className="relative">
@@ -159,7 +155,7 @@ export default async function VoaListPage({
                     <p className="font-semibold">
                       <Link
                         href={`/admin/voa/${v.id}`}
-                        className="after:absolute after:inset-0 after:rounded-3xl"
+                        className="after:absolute after:inset-0"
                       >
                         {customerName}
                       </Link>

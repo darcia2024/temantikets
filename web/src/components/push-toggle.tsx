@@ -80,7 +80,7 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
 
   if (state === "loading" || state === "on") {
     return state === "on" ? (
-      <p className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+      <p className="flex items-center justify-between border-t border-ink/15 py-3 text-xs text-ink/70">
         Alarm time limit aktif di perangkat ini.
         <button onClick={disable} className="underline">
           Matikan
@@ -90,7 +90,7 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
   }
   if (state === "unsupported") return null;
   return (
-    <div className="rounded-2xl bg-brand-50 p-4 text-sm ring-1 ring-brand-100">
+    <div className="border-t border-ink/15 py-4 text-sm">
       {state === "denied" ? (
         <p>
           Notifikasi diblokir di browser. Izinkan lewat pengaturan situs supaya
@@ -105,7 +105,7 @@ export function PushToggle({ vapidKey }: { vapidKey: string }) {
           </p>
           <button
             onClick={enable}
-            className="mt-2 rounded-xl bg-brand-600 px-4 py-2 font-semibold text-white"
+            className="mt-3 rounded-full bg-brand-300 px-5 py-2.5 font-semibold text-navy hover:bg-brand-200"
           >
             Aktifkan notifikasi
           </button>

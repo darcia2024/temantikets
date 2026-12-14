@@ -58,10 +58,10 @@ export default async function CustomersPage({
         </Empty>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+          <div className="hidden overflow-x-auto lg:block">
             <table className="w-full text-sm">
-              <thead className="bg-brand-50/50">
-                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
+              <thead>
+                <tr className="border-b border-ink/30 text-left text-sm text-ink/70">
                   <th className="px-4 py-3 font-medium">Nama</th>
                   <th className="px-4 py-3 font-medium">WhatsApp</th>
                   <th className="px-4 py-3 font-medium">Sumber</th>
@@ -74,7 +74,7 @@ export default async function CustomersPage({
                 {rows.map((c) => (
                   <tr
                     key={c.id}
-                    className="group border-b border-ink/5 last:border-0 hover:bg-brand-50/40"
+                    className="group border-b border-ink/15 hover:bg-brand-100/40"
                   >
                     <td className="px-4 py-3 font-medium">
                       <Link
@@ -84,7 +84,7 @@ export default async function CustomersPage({
                         {c.name}
                       </Link>
                       {c.agentStatus === "aktif" && (
-                        <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">
+                        <span className="ml-2 text-xs font-semibold text-brand-700">
                           Agen
                         </span>
                       )}
@@ -113,17 +113,17 @@ export default async function CustomersPage({
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/60">
+            <p className="py-3 text-xs text-ink/60">
               {rows.length} customer
               {rows.length === 100 ? " (100 terbaru)" : ""}
             </p>
           </div>
-          <Card className="divide-y divide-gray-100 p-0 lg:hidden">
+          <Card className="divide-y divide-ink/15 p-0 lg:hidden">
             {rows.map((c) => (
               <Link
                 key={c.id}
                 href={`/admin/customer/${c.id}`}
-                className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+                className="flex items-center justify-between px-4 py-3 hover:text-brand-700"
               >
                 <div>
                   <p className="font-medium">{c.name}</p>
@@ -136,7 +136,7 @@ export default async function CustomersPage({
         </>
       )}
       <p className="mt-4 text-center text-sm">
-        <Link href="/admin/import" className="text-brand-600 underline">
+        <Link href="/admin/import" className="text-brand-700 underline">
           Import kontak lama dari HP
         </Link>
       </p>

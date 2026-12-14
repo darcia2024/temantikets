@@ -69,7 +69,7 @@ export default async function KasPage({
     <>
       <PageHeader title="Kas & pembayaran" back="/admin/lainnya" />
       <Flash sp={sp} />
-      <Card className="bg-brand-100 ring-brand-200">
+      <Card>
         <p className="text-sm font-medium text-brand-900">
           Masuk bulan ini (setara Rupiah)
         </p>
@@ -88,9 +88,9 @@ export default async function KasPage({
         <Empty>Semua uang tunai sudah disetor.</Empty>
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2">
+          <div className="mb-4 grid grid-cols-2 gap-x-5 gap-y-4">
             {[...balances.entries()].map(([holder, m]) => (
-              <Card key={holder} className="bg-brand-50 ring-brand-100">
+              <Card key={holder} className="pb-0">
                 <p className="text-sm text-ink/70">{holder}</p>
                 {[...m.entries()].map(([c, amt]) => (
                   <p key={c} className="font-semibold tabular-nums">
@@ -119,7 +119,7 @@ export default async function KasPage({
                   <Link
                     href={`/kwitansi/${p.receiptToken}`}
                     target="_blank"
-                    className="text-xs text-brand-600 underline"
+                    className="text-xs text-brand-700 underline"
                   >
                     kwitansi
                   </Link>
@@ -135,7 +135,7 @@ export default async function KasPage({
       {recent.length === 0 ? (
         <Empty>Belum ada transaksi bulan ini.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {recent.map((p) => (
             <Link
               key={p.id}
@@ -144,7 +144,7 @@ export default async function KasPage({
                   ? `/admin/tiket/${p.bookingId}`
                   : `/admin/voa/${p.voaId}`
               }
-              className="flex items-center justify-between px-4 py-3 text-sm hover:bg-gray-50"
+              className="flex items-center justify-between px-4 py-3 text-sm hover:text-brand-700"
             >
               <span>
                 <span className="font-medium">

@@ -25,7 +25,7 @@ export function SegmentFields({
           <details
             key={i}
             open={filled}
-            className="rounded-xl bg-white p-3 ring-1 ring-ink/5"
+            className="border-t border-ink/15 pt-3"
           >
             <summary className="cursor-pointer text-sm font-medium">
               Penerbangan {i + 1}

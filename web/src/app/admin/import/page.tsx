@@ -72,13 +72,13 @@ export default async function ImportPage({
     <>
       <PageHeader title="Import kontak lama" back="/admin/customer" />
       {added !== undefined && (
-        <p className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+        <p className="mb-3 rounded-xl bg-brand-200 p-4 text-sm font-semibold text-navy">
           {added} customer baru ditambahkan, {skipped} dilewati karena sudah
           ada.
         </p>
       )}
       {sp.error === "besar" && (
-        <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+        <p className="mb-3 rounded-xl bg-brand-200 p-4 text-navy text-sm text-red-800">
           File lebih dari 5 MB.
         </p>
       )}

@@ -7,7 +7,7 @@ export function Bar({ className = "" }: { className?: string }) {
 
 export function CardSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="rounded-3xl bg-white p-5 ring-1 ring-ink/5">
+    <div className="border-t border-ink/15 py-5 first:border-t-0 first:pt-0">
       <Bar className="h-4 w-1/3" />
       <div className="mt-4 space-y-3">
         {Array.from({ length: rows }, (_, i) => (
@@ -20,7 +20,7 @@ export function CardSkeleton({ rows = 3 }: { rows?: number }) {
 
 export function ListSkeleton({ cards = 3 }: { cards?: number }) {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Memuat">
+    <div aria-busy="true" aria-label="Memuat">
       {Array.from({ length: cards }, (_, i) => (
         <CardSkeleton key={i} rows={i === 0 ? 3 : 2} />
       ))}

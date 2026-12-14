@@ -16,7 +16,7 @@ export async function fillDemoData() {
     const r = await seedDemo();
     await audit("demo", null, "seed", null, r);
     revalidatePath("/", "layout");
-    return `${BACK}?ok=${encodeURIComponent(`Data contoh dibuat: ${r.customers} customer, ${r.bookings} tiket, ${r.voas} VOA. Buka Ops Center untuk melihat.`)}#data-contoh`;
+    return `${BACK}?ok=${encodeURIComponent(`Data contoh dibuat: ${r.customers} customer, ${r.bookings} tiket, ${r.voas} VOA. Buka Beranda untuk melihat.`)}#data-contoh`;
   });
 }
 

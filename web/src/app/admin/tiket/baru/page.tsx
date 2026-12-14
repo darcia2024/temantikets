@@ -83,7 +83,7 @@ export default async function NewBookingPage({
                   <Empty>
                     Belum ada penumpang tersimpan.{" "}
                     <Link
-                      className="text-brand-600 underline"
+                      className="text-brand-700 underline"
                       href={`/admin/customer/${customer.id}`}
                     >
                       Tambah dulu

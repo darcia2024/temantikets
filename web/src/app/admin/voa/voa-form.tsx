@@ -86,7 +86,7 @@ export function VoaFields({
           </Select>
         </Field>
       </div>
-      <fieldset className="rounded-2xl bg-canvas p-4">
+      <fieldset className="border-t border-ink/15 pt-4">
         <legend className="sr-only">Penerbangan ke Kairo</legend>
         <p className="text-sm font-semibold">
           Penerbangan ke Kairo (tampil di halaman Lacak)

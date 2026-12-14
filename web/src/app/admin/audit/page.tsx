@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Tabs } from "@/components/ui";
 import { fmtDateTime } from "@/lib/time";
 
 export const metadata = { title: "Audit log" };
@@ -84,27 +84,21 @@ export default async function AuditPage({
   return (
     <>
       <PageHeader title="Audit log" back="/admin/lainnya" />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Link
-          href="/admin/audit"
-          className={`rounded-full px-3 py-1 text-xs font-medium ${!entity ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
-        >
-          Semua
-        </Link>
-        {Object.entries(entityLabel).map(([k, label]) => (
-          <Link
-            key={k}
-            href={`/admin/audit?entity=${k}`}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${entity === k ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        label="Saring catatan"
+        items={[
+          { href: "/admin/audit", label: "Semua", active: !entity },
+          ...Object.entries(entityLabel).map(([k, label]) => ({
+            href: `/admin/audit?entity=${k}`,
+            label,
+            active: entity === k,
+          })),
+        ]}
+      />
       {rows.length === 0 ? (
         <Empty>Belum ada catatan.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="[&>:first-child]:border-t-0">
           {rows.map((r) => {
             const changes = diff(r.before, r.after).slice(0, 8);
             const href = hrefFor(r.entity, r.entityId);

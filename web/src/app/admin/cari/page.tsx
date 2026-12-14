@@ -77,7 +77,7 @@ export default async function SearchPage({
           name="q"
           defaultValue={q}
           placeholder="Cari customer, WA, kode order, PNR…"
-          className="block w-full rounded-xl bg-white px-4 py-3 ring-1 ring-ink/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="block w-full rounded-xl bg-white px-4 py-3 ring-1 ring-ink/30 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </form>
       {!q ? (

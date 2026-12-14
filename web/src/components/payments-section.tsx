@@ -52,7 +52,7 @@ export async function PaymentsSection({
       {rows.length === 0 ? (
         <Empty>Belum ada pembayaran tercatat.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {rows.map((p) => {
             const link = appUrl(`/kwitansi/${p.receiptToken}`);
             return (
@@ -78,7 +78,7 @@ export async function PaymentsSection({
                   <Link
                     href={`/kwitansi/${p.receiptToken}`}
                     target="_blank"
-                    className="text-brand-600 underline"
+                    className="text-brand-700 underline"
                   >
                     Kwitansi
                   </Link>
@@ -114,7 +114,7 @@ export async function PaymentsSection({
           })}
         </Card>
       )}
-      <details className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-3 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-brand-600">
           + Catat pembayaran
         </summary>

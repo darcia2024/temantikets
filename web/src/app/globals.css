@@ -308,9 +308,65 @@ html {
 .btn-primary:hover {
   background: var(--color-brand-200);
 }
-.admin-app .btn-primary {
-  color: var(--color-brand-900);
+/* Back-office, same look as the landing page: white page, blue header ending in an arc. */
+.admin-app {
+  overflow-x: clip; /* the header colour below runs the full window width */
 }
+.admin-app :is(.btn-primary, .btn-secondary, .btn-wa) {
+  font-weight: 600;
+}
+.admin-app .btn-wa {
+  background: var(--color-brand-300);
+  color: var(--color-navy);
+}
+.admin-app .btn-wa:hover {
+  background: var(--color-brand-200);
+}
+.admin-app .field {
+  --tw-ring-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+}
+.admin-app .field:focus {
+  --tw-ring-color: var(--color-navy);
+}
+.admin-app .empty-note {
+  border: 0;
+  border-top: 1px solid color-mix(in oklab, var(--color-ink) 15%, transparent);
+  border-radius: 0;
+  padding: 1rem 0;
+  text-align: left;
+}
+.page-band {
+  position: relative;
+  isolation: isolate;
+}
+.page-band::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px calc(50% - 50vw) 0;
+  background: #0369a1; /* same as bg-ocean */
+  border-bottom-left-radius: 50% 0.75rem;
+  border-bottom-right-radius: 50% 0.75rem;
+}
+@media (min-width: 64rem) {
+  .page-band::before {
+    border-bottom-left-radius: 50% 1.5rem;
+    border-bottom-right-radius: 50% 1.5rem;
+  }
+}
+/* The first block under the header or the tabs needs no second rule. */
+.page-band + .flat-block,
+nav + .flat-block {
+  border-top: 0;
+  padding-top: 0;
+}
+.admin-app table :is(th, td):first-child {
+  padding-left: 0;
+}
+.admin-app table :is(th, td):last-child {
+  padding-right: 0;
+}
+
 /* Public pages: fields and buttons match the search box on the landing page. */
 .public-app :is(.btn-primary, .btn-wa, .btn-secondary) {
   min-height: 3rem;

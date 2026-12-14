@@ -14,17 +14,17 @@ const groups: { title: string; items: NavItem[] }[] = [
     items: [
       {
         href: "/admin",
-        label: "Ops Center",
+        label: "Beranda",
         icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
       },
       {
         href: "/admin/tiket",
-        label: "Tiket & PNR",
+        label: "Tiket",
         icon: "M2 9V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Zm11-4v14",
       },
       {
         href: "/admin/voa",
-        label: "VOA & Arrival",
+        label: "VOA",
         icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
       },
       {
@@ -64,7 +64,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       },
       {
         href: "/admin/supplier",
-        label: "Supplier & deposit",
+        label: "Supplier",
         icon: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6",
       },
       {
@@ -107,7 +107,7 @@ function NavIcon({ d, size = 20 }: { d: string; size?: number }) {
 const isActive = (path: string, href: string) =>
   href === "/admin" ? path === "/admin" : path.startsWith(href);
 
-/** The menu itself: used by the desktop sidebar and the phone drawer. */
+/** The full menu, used by the phone drawer. */
 function NavPanel({
   logo,
   path,
@@ -125,10 +125,10 @@ function NavPanel({
           href={it.href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
-          className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition active:scale-[0.98] ${
+          className={`flex min-h-11 items-center gap-3 px-3 ${
             active
-              ? "bg-brand-200 text-brand-900"
-              : "text-ink/70 hover:bg-brand-50 hover:text-ink"
+              ? "font-bold text-ink"
+              : "font-medium text-ink/75 hover:text-ink"
           }`}
         >
           <span className={active ? "text-brand-700" : "text-ink/50"}>
@@ -157,18 +157,11 @@ function NavPanel({
         <Link
           href="/admin/tiket/baru"
           onClick={onNavigate}
-          className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand-300 text-sm font-semibold text-brand-900 transition hover:bg-brand-200 active:scale-[0.98]"
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-brand-300 text-sm font-semibold text-navy transition hover:bg-brand-200 active:scale-[0.98]"
         >
           <NavIcon d="M12 5v14M5 12h14" size={16} />
           Booking baru
         </Link>
-        <p className="flex items-center gap-2 px-2 text-xs text-ink/60">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-          </span>
-          Sistem online
-        </p>
         <Link
           href="/"
           target="_blank"
@@ -181,59 +174,22 @@ function NavPanel({
   );
 }
 
-const TITLES: { prefix: string; title: string; parent?: string }[] = [
-  { prefix: "/admin/tiket/baru", title: "Booking baru", parent: "Tiket" },
-  { prefix: "/admin/tiket/", title: "Detail tiket", parent: "Tiket" },
-  { prefix: "/admin/voa/baru", title: "Order VOA baru", parent: "VOA" },
-  { prefix: "/admin/voa/", title: "Detail VOA", parent: "VOA" },
-  {
-    prefix: "/admin/customer/baru",
-    title: "Customer baru",
-    parent: "Customer",
-  },
-  { prefix: "/admin/customer/", title: "Detail customer", parent: "Customer" },
-  { prefix: "/admin/supplier/", title: "Detail supplier", parent: "Supplier" },
-  { prefix: "/admin/cari", title: "Pencarian" },
-];
-
-/** Desktop (lg+): ERP-style top bar with breadcrumb, global search and quick create. */
-export function DesktopBar({ today }: { today: string }) {
+/** Desktop (lg+): the landing page's blue header with every section in one row of tabs. */
+export function DesktopBar({ logo }: { logo: ReactNode }) {
   const path = usePathname();
   const [addOpen, setAddOpen] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAddOpen(false);
   }, [path]);
-  const sub = TITLES.find((t) => path.startsWith(t.prefix));
-  const section = allItems.find((it) => isActive(path, it.href));
-  const crumbs = sub
-    ? [sub.parent ?? section?.label, sub.title].filter(Boolean)
-    : [section?.label ?? "Admin"];
   return (
-    <header className="sticky top-0 z-20 hidden bg-brand-50 lg:block">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-8">
-        <nav
-          aria-label="Lokasi"
-          className="flex min-w-0 items-center gap-2 text-sm"
-        >
-          {crumbs.map((c, i) => (
-            <span key={i} className="flex items-center gap-2">
-              {i > 0 && <span className="text-ink/45">/</span>}
-              <span
-                className={
-                  i === crumbs.length - 1
-                    ? "font-semibold text-ink"
-                    : "text-ink/65"
-                }
-              >
-                {c}
-              </span>
-            </span>
-          ))}
-        </nav>
+    // The first row scrolls away; the row of tabs stays in reach.
+    <header className="sticky -top-16 z-20 hidden bg-ocean text-white lg:block">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-5 px-6">
+        <Link href="/admin">{logo}</Link>
         <form
           action="/admin/cari"
-          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-full bg-white px-4 text-brand-800 ring-1 ring-brand-100 focus-within:ring-2 focus-within:ring-brand-400"
+          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-full bg-white px-4 text-ink focus-within:ring-2 focus-within:ring-brand-300"
         >
           <NavIcon
             d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
@@ -241,19 +197,18 @@ export function DesktopBar({ today }: { today: string }) {
           />
           <input
             name="q"
-            placeholder="Cari customer, WA, kode order, PNR…"
-            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/50"
+            placeholder="Cari nama, WA, kode order, PNR"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/60"
             aria-label="Cari"
           />
         </form>
-        <span className="sr-only">{today}</span>
         <WorldClock />
         <div className="relative">
           <button
             type="button"
             onClick={() => setAddOpen((v) => !v)}
             aria-expanded={addOpen}
-            className="flex h-10 items-center gap-2 rounded-full bg-brand-300 px-4 text-sm font-semibold text-brand-900 hover:bg-brand-200"
+            className="flex h-10 items-center gap-2 rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy hover:bg-brand-200"
           >
             <NavIcon d="M12 5v14M5 12h14" size={16} />
             Baru
@@ -266,7 +221,7 @@ export function DesktopBar({ today }: { today: string }) {
                 className="fixed inset-0 z-0 cursor-default"
                 onClick={() => setAddOpen(false)}
               />
-              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-2xl bg-white p-1.5 shadow-lg shadow-brand-900/10 ring-1 ring-brand-100">
+              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-xl bg-white p-1.5 text-ink shadow-lg shadow-ink/20">
                 {[
                   { href: "/admin/tiket/baru", l: "Booking tiket" },
                   { href: "/admin/voa/baru", l: "Order VOA" },
@@ -275,7 +230,7 @@ export function DesktopBar({ today }: { today: string }) {
                   <Link
                     key={a.href}
                     href={a.href}
-                    className="block rounded-xl px-3.5 py-2.5 text-sm font-medium hover:bg-brand-50"
+                    className="block rounded-lg px-3.5 py-2.5 text-sm font-medium hover:bg-brand-100"
                   >
                     {a.l}
                   </Link>
@@ -284,27 +239,30 @@ export function DesktopBar({ today }: { today: string }) {
             </>
           )}
         </div>
-        <div className="flex items-center gap-2 pl-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-200 text-xs font-semibold text-brand-900">
-            TT
-          </span>
-          <span className="hidden text-sm xl:block">
-            <span className="block font-medium leading-tight">Owner</span>
-            <span className="block text-xs text-ink/60">Temantiket</span>
-          </span>
-        </div>
       </div>
+      <nav aria-label="Menu admin" className="mx-auto max-w-6xl px-6">
+        <ul className="flex justify-between gap-4 border-b border-white/25">
+          {allItems.map((it) => {
+            const active = isActive(path, it.href);
+            return (
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`-mb-px flex h-11 items-center whitespace-nowrap border-b-[3px] text-sm transition-colors ${
+                    active
+                      ? "border-brand-300 font-semibold text-white"
+                      : "border-transparent font-medium text-white/85 hover:text-white"
+                  }`}
+                >
+                  {it.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </header>
-  );
-}
-
-/** Desktop (lg+): fixed sidebar. */
-export function SideNav({ logo }: { logo: ReactNode }) {
-  const path = usePathname();
-  return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-brand-100 bg-white lg:block">
-      <NavPanel logo={logo} path={path} />
-    </aside>
   );
 }
 
@@ -336,28 +294,19 @@ export function MobileBar({
     };
   }, [open]);
 
-  const current = allItems.find((it) => isActive(path, it.href));
-
   return (
     <>
-      <header className="sticky top-0 z-30 bg-brand-50 pt-[env(safe-area-inset-top)] lg:hidden">
-        <div className="flex h-14 items-center justify-between gap-2 px-4">
-          <Link href="/admin" className="flex min-w-0 items-center gap-2">
-            {logo}
-            {current && current.href !== "/admin" && (
-              <span className="truncate text-sm font-semibold text-ink/70">
-                · {current.label}
-              </span>
-            )}
-          </Link>
+      <header className="sticky top-0 z-30 bg-ocean pt-[env(safe-area-inset-top)] text-white lg:hidden">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Link href="/admin">{logo}</Link>
           <Link
             href="/admin/cari"
             aria-label="Cari"
-            className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-800 ring-1 ring-brand-100 transition active:scale-90"
+            className="-mr-2.5 grid h-11 w-11 place-items-center rounded-full transition active:scale-90"
           >
             <NavIcon
               d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
-              size={20}
+              size={22}
             />
           </Link>
         </div>
@@ -366,9 +315,9 @@ export function MobileBar({
       {/* Bottom tab bar (phone) */}
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="mx-auto grid h-[68px] max-w-md grid-cols-5 items-center px-2">
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
           {[
             { href: "/admin", label: "Beranda", d: allItems[0].icon },
             { href: "/admin/tiket", label: "Tiket", d: allItems[1].icon },
@@ -384,9 +333,9 @@ export function MobileBar({
                     onClick={() => setAddOpen(true)}
                     aria-label="Buat baru"
                     aria-expanded={addOpen}
-                    className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-brand-300 text-brand-900 ring-4 ring-white transition active:scale-90"
+                    className="grid h-12 w-12 place-items-center rounded-full bg-brand-300 text-navy transition active:scale-90"
                   >
-                    <NavIcon d="M12 5v14M5 12h14" size={26} />
+                    <NavIcon d="M12 5v14M5 12h14" size={24} />
                   </button>
                 </li>
               );
@@ -395,15 +344,9 @@ export function MobileBar({
               ? open
               : isActive(path, t.href) && !addOpen && !open;
             const cls = `flex w-full flex-col items-center gap-0.5 py-1 text-xs font-medium transition active:scale-95 ${
-              active ? "text-brand-900" : "text-ink/55"
+              active ? "font-semibold text-brand-700" : "text-ink/70"
             }`;
-            const icon = (
-              <span
-                className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-brand-200" : ""}`}
-              >
-                <NavIcon d={t.d} size={22} />
-              </span>
-            );
+            const icon = <NavIcon d={t.d} size={22} />;
             return (
               <li key={t.href}>
                 {isMenu ? (
@@ -442,18 +385,15 @@ export function MobileBar({
           aria-label="Tutup"
           tabIndex={addOpen ? 0 : -1}
           onClick={() => setAddOpen(false)}
-          className={`absolute inset-0 bg-brand-900/30 transition-opacity duration-300 ${addOpen ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${addOpen ? "opacity-100" : "opacity-0"}`}
         />
         <div
-          className={`absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+          className={`absolute inset-x-0 bottom-0 rounded-t-2xl bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
             addOpen ? "translate-y-0" : "translate-y-full"
           }`}
         >
-          <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-brand-200" />
-          <p className="px-1 pb-2 text-base font-semibold text-ink">
-            Buat baru
-          </p>
-          <ul className="space-y-2">
+          <p className="pb-3 pt-2 text-lg font-bold text-ink">Buat baru</p>
+          <ul className="divide-y divide-ink/15 border-t border-ink/15">
             {[
               {
                 href: "/admin/tiket/baru",
@@ -478,10 +418,10 @@ export function MobileBar({
                 <Link
                   href={a.href}
                   onClick={() => setAddOpen(false)}
-                  className="flex items-center gap-3 rounded-2xl bg-brand-50 p-3 transition active:scale-[0.98]"
+                  className="flex items-center gap-4 py-3"
                 >
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-200 text-brand-900">
-                    <NavIcon d={a.d} size={20} />
+                  <span className="text-brand-700">
+                    <NavIcon d={a.d} size={22} />
                   </span>
                   <span>
                     <span className="block text-base font-semibold text-ink">
@@ -506,11 +446,11 @@ export function MobileBar({
           aria-label="Tutup menu"
           tabIndex={open ? 0 : -1}
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-brand-900/30 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
         />
         <nav
           aria-label="Menu admin"
-          className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] overflow-hidden rounded-r-3xl bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+          className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] overflow-hidden bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
         >

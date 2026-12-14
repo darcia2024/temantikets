@@ -34,9 +34,9 @@ export function ItineraryCard({
     .filter(Boolean);
   const bookingRefs = (pnr ?? "").split("/").map((ref) => ref.trim()).filter(Boolean);
   return (
-    <Card className="bg-brand-50 ring-brand-100">
+    <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-ink">Itinerary penerbangan</p>
+        <p className="text-lg font-bold text-ink">Itinerary penerbangan</p>
         {href ? (
           <Link href={href} className="text-sm text-brand-700 underline">
             {code}
@@ -67,11 +67,11 @@ export function ItineraryCard({
           return (
             <li key={i}>
               {gap && (
-                <p className="mb-3 text-center text-xs font-medium text-brand-800">
+                <p className="mb-3 border-t border-ink/15 pt-3 text-sm font-medium text-ink/70">
                   {gap}
                 </p>
               )}
-              <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+              <div className="border-t border-ink/15 pt-4">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-semibold text-ink">
                     {s.airline ? `${s.airline} · ` : ""}
@@ -117,11 +117,11 @@ export function ItineraryCard({
       {(bookingRefs.length > 0 || passengers.length > 0 || tickets.length > 0 || baggage) && (
         <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           {bookingRefs.length > 0 && (
-            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+            <div className="min-w-0 border-t border-ink/15 pt-3">
               <dt className="text-xs font-semibold text-ink/70">Kode booking (PNR)</dt>
               <dd className="mt-2 flex flex-wrap gap-2">
                 {bookingRefs.map((ref, index) => (
-                  <span key={index} className="max-w-full rounded-lg bg-brand-50 px-2.5 py-1 font-mono font-semibold break-all text-brand-900">
+                  <span key={index} className="max-w-full font-mono font-semibold break-all text-brand-900">
                     {ref}
                   </span>
                 ))}
@@ -129,13 +129,13 @@ export function ItineraryCard({
             </div>
           )}
           {baggage && (
-            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+            <div className="min-w-0 border-t border-ink/15 pt-3">
               <dt className="text-xs font-semibold text-ink/70">Bagasi</dt>
               <dd className="mt-2 font-medium wrap-break-word text-ink">{baggage}</dd>
             </div>
           )}
           {passengers.length > 0 && (
-            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+            <div className="min-w-0 border-t border-ink/15 pt-3">
               <dt className="text-xs font-semibold text-ink/70">Penumpang ({passengers.length})</dt>
               <dd className="mt-1">
                 <ul className="divide-y divide-ink/5">
@@ -147,7 +147,7 @@ export function ItineraryCard({
             </div>
           )}
           {tickets.length > 0 && (
-            <div className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+            <div className="min-w-0 border-t border-ink/15 pt-3">
               <dt className="text-xs font-semibold text-ink/70">Nomor e-tiket ({tickets.length})</dt>
               <dd className="mt-1">
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-1 py-2">

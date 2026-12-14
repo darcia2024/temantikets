@@ -110,22 +110,25 @@ export default async function MandubBoard({
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6">
-      <Logo size={28} tagline={false} />
-      <h1 className="mt-4 text-3xl font-semibold leading-tight text-ink tracking-tight">
-        Papan Kedatangan Mandub
-      </h1>
-      <p className="mb-4 text-sm text-gray-500">
-        Bandara Kairo · semua jam dalam waktu Kairo · 14 hari ke depan
-      </p>
+    <div className="admin-app min-h-dvh bg-white">
+      <main className="mx-auto max-w-2xl px-4 pb-12">
+        <header className="page-band mb-5 pb-7 pt-4 text-white">
+          <Logo tone="white" size={28} />
+          <h1 className="mt-4 text-2xl font-bold leading-[1.15] lg:text-4xl">
+            Kedatangan 14 hari ke depan
+          </h1>
+          <p className="mt-1 text-white/90">
+            Bandara Kairo. Semua jam dalam waktu Kairo.
+          </p>
+        </header>
       <Flash sp={sp} />
       {orders.length === 0 && <Empty>Belum ada kedatangan terjadwal.</Empty>}
       {[...byDay.entries()].map(([day, list]) => (
-        <section key={day} className="mb-6">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+        <section key={day} className="mb-8">
+          <h2 className="mb-3 text-lg font-bold capitalize leading-tight">
             {day}
           </h2>
-          <div className="space-y-3">
+          <div>
             {list.map(({ v, customerName, wa }) => {
               const names = pax
                 .filter((p) => p.voaId === v.id)
@@ -175,7 +178,7 @@ export default async function MandubBoard({
                           key={p.shareToken}
                           href={`/f/${p.shareToken}`}
                           target="_blank"
-                          className="text-brand-600 underline"
+                          className="text-brand-700 underline"
                         >
                           {p.filename}
                         </a>
@@ -208,6 +211,7 @@ export default async function MandubBoard({
           </div>
         </section>
       ))}
-    </main>
+      </main>
+    </div>
   );
 }

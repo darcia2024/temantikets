@@ -70,7 +70,7 @@ export async function ProofsSection({
         <a
           href={`/bayar/${token}`}
           target="_blank"
-          className="block break-all text-xs text-brand-600 underline"
+          className="block break-all text-xs text-brand-700 underline"
         >
           {payUrl}
         </a>
@@ -88,7 +88,7 @@ export async function ProofsSection({
         {pending.map(({ p, shareToken, filename }) => (
           <div
             key={p.id}
-            className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200"
+            className="rounded-xl bg-brand-200 p-4 text-navy"
           >
             <div className="flex items-center justify-between">
               <p className="font-semibold">{fmtMoney(p.amount, p.currency)}</p>
@@ -103,7 +103,7 @@ export async function ProofsSection({
             <a
               href={`/f/${shareToken}`}
               target="_blank"
-              className="mt-1 inline-block text-xs font-semibold text-brand-600 underline"
+              className="mt-1 inline-block text-xs font-semibold text-brand-700 underline"
             >
               Lihat bukti: {filename}
             </a>
@@ -147,7 +147,7 @@ export async function ProofsSection({
         ))}
 
         {done.length > 0 && (
-          <ul className="divide-y divide-gray-100 text-xs">
+          <ul className="divide-y divide-ink/15 text-xs">
             {done.map(({ p, shareToken }) => (
               <li
                 key={p.id}
@@ -156,7 +156,7 @@ export async function ProofsSection({
                 <a
                   href={`/f/${shareToken}`}
                   target="_blank"
-                  className="text-brand-600 underline"
+                  className="text-brand-700 underline"
                 >
                   {fmtMoney(p.amount, p.currency)} · {fmtDateTime(p.createdAt)}
                 </a>

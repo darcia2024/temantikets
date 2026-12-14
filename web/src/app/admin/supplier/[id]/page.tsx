@@ -59,7 +59,7 @@ export default async function SupplierPage({
     <>
       <PageHeader title={s.name} back="/admin/supplier" />
       <Flash sp={sp} />
-      <Card className={low ? "ring-2 ring-red-300" : ""}>
+      <Card>
         <p className="text-xs uppercase tracking-wide text-gray-500">
           Saldo deposit
         </p>
@@ -110,7 +110,7 @@ export default async function SupplierPage({
       {ledger.length === 0 ? (
         <Empty>Belum ada mutasi.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Card className="divide-y divide-ink/15 p-0">
           {ledger.map(({ l, code }) => (
             <div
               key={l.id}
@@ -144,7 +144,7 @@ export default async function SupplierPage({
         </Card>
       )}
 
-      <details className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah supplier
         </summary>

@@ -71,7 +71,7 @@ export function BookingFields({
         <Field
           label="Supplier"
           hint={
-            suppliers.length === 0 ? "Tambah di Lainnya → Supplier" : undefined
+            suppliers.length === 0 ? "Tambah di menu Supplier" : undefined
           }
         >
           <Select name="supplierId" defaultValue={b?.supplierId ?? ""}>
@@ -126,7 +126,7 @@ export function BookingFields({
         <Input name="ticketNumbers" defaultValue={b?.ticketNumbers ?? ""} />
       </Field>
 
-      <fieldset className="rounded-2xl bg-canvas p-4">
+      <fieldset className="border-t border-ink/15 pt-4">
         <legend className="sr-only">Itinerary</legend>
         <p className="text-sm font-semibold">
           Itinerary (tampil di akun customer)

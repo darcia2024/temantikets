@@ -15,13 +15,13 @@ export function Flash({
       {error && (
         <p
           role="alert"
-          className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-100"
+          className="mb-5 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white"
         >
           {error}
         </p>
       )}
       {ok && (
-        <p className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-100">
+        <p className="mb-5 rounded-xl bg-brand-200 px-4 py-3 text-sm font-semibold text-navy">
           {ok}
         </p>
       )}

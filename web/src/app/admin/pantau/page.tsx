@@ -14,7 +14,7 @@ import {
   ne,
   sql,
 } from "drizzle-orm";
-import { Badge, Card, Empty, PageHeader, SectionTitle } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, SectionTitle, Tabs } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { agentBalances, fmtCommission } from "@/lib/agents";
 import { fmtMoney } from "@/lib/money";
@@ -61,11 +61,11 @@ function Stat({
         ? "text-amber-700"
         : "text-ink";
   return (
-    <Card className="p-3">
+    <div className="border-t border-ink/15 pt-3">
       <p className="text-xs text-gray-500">{label}</p>
-      <p className={`text-xl font-semibold ${color}`}>{value}</p>
+      <p className={`text-xl font-bold tabular-nums ${color}`}>{value}</p>
       {sub && <p className="text-xs text-gray-500">{sub}</p>}
-    </Card>
+    </div>
   );
 }
 
@@ -77,17 +77,14 @@ export default async function PantauPage({
   return (
     <>
       <PageHeader title="Pantau" back="/admin/lainnya" />
-      <nav className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 text-sm">
-        {TABS.map((t) => (
-          <Link
-            key={t.id}
-            href={`/admin/pantau?t=${t.id}`}
-            className={`rounded-lg py-2 text-center font-medium ${tab === t.id ? "bg-white text-ink shadow-sm" : "text-gray-500"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Pilih yang dipantau"
+        items={TABS.map((t) => ({
+          href: `/admin/pantau?t=${t.id}`,
+          label: t.label,
+          active: tab === t.id,
+        }))}
+      />
       {tab === "pekerja" && <Workers />}
       {tab === "agen" && <Agents />}
       {tab === "customer" && <Customers />}
@@ -182,7 +179,7 @@ async function Workers() {
         />
       </div>
       {late.length > 0 && (
-        <Card className="mt-3 border border-red-200 bg-red-50 text-sm text-red-800">
+        <Card className="mt-4 bg-brand-200 text-sm font-medium text-navy">
           {late.length} order sudah lewat jam tiba tapi belum ada update dari
           Mandub: {late.map((v) => v.code).join(", ")}
         </Card>
@@ -194,7 +191,7 @@ async function Workers() {
       {arrivals.length === 0 ? (
         <Empty>Tidak ada jadwal kedatangan VOA.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0 text-sm">
+        <Card className="divide-y divide-ink/15 p-0 text-sm">
           {arrivals.map((v) => {
             const isLate = late.includes(v);
             const meta = mandubStatusMeta[v.mandubStatus];
@@ -202,7 +199,7 @@ async function Workers() {
               <Link
                 key={v.id}
                 href={`/admin/voa/${v.id}`}
-                className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-gray-50"
+                className="flex items-center justify-between gap-2 px-4 py-3 hover:text-brand-700"
               >
                 <span>
                   <span className="font-medium">{v.code}</span> · {v.pax} orang
@@ -225,7 +222,7 @@ async function Workers() {
       {mandubLog.length === 0 ? (
         <Empty>Belum ada aktivitas dari papan Mandub.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0 text-sm">
+        <Card className="divide-y divide-ink/15 p-0 text-sm">
           {mandubLog.map((a) => (
             <div key={a.id} className="px-4 py-2.5">
               <p>
@@ -282,7 +279,7 @@ async function Workers() {
           })}
           <Link
             href="/admin/kas"
-            className="block text-sm text-brand-600 underline"
+            className="block text-sm text-brand-700 underline"
           >
             Tandai setoran di Kas
           </Link>
@@ -402,7 +399,7 @@ async function Agents() {
       {pending > 0 && (
         <Link
           href="/admin/agen"
-          className="mt-2 block text-sm text-brand-600 underline"
+          className="mt-2 block text-sm text-brand-700 underline"
         >
           Cek {pending} pendaftar agen
         </Link>
@@ -412,7 +409,7 @@ async function Agents() {
       {ranked.length === 0 ? (
         <Empty>Belum ada agen aktif.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0 text-sm">
+        <Card className="divide-y divide-ink/15 p-0 text-sm">
           {ranked.map((a) => {
             const s = stats.get(a.id);
             const b = balances.get(a.id) ?? { IDR: 0, USD: 0 };
@@ -479,7 +476,7 @@ async function Agents() {
       )}
       <Link
         href="/admin/agen"
-        className="mt-3 block text-sm text-brand-600 underline"
+        className="mt-3 block text-sm text-brand-700 underline"
       >
         Kelola agen & catat pencairan
       </Link>
@@ -613,7 +610,7 @@ async function Customers() {
       </div>
       <Link
         href="/admin/laporan"
-        className="mt-2 block text-sm text-brand-600 underline"
+        className="mt-2 block text-sm text-brand-700 underline"
       >
         Daftar customer pasif untuk disapa ada di Laporan
       </Link>
@@ -622,12 +619,12 @@ async function Customers() {
       {topIds.length === 0 ? (
         <Empty>Belum ada order.</Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0 text-sm">
+        <Card className="divide-y divide-ink/15 p-0 text-sm">
           {topIds.map(([id, o], i) => (
             <Link
               key={id}
               href={`/admin/customer/${id}`}
-              className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-gray-50"
+              className="flex items-center justify-between gap-2 px-4 py-2.5 hover:text-brand-700"
             >
               <span>
                 <span className="mr-2 text-gray-400">{i + 1}.</span>
@@ -646,14 +643,14 @@ async function Customers() {
       )}
 
       <SectionTitle>Customer terbaru</SectionTitle>
-      <Card className="divide-y divide-gray-100 p-0 text-sm">
+      <Card className="divide-y divide-ink/15 p-0 text-sm">
         {latest.map((c) => {
           const ref = c.referredById ? nameOf.get(c.referredById) : null;
           return (
             <Link
               key={c.id}
               href={`/admin/customer/${c.id}`}
-              className="block px-4 py-2.5 hover:bg-gray-50"
+              className="block px-4 py-2.5 hover:text-brand-700"
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="font-medium">{c.name}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { btn } from "@/components/ui";
 
 // Unexpected failures only. Validation messages are shown in-page via guard().
 export default function AdminError({
@@ -15,8 +16,8 @@ export default function AdminError({
   }, [error]);
   const digest = (error as { digest?: string })?.digest;
   return (
-    <div className="mt-10 rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-red-100">
-      <p className="text-3xl font-semibold text-red-700 tracking-tight">
+    <div className="max-w-xl py-10">
+      <p className="text-2xl font-bold tracking-tight text-ink">
         Ada yang gagal
       </p>
       <p className="mt-2 text-sm text-gray-600">
@@ -26,18 +27,18 @@ export default function AdminError({
       {digest && (
         <p className="mt-2 font-mono text-xs text-gray-400">Kode: {digest}</p>
       )}
-      <div className="mt-4 flex justify-center gap-2">
+      <div className="mt-5 flex gap-2">
         <button
           onClick={() => retry()}
-          className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
+          className={btn.primary}
         >
           Coba lagi
         </button>
         <a
           href="/admin"
-          className="rounded-xl px-4 py-2 text-sm font-semibold text-brand-700 ring-2 ring-brand-500"
+          className={btn.secondary}
         >
-          Ke Hari ini
+          Ke Beranda
         </a>
       </div>
     </div>

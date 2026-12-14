@@ -28,7 +28,7 @@ export async function AdminTrackingSection({
         </div>
         {documentationHref && (
           <div className="flex flex-wrap items-center gap-3">
-            <a href={documentationHref} className="inline-flex min-h-11 items-center rounded-xl bg-brand-50 px-3 text-sm font-semibold text-brand-800 hover:bg-brand-100">
+            <a href={documentationHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700">
               Lihat dokumentasi kedatangan
             </a>
             {recent[0]?.file && (
@@ -39,7 +39,7 @@ export async function AdminTrackingSection({
           </div>
         )}
         {history.length > 0 && (
-          <details className="rounded-xl border border-ink/10 p-3">
+          <details className="border-t border-ink/10 pt-3">
             <summary className="cursor-pointer text-sm font-semibold text-ink">
               Riwayat tracking ({history.length})
             </summary>

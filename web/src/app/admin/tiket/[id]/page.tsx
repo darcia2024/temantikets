@@ -146,12 +146,12 @@ export default async function BookingPage({
           <Badge tone={meta.tone}>{meta.label}</Badge>
         </div>
         {b.status === "hold" && b.timeLimitAt && (
-          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+          <p className="mt-3 rounded-xl bg-brand-200 p-4 text-sm font-semibold text-navy">
             Time limit {fmtDateTime(b.timeLimitAt)} ·{" "}
             {fmtCountdown(b.timeLimitAt)}
           </p>
         )}
-        <dl className="mt-3 divide-y divide-gray-100">
+        <dl className="mt-3 divide-y divide-ink/15">
           <Row label="Rute">{b.route}</Row>
           <Row label="Maskapai">{b.airline ?? "-"}</Row>
           <Row label="Berangkat">
@@ -258,7 +258,7 @@ export default async function BookingPage({
             Belum ada penumpang tersimpan untuk customer ini.{" "}
             <Link
               href={`/admin/customer/${customer.id}`}
-              className="text-brand-600 underline"
+              className="text-brand-700 underline"
             >
               Tambah
             </Link>
@@ -305,7 +305,7 @@ export default async function BookingPage({
         {fileRows.length === 0 ? (
           <p className="text-sm text-gray-500">Belum ada file.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-ink/15">
             {fileRows.map((f) => (
               <li
                 key={f.id}
@@ -314,7 +314,7 @@ export default async function BookingPage({
                 <a
                   href={`/f/${f.shareToken}`}
                   target="_blank"
-                  className="truncate text-brand-600 underline"
+                  className="truncate text-brand-700 underline"
                 >
                   {f.filename}
                 </a>
@@ -340,7 +340,7 @@ export default async function BookingPage({
           <div className="flex gap-2">
             <select
               name="kind"
-              className="rounded-xl px-2 ring-1 ring-gray-300"
+              className="rounded-xl px-2 ring-1 ring-ink/30"
             >
               <option value="tiket">E-ticket</option>
               <option value="bukti">Bukti bayar</option>
@@ -382,7 +382,7 @@ export default async function BookingPage({
         suggested={b.sellPrice}
       />
 
-      <details className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah detail booking
         </summary>

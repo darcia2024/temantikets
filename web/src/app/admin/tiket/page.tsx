@@ -3,7 +3,7 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
 import { Flash } from "@/components/flash";
-import { Badge, btn, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, btn, Card, Empty, PageHeader, Tabs } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
 import { bookingStatusMeta } from "@/lib/status";
 import { fmtCountdown, fmtDepart } from "@/lib/time";
@@ -63,30 +63,27 @@ export default async function BookingsPage({
         }
       />
       <Flash sp={sp} />
-      <div className="mb-4 flex gap-2">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            href={`/admin/tiket?tab=${t.key}`}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${t.key === tab.key ? "bg-brand-200 text-brand-900" : "bg-white text-ink/70 hover:text-ink"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        label="Pilih status"
+        className="mb-2 lg:mb-4"
+        items={tabs.map((t) => ({
+          href: `/admin/tiket?tab=${t.key}`,
+          label: t.label,
+          active: t.key === tab.key,
+        }))}
+      />
       {rows.length === 0 ? (
         <Empty>Tidak ada booking di sini.</Empty>
       ) : (
         <>
           {/* Desktop: dense table */}
-          <div className="hidden overflow-hidden rounded-2xl bg-white ring-1 ring-ink/5 lg:block">
+          <div className="hidden overflow-x-auto lg:block">
             <table className="w-full text-sm">
-              <thead className="bg-brand-50/50">
-                <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-[0.06em] text-ink/60">
+              <thead>
+                <tr className="border-b border-ink/30 text-left text-sm text-ink/70">
                   <th className="px-4 py-3 font-medium">Kode</th>
                   <th className="px-4 py-3 font-medium">Customer</th>
                   <th className="px-4 py-3 font-medium">Rute</th>
-                  <th className="px-4 py-3 font-medium">Maskapai</th>
                   <th className="px-4 py-3 font-medium">Berangkat</th>
                   <th className="px-4 py-3 font-medium">Time limit</th>
                   <th className="px-4 py-3 text-right font-medium">
@@ -105,7 +102,7 @@ export default async function BookingsPage({
                   return (
                     <tr
                       key={b.id}
-                      className={`group border-b border-ink/5 last:border-0 hover:bg-brand-50/40 ${urgent ? "bg-red-50/60" : ""}`}
+                      className={`group border-b border-ink/15 hover:bg-brand-100/40 ${urgent ? "bg-red-50/60" : ""}`}
                     >
                       <td className="px-4 py-3">
                         <Link
@@ -125,9 +122,9 @@ export default async function BookingsPage({
                         {b.tripType === "return" && (
                           <span className="ml-1 text-xs text-ink/60">PP</span>
                         )}
-                      </td>
-                      <td className="px-4 py-3 text-ink/80">
-                        {b.airline ?? "-"}
+                        <span className="block text-xs text-ink/65">
+                          {b.airline ?? "-"}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-ink/80">
                         {fmtDepart(b)}
@@ -150,13 +147,11 @@ export default async function BookingsPage({
                 })}
               </tbody>
             </table>
-            <p className="border-t border-ink/5 px-4 py-2.5 text-xs text-ink/60">
-              {rows.length} booking
-            </p>
+            <p className="py-3 text-xs text-ink/60">{rows.length} booking</p>
           </div>
 
           {/* Phone: cards */}
-          <div className="grid gap-2 lg:hidden">
+          <div className="lg:hidden [&>:first-child_.flat-block]:border-t-0 [&>.flat-block:first-child]:border-t-0">
             {rows.map(({ b, customerName }) => {
               const meta = bookingStatusMeta[b.status];
               const urgent =
@@ -169,7 +164,7 @@ export default async function BookingsPage({
                   href={`/admin/tiket/${b.id}`}
                   className="block"
                 >
-                  <Card className={urgent ? "ring-2 ring-red-400" : ""}>
+                  <Card>
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-semibold">{customerName}</p>

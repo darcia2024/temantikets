@@ -20,7 +20,7 @@ import { getSettings } from "@/lib/settings";
 import { clearDemoData, fillDemoData } from "../demo-actions";
 import { appUrl } from "@/lib/wa";
 
-export const metadata = { title: "Lainnya" };
+export const metadata = { title: "Pengaturan" };
 
 async function logout() {
   "use server";
@@ -80,14 +80,14 @@ export default async function MorePage({
   const mandubToken = process.env.MANDUB_TOKEN;
   return (
     <>
-      <PageHeader title="Lainnya" />
+      <PageHeader title="Pengaturan" />
       <Flash sp={sp} />
-      <Card className="divide-y divide-gray-100 p-0">
+      <Card className="divide-y divide-ink/15 p-0">
         {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className="block px-4 py-3 hover:bg-gray-50"
+            className="block px-4 py-3 hover:text-brand-700"
           >
             <p className="font-medium">{l.title}</p>
             <p className="text-sm text-gray-500">{l.sub}</p>
@@ -137,7 +137,7 @@ export default async function MorePage({
         <div>
           <p className="font-medium">Form request tiket (untuk customer)</p>
           <a
-            className="break-all text-brand-600 underline"
+            className="break-all text-brand-700 underline"
             href="/request"
             target="_blank"
           >
@@ -150,7 +150,7 @@ export default async function MorePage({
           </p>
           {mandubToken ? (
             <a
-              className="break-all text-brand-600 underline"
+              className="break-all text-brand-700 underline"
               href={`/mandub/${mandubToken}`}
               target="_blank"
             >
@@ -163,7 +163,7 @@ export default async function MorePage({
         <div>
           <p className="font-medium">Lacak Order VOA (untuk customer)</p>
           <a
-            className="break-all text-brand-600 underline"
+            className="break-all text-brand-700 underline"
             href="/lacak"
             target="_blank"
           >
@@ -177,7 +177,7 @@ export default async function MorePage({
         <div>
           <p className="font-medium">Akun member (untuk customer)</p>
           <a
-            className="break-all text-brand-600 underline"
+            className="break-all text-brand-700 underline"
             href="/akun"
             target="_blank"
           >

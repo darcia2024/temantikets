@@ -36,12 +36,15 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  // Default padding only when the caller sets none (lists pass p-0), so the two never fight.
-  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-5";
-  const bg = /(^|\s)bg-/.test(className) ? "" : "bg-white";
-  const ring = /(^|\s)ring-/.test(className) ? "" : "ring-ink/5";
+  // A plain block with a rule above it, like the landing page. Only a caller that asks for
+  // a background gets a filled panel, so the one thing that matters stands out.
+  const filled = /(^|\s)bg-/.test(className);
+  const pad = /(^|\s)p-\d/.test(className);
+  const base = filled
+    ? `rounded-xl ${pad ? "" : "p-4 sm:p-5"}`
+    : `flat-block border-t border-ink/15 ${pad ? "[&>*]:px-0" : "py-4"}`;
   return (
-    <section className={`rounded-3xl ring-1 ${bg} ${ring} ${pad} ${className}`}>
+    <section className={`${base} ${className}`}>
       {children}
     </section>
   );
@@ -64,7 +67,7 @@ export function NoteBlock({ text }: { text: string }) {
   return (
     <section className="mt-5 border-t border-ink/10 pt-4" aria-label="Catatan order">
       <h3 className="mb-2 text-sm font-semibold text-ink">Catatan order</h3>
-      <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 px-3.5 sm:px-4">
+      <ul className="divide-y divide-ink/10">
         {groups.map((lines, i) => (
           <li key={i} className="space-y-1.5 py-3 text-sm leading-relaxed wrap-anywhere">
             <p className={lines.length > 1 ? "font-semibold text-ink" : "text-ink/75"}>
@@ -90,11 +93,11 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-4 flex items-center gap-3">
+    <header className="page-band mb-5 flex items-center gap-3 pb-6 pt-2 text-white lg:mb-8 lg:pb-10 lg:pt-7">
       {back && (
         <Link
           href={back}
-          className="-ml-1 rounded-full p-2 text-gray-500 hover:bg-gray-100"
+          className="-ml-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/15"
           aria-label="Kembali"
         >
           <svg
@@ -114,7 +117,7 @@ export function PageHeader({
           </svg>
         </Link>
       )}
-      <h1 className="flex-1 text-[26px] font-semibold leading-tight tracking-tight text-ink">
+      <h1 className="min-w-0 flex-1 text-2xl font-bold leading-[1.15] wrap-break-word lg:text-[2.125rem]">
         {title}
       </h1>
       {action}
@@ -131,6 +134,39 @@ export const btn = {
   danger: `${btnBase} bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
   wa: `${btnBase} btn-wa bg-brand-600 text-white hover:bg-brand-700`,
 };
+
+/** Underlined tabs, same as the search box on the landing page. */
+export function Tabs({
+  items,
+  label,
+  className = "",
+}: {
+  items: { href: string; label: ReactNode; active: boolean }[];
+  label: string;
+  className?: string;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className={`flex gap-6 overflow-x-auto border-b border-ink/15 [scrollbar-width:none] lg:gap-8 ${className}`}
+    >
+      {items.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          aria-current={t.active ? "page" : undefined}
+          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] text-sm font-semibold transition-colors ${
+            t.active
+              ? "border-brand-500 text-ink"
+              : "border-transparent text-ink/65 hover:text-ink"
+          }`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function Button({
   variant = "primary",
@@ -233,7 +269,7 @@ export function Row({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 mt-8 text-base font-semibold tracking-tight text-ink">
+    <h2 className="mb-3 mt-9 text-lg font-bold leading-tight text-ink lg:mt-12 lg:text-xl">
       {children}
     </h2>
   );

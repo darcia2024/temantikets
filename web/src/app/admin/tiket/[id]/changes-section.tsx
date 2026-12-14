@@ -155,7 +155,7 @@ export function ChangesSection({
         })}
       </div>
       {canRequest && (
-        <details className="mt-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+        <details className="mt-2 border-t border-ink/15 py-4">
           <summary className="cursor-pointer text-sm font-semibold text-brand-700">
             + Ajukan reschedule / refund
           </summary>

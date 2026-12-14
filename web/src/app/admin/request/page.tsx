@@ -36,7 +36,7 @@ export default async function RequestsPage({
       {rows.length === 0 ? (
         <Empty>Belum ada request dari form website.</Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="[&>:first-child]:border-t-0 [&>:first-child]:pt-0">
           {rows.map((r) => (
             <Card key={r.id}>
               <div className="flex items-start justify-between gap-2">
