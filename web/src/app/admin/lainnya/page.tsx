@@ -248,16 +248,6 @@ export default async function MorePage({
       <Card>
         <form action={updateOfferSettings} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="Paket hemat: potongan VOA ($/orang)"
-              hint="Untuk yang beli tiket di Temantiket juga."
-            >
-              <Input
-                name="bundleVoaDiscountUsd"
-                inputMode="decimal"
-                defaultValue={settings.offers.bundleVoaDiscountUsd}
-              />
-            </Field>
             <Field label="Harga tiket void (Rp)">
               <Input
                 name="voidTicketIdr"

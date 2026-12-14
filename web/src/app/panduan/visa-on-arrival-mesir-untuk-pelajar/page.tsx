@@ -10,7 +10,7 @@ const SLUG = "visa-on-arrival-mesir-untuk-pelajar";
 export const metadata = guideMetadata(SLUG);
 export const revalidate = 600; // prices follow the admin settings, like the homepage
 
-const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
+const sections = ({ voaTiers }: Settings): GuideSection[] => [
   {
     id: "siapa",
     title: "Apakah semua WNI bisa memakai Visa on Arrival?",
@@ -169,8 +169,6 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
         </p>
         <p>
           Pembayarannya dalam Rupiah.
-          {offers.bundleVoaDiscountUsd > 0 &&
-            ` Kalau tiket pesawatnya juga dibeli di Temantiket, tarif visanya dipotong US$${offers.bundleVoaDiscountUsd} per orang.`}{" "}
           Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal, jadi
           baca dulu <Link href="/syarat#refund">aturan refund</Link>.
         </p>

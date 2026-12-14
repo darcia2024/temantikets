@@ -129,12 +129,10 @@ export function SearchBox({
   tiers,
   ownerWa,
   lacak,
-  bundleDiscountUsd = 0,
 }: {
   tiers: VoaTier[];
   ownerWa: string;
   lacak: (formData: FormData) => Promise<void>;
-  bundleDiscountUsd?: number;
 }) {
   const [tab, setTab] = useState<Tab>("tiket");
   const [roundTrip, setRoundTrip] = useState(false);
@@ -146,7 +144,6 @@ export function SearchBox({
   const [voaAirline, setVoaAirline] = useState("");
   const [visaDateError, setVisaDateError] = useState(false);
   const minVisaArrival = earliestVisaArrival();
-  const [bundle, setBundle] = useState(false);
   const ref = useRefCode();
   const refLine = ref ? [`Kode agen/ajakan: ${ref}`] : [];
   // Jakarta date, so the date picker doesn't block "today" in the early WIB morning.
@@ -158,19 +155,15 @@ export function SearchBox({
   const tier = tiers.find(
     (t) => t.minPax <= voaPax && (t.maxPax ?? Infinity) >= voaPax,
   );
-  const rate =
-    tier?.rateUsd != null
-      ? Math.max(0, tier.rateUsd - (bundle ? bundleDiscountUsd : 0))
-      : null;
+  const rate = tier?.rateUsd ?? null;
   const voaText = [
     "Assalamualaikum Temantiket, saya mau pesan Visa on Arrival Mesir:",
     `Jumlah orang: ${voaPax}`,
     `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
     `Maskapai: ${voaAirline || "belum ada tiket / belum pilih"}`,
-    ...(bundle ? ["Paket hemat: tiket juga beli di Temantiket"] : []),
     ...(rate != null && tier
       ? [
-          `Tarif di website: $${rate}/orang (${tier.label}${bundle ? ", paket hemat" : ""})`,
+          `Tarif di website: $${rate}/orang (${tier.label})`,
         ]
       : []),
     ...refLine,
@@ -234,7 +227,7 @@ export function SearchBox({
                 `Penumpang: ${pax} orang`,
                 ...(withVoa
                   ? [
-                      `Sekalian Visa on Arrival Mesir (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
+                      "Sekalian Visa on Arrival Mesir",
                     ]
                   : []),
                 ...refLine,
@@ -343,11 +336,6 @@ export function SearchBox({
                   />
                   <span>
                     Sekalian Visa on Arrival Mesir
-                    {bundleDiscountUsd > 0 && (
-                      <span className="ml-1.5 whitespace-nowrap font-semibold text-brand-700">
-                        hemat ${bundleDiscountUsd}/orang
-                      </span>
-                    )}
                     {withVoa && (
                       <span className="mt-0.5 block text-xs text-ink/65">
                         Tiket dicarikan dari {VOA_AIRLINES_TEXT}.
@@ -406,15 +394,9 @@ export function SearchBox({
                 <div className="flex items-center justify-between gap-3 bg-brand-100 px-3 py-2 sm:px-4">
                   <div>
                     <span className="block text-xs text-ink/65">
-                      {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
-                      {bundle && rate != null && " · hemat"}
+                      {tier ? `Tarif ${tier.label.toLowerCase()}` : "Tarif"}
                     </span>
                     <span className="block text-xl font-bold text-brand-700">
-                      {bundle && rate != null && tier?.rateUsd != null && (
-                        <span className="mr-1.5 text-sm font-medium text-ink/60 line-through">
-                          ${tier.rateUsd}
-                        </span>
-                      )}
                       {rate != null ? `$${rate}` : "Nego"}
                       {rate != null && (
                         <span className="text-sm font-medium text-ink/65">
@@ -447,36 +429,16 @@ export function SearchBox({
                 Pesan via WhatsApp
               </a>
             </div>
-            <div className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:flex-row sm:gap-2 sm:items-center sm:justify-between">
-              {bundleDiscountUsd > 0 ? (
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={bundle}
-                    onChange={(e) => setBundle(e.target.checked)}
-                    className="h-4 w-4 accent-brand-600"
-                  />
-                  <span>
-                    Tiket juga beli di Temantiket
-                    <span className="ml-1.5 whitespace-nowrap font-semibold text-brand-700">
-                      paket hemat −${bundleDiscountUsd}/orang
-                    </span>
-                  </span>
-                </label>
-              ) : (
-                <span />
-              )}
-              <p className="hidden text-sm text-ink/65 sm:block">
-                Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%,
-                pendampingan Mandub di Kairo.
-              </p>
-            </div>
+            <p className="mt-4 hidden text-sm text-ink/65 sm:block">
+              Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%,
+              pendampingan Mandub di Kairo.
+            </p>
             <p className="mt-3 text-sm font-semibold">{VISA_ALL_IN_NOTE}</p>
             <p className="mt-3 text-sm text-ink/80">
               <span>
                 Visa on Arrival dapat diproses untuk{" "}
                 <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
-                Belum punya tiket? Centang paket hemat, kami carikan sekalian.
+                Belum punya tiket? Bilang saja saat chat, kami carikan.
               </span>
             </p>
             <p

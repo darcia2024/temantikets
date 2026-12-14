@@ -261,8 +261,7 @@ export default async function RequestPage({
                     Sekalian Visa on Arrival Mesir
                   </span>
                   <span className="block text-ink/65">
-                    OK to Board + dijemput Mandub di gate Bandara Kairo. Ada
-                    potongan paket hemat.
+                    OK to Board + dijemput Mandub di gate Bandara Kairo.
                   </span>
                 </span>
               </label>

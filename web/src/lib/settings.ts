@@ -26,8 +26,6 @@ export type AgentRules = {
 };
 
 export type Offers = {
-  /** "Paket hemat": VOA discount per person when the ticket is also bought here */
-  bundleVoaDiscountUsd: number;
   /** Void ticket (for document requirements), in Rupiah */
   voidTicketIdr: number;
 };
@@ -63,7 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = 500 points = Rp50.000.
   points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 500, pointValueIdr: 100 },
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
-  offers: { bundleVoaDiscountUsd: 10, voidTicketIdr: 200_000 },
+  offers: { voidTicketIdr: 200_000 },
   proof: { travelersBefore: 0, testimonials: [] },
 };
 

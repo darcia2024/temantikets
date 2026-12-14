@@ -250,10 +250,6 @@ export default async function AgenAkunPage() {
       title: "Visa on Arrival Mesir",
       text: `Masuk Mesir pakai VOA? Temantiket urus OK to Board sebelum berangkat, lalu Mandub jemput di gate Bandara Kairo sampai keluar. Info & pesan: ${link}`,
     },
-    {
-      title: "Paket hemat",
-      text: `Beli tiket + VOA sekaligus di Temantiket, VOA-nya lebih murah per orang. Satu tim urus dari Jakarta sampai gate Kairo: ${link}`,
-    },
   ];
 
   return (

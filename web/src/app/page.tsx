@@ -175,10 +175,6 @@ const faqs: { q: string; a: string; more?: { href: string; label: string } }[] =
     a: "Bukti tiket untuk kebutuhan dokumen, misalnya syarat tiket pulang atau keluar. Tiket diterbitkan atas namamu lalu di-void (dibatalkan). Chat kami dengan rute, tanggal, nama sesuai paspor, dan keperluannya.",
   },
   {
-    q: "Apa itu Paket Hemat Tiket + VOA?",
-    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan Visa on Arrival Mesir juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
-  },
-  {
     q: "Gimana cara jadi agen?",
     a: "Daftar di halaman Jadi agen. Setelah kami setujui, kamu dapat link dan kode agen. Setiap customer yang pesan lewat link/kodemu memberimu komisi per penumpang, bisa dicek di akun dan dicairkan ke rekeningmu.",
   },
@@ -337,7 +333,6 @@ export default async function Home() {
               tiers={tiers}
               ownerWa={ownerWa}
               lacak={lacak}
-              bundleDiscountUsd={offers.bundleVoaDiscountUsd}
             />
           </div>
         </div>
@@ -595,19 +590,6 @@ export default async function Home() {
                 body: "All in: biaya visa, OK to Board, dan dijemput di bandara.",
                 href: "#voa",
               },
-              ...(offers.bundleVoaDiscountUsd > 0
-                ? [
-                    {
-                      name: "Paket hemat Tiket + VOA",
-                      price: `Hemat $${offers.bundleVoaDiscountUsd}/orang`,
-                      body: "Beli tiket sekalian visanya, tarif visanya dipotong.",
-                      href: waLink(
-                        ownerWa,
-                        `Assalamualaikum Temantiket, saya mau Paket Hemat Tiket + VOA (potongan VOA $${offers.bundleVoaDiscountUsd}/orang).\nBerangkat: \nJumlah orang: `,
-                      ),
-                    },
-                  ]
-                : []),
               ...(offers.voidTicketIdr > 0
                 ? [
                     {

@@ -267,7 +267,6 @@ export async function updateOfferSettings(formData: FormData) {
         return n;
       };
       const offers = {
-        bundleVoaDiscountUsd: num("bundleVoaDiscountUsd"),
         voidTicketIdr: num("voidTicketIdr"),
       };
       const agent = {
