@@ -103,6 +103,27 @@ const photos = {
     by: "Ad Meskens (CC BY-SA 3.0)",
     url: "https://commons.wikimedia.org/wiki/File:Cairo_International_Airport_Arrivals.JPG",
   },
+  wing: {
+    src: "/photos/sunset-on-plane-unsplash.jpg",
+    alt: "Sayap pesawat saat matahari terbenam",
+    title: "Sunset on plane",
+    by: "Jacky Lo (CC0)",
+    url: "https://commons.wikimedia.org/wiki/File:Sunset_on_plane_(Unsplash).jpg",
+  },
+  skyline: {
+    src: "/photos/cairo-skyline-nile-river-egypt.jpg",
+    alt: "Kota Kairo dan Sungai Nil",
+    title: "Cairo skyline, Nile River, Egypt",
+    by: "Vyacheslav Argenberg (CC BY 4.0)",
+    url: "https://commons.wikimedia.org/wiki/File:Cairo_skyline,_Nile_River,_Egypt.jpg",
+  },
+  felucca: {
+    src: "/photos/felucca-nile-trip-2.jpg",
+    alt: "Perahu felucca di Sungai Nil",
+    title: "FELUCCA NILE TRIP (2)",
+    by: "Myousry6666 (CC BY-SA 4.0)",
+    url: "https://commons.wikimedia.org/wiki/File:FELUCCA_NILE_TRIP_(2).jpg",
+  },
 };
 
 /** Real VOA customers at Cairo airport (Temantiket's own photos). Captions name the trip, never the person. */
@@ -235,12 +256,12 @@ function Check({ size = 12 }: { size?: number }) {
   );
 }
 
-/** Very heavy, tight headline: the voice of every section. */
+/** Section headline: bold but calm, so the photos lead. */
 function Heading({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <h2
       id={id}
-      className="scroll-mt-8 text-balance text-[2.5rem] font-black leading-[0.95] tracking-[-0.035em] sm:text-5xl lg:text-6xl"
+      className="scroll-mt-8 text-balance text-[1.625rem] font-bold leading-[1.15] tracking-[-0.022em] sm:text-3xl lg:text-4xl"
     >
       {children}
     </h2>
@@ -251,7 +272,7 @@ const BUTTON = {
   sky: "bg-brand-300 text-navy hover:bg-brand-200",
   navy: "bg-navy text-white hover:bg-brand-900",
   outline: "text-navy ring-1 ring-inset ring-navy hover:bg-white",
-  outlineLight: "text-white ring-1 ring-inset ring-white/70 hover:bg-white/10",
+  outlineLight: "bg-white/10 text-white ring-1 ring-inset ring-white/70 hover:bg-white/20",
 };
 
 /** Flat pill button. One `sky` (or `navy` on sky) per block, the rest outline. */
@@ -339,31 +360,36 @@ export default async function Home() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      {/* ===== Hero ===== */}
+      {/* ===== Hero: the destination, with the search box over its lower edge ===== */}
       <div className="p-2 sm:p-3">
-        <section className="rounded-[28px] bg-ocean text-white">
+        <section className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
+          {/* Brand blue stays the header colour; the photo fades into it (below the text on phones, to the right on desktop). */}
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-[64%] [mask-image:linear-gradient(to_bottom,transparent,black_45%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[64%] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_55%),linear-gradient(to_bottom,transparent_8%,black_42%)]">
+            <Image
+              src={photos.pyramids.src}
+              alt={photos.pyramids.alt}
+              fill
+              priority
+              decoding="sync"
+              sizes="(min-width:640px) 64vw, 130vw"
+              className="object-cover object-[75%_60%] sm:object-[100%_60%]"
+            />
+          </div>
           <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
-          <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-14">
-            <h1 className="text-[3.25rem] font-black leading-[0.9] tracking-[-0.045em] sm:text-7xl lg:text-[6.5rem]">
+          <div className="mx-auto max-w-6xl px-4 pb-60 pt-6 sm:px-6 sm:pb-64 sm:pt-14">
+            <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.025em] sm:text-5xl">
               Jakarta ⇄ Kairo.
               <br />
               Tanpa ribet.
             </h1>
-            <div className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-              <p className="max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
-                Tiket pesawat dari berbagai maskapai dan Visa Munakhabat Mesir
-                untuk Masisir dan keluarga. Pesan, bayar, dan lacak semuanya di
-                satu tempat, tetap lewat WhatsApp.
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <PillButton href="/request">Pesan tiket</PillButton>
-                <PillButton href="#tiket" tone="outlineLight">
-                  Lihat cara kerjanya
-                </PillButton>
-              </div>
-            </div>
+            <p className="mt-4 max-w-md leading-relaxed text-white sm:max-w-sm sm:text-lg">
+              Tiket pesawat dan Visa Munakhabat Mesir untuk Masisir dan
+              keluarga. Pesan, bayar, dan lacak lewat WhatsApp.
+            </p>
           </div>
-          <div className="mx-auto max-w-6xl px-2 pb-2 pt-8 sm:px-6 sm:pb-8 sm:pt-10">
+        </section>
+        <div className="relative z-10 mx-auto -mt-24 max-w-6xl px-2 sm:-mt-28 sm:px-3">
+          <div className="rounded-3xl shadow-xl shadow-navy/10">
             <SearchBox
               tiers={tiers}
               ownerWa={ownerWa}
@@ -371,16 +397,16 @@ export default async function Home() {
               bundleDiscountUsd={offers.bundleVoaDiscountUsd}
             />
           </div>
-        </section>
+        </div>
       </div>
 
       <main>
         {/* ===== Trust ===== */}
-        <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
           <h2 className="text-lg font-semibold sm:text-xl">
             Dipercaya Masisir sejak 2019, spesialis Jakarta ⇄ Kairo.
           </h2>
-          <dl className="mt-6 grid gap-6 border-t-2 border-navy pt-6 sm:grid-cols-3 sm:gap-8">
+          <dl className="mt-5 grid gap-4 border-t border-ink/15 pt-5 sm:grid-cols-3 sm:gap-8">
             {[
               travelers >= 50
                 ? {
@@ -398,7 +424,7 @@ export default async function Home() {
                 <dt className="text-right text-sm text-ink/70 sm:text-left sm:text-base">
                   {s.l}
                 </dt>
-                <dd className="whitespace-nowrap text-3xl font-black tracking-[-0.035em] lg:text-5xl">
+                <dd className="whitespace-nowrap text-xl font-bold tracking-[-0.02em] sm:text-2xl">
                   {s.v}
                 </dd>
               </div>
@@ -407,8 +433,8 @@ export default async function Home() {
         </section>
 
         {/* ===== Tiket: every step visible + photo ===== */}
-        <section className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-32">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+        <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
+          <div className="grid max-w-2xl gap-3">
             <Heading id="tiket">Tiket pesawat, diurus sampai terbang.</Heading>
             <p className="leading-relaxed text-ink/80">
               Sekali jalan atau pulang-pergi, sendiri atau rombongan. Harga
@@ -416,7 +442,7 @@ export default async function Home() {
               terima selalu harga terbaru.
             </p>
           </div>
-          <div className="mt-10 grid gap-2 sm:mt-14 sm:gap-4 lg:grid-cols-2">
+          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
             <div className="flex flex-col rounded-3xl bg-white p-5 sm:p-8">
               <ol className="flex-1 divide-y divide-ink/10">
                 {ticketSteps.map((s, i) => (
@@ -424,11 +450,11 @@ export default async function Home() {
                     key={s.title}
                     className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3 py-5 first:pt-0"
                   >
-                    <span className="text-2xl font-black leading-none tracking-tight text-brand-700">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-sm font-bold text-navy">
                       {i + 1}
                     </span>
                     <div>
-                      <h3 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">
+                      <h3 className="text-base font-semibold leading-snug sm:text-lg">
                         {s.title}
                       </h3>
                       <p className="mt-1.5 leading-relaxed text-ink/75">
@@ -463,13 +489,13 @@ export default async function Home() {
                   </span>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-4">
-                  <p className="text-3xl font-black tracking-tight">CGK</p>
+                  <p className="text-xl font-bold tracking-tight">CGK</p>
                   <div className="flex flex-1 items-center gap-2 text-sm text-ink/70">
                     <span className="h-0.5 flex-1 bg-ink/15" />
                     1x transit
                     <span className="h-0.5 flex-1 bg-ink/15" />
                   </div>
-                  <p className="text-3xl font-black tracking-tight">CAI</p>
+                  <p className="text-xl font-bold tracking-tight">CAI</p>
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-ink/10 pt-4 text-sm">
                   {[
@@ -489,15 +515,15 @@ export default async function Home() {
         </section>
 
         {/* ===== Untuk siapa: three colour blocks with real customer photos ===== */}
-        <section className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-32">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+        <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
+          <div className="grid max-w-2xl gap-3">
             <Heading>Mahasiswa, keluarga, dan rombongan.</Heading>
             <p className="leading-relaxed text-ink/80">
               Dari maba yang pertama kali berangkat sampai keluarga yang
               menjenguk di Kairo.
             </p>
           </div>
-          <div className="mt-10 grid gap-2 sm:mt-14 sm:gap-4 lg:grid-cols-3">
+          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-3">
             {[
               {
                 title: "Mahasiswa & maba",
@@ -532,10 +558,10 @@ export default async function Home() {
                 className={`flex flex-col gap-6 rounded-3xl p-5 sm:grid sm:grid-cols-2 sm:p-6 lg:flex ${c.card}`}
               >
                 <div className="flex flex-1 flex-col items-start">
-                  <h3 className="text-balance text-[1.75rem] font-black leading-none tracking-[-0.035em] sm:text-[2rem]">
+                  <h3 className="text-xl font-bold leading-snug tracking-[-0.015em]">
                     {c.title}
                   </h3>
-                  <p className="mb-6 mt-4 leading-relaxed">{c.body}</p>
+                  <p className="mb-5 mt-2 leading-relaxed">{c.body}</p>
                   <div className="mt-auto">
                     <PillButton href={c.href} tone={c.tone}>
                       {c.cta}
@@ -557,13 +583,13 @@ export default async function Home() {
         </section>
 
         {/* ===== VOA: colour band ===== */}
-        <div className="p-2 pt-24 sm:p-3 sm:pt-32">
+        <div className="p-2 pt-16 sm:p-3 sm:pt-24">
           <section
             id="voa"
             className="scroll-mt-4 rounded-[28px] bg-ocean text-white"
           >
             <div className="mx-auto max-w-6xl px-2 py-12 sm:px-6 sm:py-20">
-              <div className="grid gap-6 px-2 sm:px-0 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+              <div className="grid max-w-2xl gap-3 px-2 sm:px-0">
                 <Heading>Visa Munakhabat Mesir, sampai gate Kairo.</Heading>
                 <p className="leading-relaxed text-white/90">
                   Kami urus OK to Board sebelum kamu terbang, lalu Mandub
@@ -571,7 +597,7 @@ export default async function Home() {
                   menemanimu sampai keluar.
                 </p>
               </div>
-              <div className="mt-10 sm:mt-14">
+              <div className="mt-10 sm:mt-10">
                 <VoaProcess />
               </div>
 
@@ -590,7 +616,7 @@ export default async function Home() {
               <div className="mt-2 grid gap-2 sm:mt-4 sm:gap-4 lg:grid-cols-2">
                 {/* Left: tariff */}
                 <div className="flex flex-col rounded-3xl bg-brand-300 p-5 text-navy sm:p-8">
-                  <h3 className="text-2xl font-bold tracking-[-0.03em]">
+                  <h3 className="text-xl font-bold tracking-[-0.015em]">
                     Tarif visa 2027
                   </h3>
                   <ul className="mt-5 flex-1 divide-y divide-navy/20 border-y border-navy/20">
@@ -606,7 +632,7 @@ export default async function Home() {
                           <span className="text-sm">{paxLabel(t)}</span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-5xl font-black leading-none tracking-[-0.045em] sm:text-6xl">
+                          <span className="block text-3xl font-bold leading-none tracking-[-0.025em] sm:text-4xl">
                             {t.rateUsd != null ? `$${t.rateUsd}` : "Nego"}
                           </span>
                           {t.rateUsd != null && (
@@ -630,7 +656,7 @@ export default async function Home() {
 
                 {/* Right: tracking example */}
                 <div className="rounded-3xl bg-white p-5 text-ink sm:p-8">
-                  <h3 className="text-2xl font-bold tracking-[-0.03em]">
+                  <h3 className="text-xl font-bold tracking-[-0.015em]">
                     Lacak sendiri kapan saja
                   </h3>
                   <p className="mt-2 leading-relaxed text-ink/75">
@@ -687,8 +713,8 @@ export default async function Home() {
         </div>
 
         {/* ===== Galeri: real VOA customers at Cairo airport ===== */}
-        <section className="pt-24 sm:pt-32" aria-labelledby="galeri-voa">
-          <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_360px] lg:items-end">
+        <section className="pt-16 sm:pt-24" aria-labelledby="galeri-voa">
+          <div className="mx-auto grid max-w-6xl gap-3 px-4 sm:px-6">
             <Heading id="galeri-voa">
               Sudah sampai di Kairo, bersama Temantiket.
             </Heading>
@@ -699,7 +725,7 @@ export default async function Home() {
             </p>
           </div>
           {/* Phone/tablet: swipeable strip. Desktop: a 5-column grid (no sideways scrolling with a mouse). */}
-          <ul className="mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 [scrollbar-width:none] sm:gap-4 sm:scroll-px-6 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-5 lg:gap-x-4 lg:gap-y-8 sm:mt-14 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
+          <ul className="mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 [scrollbar-width:none] sm:gap-4 sm:scroll-px-6 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-5 lg:gap-x-4 lg:gap-y-8 sm:mt-10 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
             {voaPhotos.map((p) => (
               <li
                 key={p.src}
@@ -728,25 +754,27 @@ export default async function Home() {
         {/* ===== Layanan ===== */}
         <section
           id="layanan"
-          className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-24 sm:px-6 sm:pt-32"
+          className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-16 sm:px-6 sm:pt-24"
         >
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+          <div className="grid max-w-2xl gap-3">
             <Heading>Semua layanan, satu tim.</Heading>
             <p className="leading-relaxed text-ink/80">
               Pesan, bayar, dan pantau order di akun Temantiket. Masuk lewat
               link yang kami kirim ke WhatsApp, tanpa password.
             </p>
           </div>
-          <div className="mt-10 grid gap-2 sm:mt-14 sm:gap-4 md:grid-cols-2">
+          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
             {[
               {
                 name: "Tiket pesawat",
+                img: photos.wing,
                 body: "Multi-maskapai CGK ⇄ CAI. Kursi di-HOLD sampai batas bayar, e-ticket PDF dikirim ke WhatsApp.",
                 href: "/request",
                 cta: "Pesan tiket",
               },
               {
                 name: "Visa Munakhabat Mesir",
+                img: photos.arrivals,
                 badge: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : undefined,
                 body: "OK to Board, DP 50%, dan Mandub di gate Kairo.",
                 href: "#voa",
@@ -756,6 +784,7 @@ export default async function Home() {
                 ? [
                     {
                       name: "Paket hemat Tiket + VOA",
+                      img: photos.skyline,
                       badge: `Hemat $${offers.bundleVoaDiscountUsd}/orang`,
                       body: `Beli tiket di Temantiket sekalian Visa Munakhabat Mesir, VOA-nya lebih murah $${offers.bundleVoaDiscountUsd} per orang. Satu tim urus dari Jakarta sampai gate Kairo.`,
                       href: waLink(
@@ -787,28 +816,47 @@ export default async function Home() {
                 href: string;
                 cta: string;
                 badge?: string;
+                img?: { src: string; alt: string };
               }) => (
                 <a
                   key={c.name}
                   href={c.href}
-                  className="group flex flex-col rounded-3xl bg-white p-5 transition-colors hover:bg-brand-100 sm:p-8"
+                  className={`group flex flex-col overflow-hidden rounded-3xl bg-white ${c.img ? "" : "md:col-span-full md:flex-row md:items-center"}`}
                 >
-                  <h3 className="text-balance text-[1.75rem] font-black leading-none tracking-[-0.035em] sm:text-[2rem]">
-                    {c.name}
-                  </h3>
-                  {c.badge && (
-                    <p className="mt-3 self-start rounded-full bg-brand-300 px-3 py-1 text-sm font-semibold text-navy">
-                      {c.badge}
-                    </p>
+                  {c.img && (
+                    <div className="relative aspect-[16/10] overflow-hidden bg-brand-100">
+                      <Image
+                        src={c.img.src}
+                        alt={c.img.alt}
+                        fill
+                        sizes="(min-width:768px) 370px, 92vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none"
+                      />
+                      {c.badge && (
+                        <p className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-sm font-semibold text-navy">
+                          {c.badge}
+                        </p>
+                      )}
+                    </div>
                   )}
-                  <p className="mt-4 flex-1 leading-relaxed text-ink/80">
-                    {c.body}
-                  </p>
-                  <span className="mt-6 flex items-center justify-between gap-4 font-semibold">
+                  <div className="flex-1 p-5 sm:p-6">
+                    <h3 className="flex flex-wrap items-center gap-2.5 text-lg font-bold leading-snug tracking-tight">
+                      {c.name}
+                      {!c.img && c.badge && (
+                        <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-navy">
+                          {c.badge}
+                        </span>
+                      )}
+                    </h3>
+                    <p className="mt-2 max-w-2xl leading-relaxed text-ink/75">
+                      {c.body}
+                    </p>
+                  </div>
+                  <span
+                    className={`flex items-center gap-2 px-5 pb-5 font-semibold text-brand-700 group-hover:underline sm:px-6 sm:pb-6 ${c.img ? "" : "md:pt-6"}`}
+                  >
                     {c.cta}
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-navy text-white transition-transform group-hover:translate-x-1">
-                      <Arrow size={20} />
-                    </span>
+                    <Arrow size={18} />
                   </span>
                 </a>
               ),
@@ -818,15 +866,15 @@ export default async function Home() {
 
         {/* ===== Testimonials (only real ones, entered by the owner) ===== */}
         {proof.testimonials.length > 0 && (
-          <section className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-32">
+          <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
             <Heading>Kata mereka yang sudah berangkat.</Heading>
-            <div className="mt-10 grid gap-2 sm:mt-14 sm:gap-4 md:grid-cols-3">
+            <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
               {proof.testimonials.map((t) => (
                 <figure
                   key={t.name + t.text}
                   className="flex flex-col rounded-3xl bg-white p-5 sm:p-7"
                 >
-                  <blockquote className="flex-1 text-lg font-semibold leading-snug tracking-tight">
+                  <blockquote className="flex-1 leading-relaxed">
                     {t.text}
                   </blockquote>
                   <figcaption className="mt-6">
@@ -842,13 +890,13 @@ export default async function Home() {
         {/* ===== Ajak teman & jadi agen ===== */}
         <section
           id="agen"
-          className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-24 sm:px-6 sm:pt-32"
+          className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-16 sm:px-6 sm:pt-24"
         >
           <Heading>Ajak teman, atau jadi agen.</Heading>
-          <div className="mt-10 grid gap-2 sm:mt-14 sm:gap-4 lg:grid-cols-2">
+          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
             <div className="flex flex-col items-start rounded-3xl bg-white p-5 sm:p-8">
               <h3 className="text-xl font-bold tracking-tight">Ajak teman</h3>
-              <p className="mt-6 text-5xl font-black leading-none tracking-[-0.045em] sm:text-6xl">
+              <p className="mt-4 text-3xl font-bold leading-none tracking-[-0.025em] sm:text-4xl">
                 {rupiah(referralIdr)}
               </p>
               <p className="mt-2 font-semibold">
@@ -867,7 +915,7 @@ export default async function Home() {
               <h3 className="text-xl font-bold tracking-tight">
                 Jadi agen, sampai
               </h3>
-              <p className="mt-6 text-5xl font-black leading-none tracking-[-0.045em] text-brand-300 sm:text-6xl">
+              <p className="mt-4 text-3xl font-bold leading-none tracking-[-0.025em] text-brand-300 sm:text-4xl">
                 {rupiah(maxAgentIdr)}
               </p>
               <p className="mt-2 font-semibold">
@@ -897,7 +945,7 @@ export default async function Home() {
         </section>
 
         {/* ===== FAQ ===== */}
-        <section className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-32">
+        <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-14">
             <div>
               <Heading id="faq">Sering ditanya.</Heading>
@@ -917,7 +965,7 @@ export default async function Home() {
                   open={i === 0}
                   className="group py-5"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold leading-snug tracking-tight [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold leading-snug [&::-webkit-details-marker]:hidden">
                     {f.q}
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-navy transition-transform group-open:rotate-45">
                       <svg
@@ -944,20 +992,24 @@ export default async function Home() {
 
         {/* ===== CTA ===== */}
         <section className="px-2 pt-24 sm:px-3 sm:pt-32">
-          <div className="rounded-[28px] bg-brand-300 text-navy">
-            <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-24">
-              <h2 className="text-balance text-[3rem] font-black leading-[0.9] tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
-                Rencana ke Kairo? Kirim tanggalnya.
-              </h2>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed">
+          <div className="relative isolate overflow-hidden rounded-[28px] bg-navy text-white">
+            <Image
+              src={photos.felucca.src}
+              alt=""
+              fill
+              sizes="100vw"
+              className="-z-20 object-cover"
+            />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy/90 via-navy/65 to-navy/20" />
+            <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+              <Heading>Rencana ke Kairo? Kirim tanggalnya.</Heading>
+              <p className="mt-4 max-w-md leading-relaxed text-white/95">
                 Kami carikan pilihan maskapai dan kirim penawarannya lewat
                 WhatsApp, biasanya di hari yang sama.
               </p>
-              <div className="mt-8 flex flex-wrap gap-2.5">
-                <PillButton href="/request" tone="navy">
-                  Request tiket
-                </PillButton>
-                <PillButton href={waTiket} tone="outline">
+              <div className="mt-7 flex flex-wrap gap-2.5">
+                <PillButton href="/request">Request tiket</PillButton>
+                <PillButton href={waTiket} tone="outlineLight">
                   Chat WhatsApp
                 </PillButton>
               </div>

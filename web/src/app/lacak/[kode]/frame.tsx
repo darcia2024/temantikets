@@ -33,7 +33,7 @@ export function LacakFrame({
             <p className="text-sm font-semibold text-white/90 sm:text-base">
               {kicker}
             </p>
-            <h1 className="mt-3 max-w-4xl text-balance text-[2.625rem] font-black leading-[0.96] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+            <h1 className="mt-3 max-w-4xl text-balance text-[1.75rem] font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl">
               {title}
             </h1>
             {extra}

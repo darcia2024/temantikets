@@ -210,7 +210,7 @@ export default async function LacakPage({
       <div className="grid gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
         {info && (
           <section className="rounded-3xl bg-brand-300 p-5 text-navy sm:p-8">
-            <h2 className="text-balance text-[2rem] font-black leading-none tracking-[-0.04em] sm:text-[2.75rem]">
+            <h2 className="text-balance text-[1.375rem] font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
               {info.turn}
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg">

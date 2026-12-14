@@ -38,7 +38,7 @@ export function VoaProcess() {
   return (
     <div className="rounded-3xl bg-white p-5 text-ink sm:p-8">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="text-2xl font-bold tracking-[-0.03em]">
+        <h3 className="text-xl font-bold tracking-[-0.015em]">
           Cara urus visanya, 5 langkah
         </h3>
         <p className="text-sm text-ink/65">
@@ -62,7 +62,7 @@ export function VoaProcess() {
               {i + 1}
             </span>
             <div className="min-w-0 lg:flex lg:flex-1 lg:flex-col">
-              <p className="text-lg font-bold leading-tight tracking-tight">{s.title}</p>
+              <p className="font-semibold leading-snug">{s.title}</p>
               <p className="mt-1.5 self-start">
                 <span className="inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-900">
                   {s.when}

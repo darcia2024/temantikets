@@ -4,7 +4,7 @@ import "./globals.css";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-// One family everywhere: Inter. Public headlines use weight 900 (font-black), like Wise;
+// One family everywhere: Inter. Public headlines use weight 700;
 // the back office uses it at small sizes, with even-width numbers.
 const inter = Inter({
   variable: "--font-inter",
