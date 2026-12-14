@@ -21,12 +21,12 @@ const kinds = [
   {
     title: "Visa Munakhabat Mesir",
     body: "Dokumen, DP, OK to Board, sampai dijemput Mandub di gate.",
-    code: "VOA-DES26-003",
+    code: "VOA-DES26-003-R4XA",
   },
   {
     title: "Tiket pesawat",
     body: "Setelah tiket issued: berangkat sampai perjalanan selesai.",
-    code: "TIKET-DES26-007",
+    code: "TIKET-DES26-007-K7PM",
   },
 ];
 
@@ -44,10 +44,10 @@ export default function LacakForm() {
             <Field label="Kode" hint="Ada di pesan WhatsApp dari Temantiket.">
               <Input
                 name="kode"
-                placeholder="VOA-DES26-003"
+                placeholder="VOA-DES26-003-R4XA"
                 required
                 autoCapitalize="characters"
-                className="uppercase tracking-wide tabular-nums"
+                className="uppercase"
               />
             </Field>
             <SubmitButton className="w-full">Lacak</SubmitButton>
@@ -63,7 +63,7 @@ export default function LacakForm() {
               <p className="mt-0.5 text-sm text-ink/65 sm:mt-1 sm:leading-relaxed">
                 {k.body}
               </p>
-              <p className="mt-1 text-sm tabular-nums text-ink/75">
+              <p className="mt-1 text-sm text-ink/75">
                 Contoh kode: {k.code}
               </p>
             </div>

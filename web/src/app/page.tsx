@@ -567,13 +567,13 @@ export default async function Home() {
               {
                 name: "Tiket pesawat",
                 price: "Sesuai tanggal",
-                body: "Multi-maskapai CGK ⇄ CAI. Kursi di-HOLD sampai batas bayar, e-ticket PDF dikirim ke WhatsApp.",
+                body: "Banyak pilihan maskapai, e-ticket dikirim ke WhatsApp.",
                 href: "/request",
               },
               {
                 name: "Visa Munakhabat Mesir",
                 price: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : "Nego",
-                body: "OK to Board sebelum terbang dan Mandub di gate Kairo. DP 50%, sisanya setelah terbit.",
+                body: "OK to Board kami urus, dijemput di bandara Kairo.",
                 href: "#voa",
               },
               ...(offers.bundleVoaDiscountUsd > 0
@@ -581,7 +581,7 @@ export default async function Home() {
                     {
                       name: "Paket hemat Tiket + VOA",
                       price: `Hemat $${offers.bundleVoaDiscountUsd}/orang`,
-                      body: "Beli tiket sekalian visanya, tarif VOA dipotong per orang.",
+                      body: "Beli tiket sekalian visanya, tarif visanya dipotong.",
                       href: waLink(
                         ownerWa,
                         `Assalamualaikum Temantiket, saya mau Paket Hemat Tiket + VOA (potongan VOA $${offers.bundleVoaDiscountUsd}/orang).\nBerangkat: \nJumlah orang: `,
@@ -594,7 +594,7 @@ export default async function Home() {
                     {
                       name: "Tiket void",
                       price: rupiah(offers.voidTicketIdr),
-                      body: "Bukti tiket untuk kebutuhan dokumen, misalnya syarat tiket keluar. Tiket diterbitkan lalu di-void.",
+                      body: "Bukti tiket keluar untuk dokumen, tidak untuk terbang.",
                       href: waLink(
                         ownerWa,
                         `Assalamualaikum Temantiket, saya mau pesan tiket void (${rupiah(offers.voidTicketIdr)}).\nRute: \nTanggal: \nNama sesuai paspor: \nUntuk keperluan: `,
@@ -606,15 +606,15 @@ export default async function Home() {
               <li key={c.name}>
                 <a
                   href={c.href}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-3.5 sm:grid-cols-[17rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-8 sm:py-6"
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-3.5 md:grid-cols-[17rem_minmax(0,1fr)_12rem] md:items-baseline md:gap-x-8 md:py-6"
                 >
                   <h3 className="font-semibold leading-snug underline-offset-4 group-hover:underline sm:text-xl">
                     {c.name}
                   </h3>
-                  <span className="whitespace-nowrap text-right font-semibold text-brand-700 sm:order-last sm:text-lg">
+                  <span className="whitespace-nowrap text-right font-semibold text-brand-700 sm:text-lg md:order-last">
                     {c.price}
                   </span>
-                  <p className="col-span-2 pr-8 text-sm text-ink/75 sm:col-span-1 sm:pr-0 sm:text-base">
+                  <p className="col-span-2 text-sm text-ink/75 sm:text-base md:col-span-1">
                     {c.body}
                   </p>
                 </a>

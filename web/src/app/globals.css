@@ -522,12 +522,12 @@ textarea {
 
 /* Customer page headers end in one shallow arc across the full width instead of a straight cut. */
 .header-arc {
-  --arc: 1.75rem;
+  --arc: 0.75rem;
   border-bottom-left-radius: 50% var(--arc);
   border-bottom-right-radius: 50% var(--arc);
 }
 @media (min-width: 40rem) {
   .header-arc {
-    --arc: 4.5rem;
+    --arc: 1.75rem;
   }
 }

@@ -57,9 +57,7 @@ describe("demo data", () => {
     expect(await n(schema.ticketRequests)).toBe(4);
 
     // Real numbering ignores demo codes ("…-9xxD").
-    expect(await nextCode(db, "TIKET", new Date("2026-12-05T05:00:00Z"))).toBe(
-      "TIKET-DES26-002",
-    );
+    expect(await nextCode(db, "TIKET", new Date("2026-12-05T05:00:00Z"))).toMatch(/^TIKET-DES26-002-/);
 
     expect(await clearDemo()).toBeGreaterThanOrEqual(28);
     expect(await demoCount()).toBe(0);

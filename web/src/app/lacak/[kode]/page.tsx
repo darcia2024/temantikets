@@ -115,8 +115,8 @@ export default async function LacakPage({
         <FlatCard title="Cek lagi kodenya" className="max-w-2xl">
           <p className="leading-relaxed text-ink/75">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
-            <b className="font-semibold text-ink">VOA-DES26-003</b> atau{" "}
-            <b className="font-semibold text-ink">TIKET-DES26-007</b>. Tiket
+            <b className="font-semibold text-ink">VOA-DES26-003-R4XA</b> atau{" "}
+            <b className="font-semibold text-ink">TIKET-DES26-007-K7PM</b>. Tiket
             yang belum issued belum bisa dilacak.
           </p>
           <Link
@@ -179,13 +179,13 @@ export default async function LacakPage({
       kicker={
         <>
           {r.kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
-          <span className="mx-2 text-white/60" aria-hidden>
+          <span className="mx-2 hidden text-white/60 sm:inline" aria-hidden>
             /
           </span>
-          <span className="whitespace-nowrap tabular-nums">{r.code}</span>
+          <span className="block whitespace-nowrap sm:inline">{r.code}</span>
         </>
       }
-      title={r.statusLabel}
+      title={r.statusLabel.replace("OK to Board", "OK to Board")}
       extra={
         !r.cancelled && (
           <div className="mt-4 sm:mt-10">
