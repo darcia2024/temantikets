@@ -30,6 +30,7 @@ import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
 import { billNow } from "@/lib/invoice";
+import { invoiceText } from "@/lib/invoice-access";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import {
@@ -110,7 +111,10 @@ export default async function VoaPage({
   if (!customer) notFound();
   const balance = await orderBalance({ voaId: id }, settings);
   const bill = billNow({ ...v, kind: "voa" }, balance);
-  const invoiceUrl = appUrl(`/invoice/${await ensurePayToken({ voaId: id })}`);
+  const invoiceUrl = invoiceText(
+    appUrl(`/invoice/${await ensurePayToken({ voaId: id })}`),
+    settings.invoicePassword,
+  );
   const passportPhotos = allPax.length
     ? await db
         .select({

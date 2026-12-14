@@ -26,6 +26,8 @@ const actionLabel: Record<string, string> = {
   update: "diubah",
   delete: "dihapus",
   rates: "kurs dan modal",
+  dar: "sambungan DAR",
+  invoice: "pengaturan invoice",
 };
 
 const hrefFor = (entity: string, id: number | null) =>

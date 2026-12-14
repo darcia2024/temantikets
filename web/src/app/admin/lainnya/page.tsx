@@ -14,10 +14,15 @@ import {
   updateOfferSettings,
 } from "@/app/admin/kas/actions";
 import { destroySession, requireOwner } from "@/lib/auth";
+import { darConnected } from "@/lib/dar-queue";
+import { darUrl, lastDarSync } from "@/lib/dar-sync";
 import { demoCount } from "@/lib/demo";
 import { getSettings } from "@/lib/settings";
-import { updateContact, updateFaqs, updateRules, updateTariff } from "./actions";
+import { getSignature } from "@/lib/invoice-sign";
+import { PhotoInput } from "@/components/photo-input";
+import { updateContact, updateDar, updateFaqs, updateInvoice, updateRules, updateTariff } from "./actions";
 import { clearDemoData, fillDemoData } from "../demo-actions";
+import { fmtDateTime } from "@/lib/time";
 import { appUrl } from "@/lib/wa";
 
 export const metadata = { title: "Pengaturan" };
@@ -46,9 +51,11 @@ const sections = [
   ["kontak", "Kontak"],
   ["tarif", "Tarif VOA"],
   ["waktu", "Batas dan lama proses"],
+  ["invoice", "Invoice"],
   ["rekening", "Rekening dan poin"],
   ["harga", "Harga, komisi, testimoni"],
   ["faq", "Pertanyaan umum"],
+  ["dar", "DAR Invoices"],
 ] as const;
 const jump =
   "py-1.5 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
@@ -101,7 +108,12 @@ export default async function MorePage({
   searchParams,
 }: PageProps<"/admin/lainnya">) {
   const sp = await searchParams;
-  const [settings, demo] = await Promise.all([getSettings(), demoCount()]);
+  const [settings, demo, dar, signature] = await Promise.all([
+    getSettings(),
+    demoCount(),
+    lastDarSync(),
+    getSignature(),
+  ]);
   const { business } = settings;
   // Always a spare line to add a tariff.
   const tierRows = [
@@ -229,6 +241,47 @@ export default async function MorePage({
               <Input name="otbMaxDays" inputMode="numeric" required defaultValue={business.otbMaxDays} />
             </Field>
           </div>
+          <SubmitButton variant="secondary">Simpan</SubmitButton>
+        </form>
+      </Setting>
+
+      <Setting id="invoice" title="Invoice" note="Password dan isi invoice yang dilihat customer.">
+        <form action={updateInvoice} className="space-y-3">
+          <Field
+            label="Password"
+            hint="Ikut tertulis di pesan WhatsApp dan Salin link. Kosongkan kalau invoice boleh dibuka tanpa password."
+          >
+            <Input name="invoicePassword" maxLength={30} autoComplete="off" defaultValue={settings.invoicePassword} />
+          </Field>
+          <Field
+            label="Namamu"
+            hint="Tampil di bawah tanda tangan dan sebagai pemilik rekening (a.n.). Nomor rekeningnya diisi di Rekening dan poin."
+          >
+            <Input name="invoiceSigner" maxLength={80} autoComplete="off" defaultValue={settings.invoiceSigner} />
+          </Field>
+          <Field label="Keterangan" hint="Di bawah nama, satu keterangan per baris. Nomor WhatsApp ditambahkan sendiri.">
+            <Textarea name="invoiceSignerInfo" rows={2} maxLength={200} defaultValue={settings.invoiceSignerInfo} />
+          </Field>
+          <Field label="Tanda tangan" hint="PNG transparan paling bagus. Foto di kertas putih polos juga bisa.">
+            <PhotoInput name="invoiceSign" accept="image/png,image/jpeg,image/webp" />
+          </Field>
+          {signature && (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a data URL */}
+              <img src={signature} alt="Tanda tangan yang dipakai sekarang" className="h-20 max-w-48 rounded-lg bg-white object-contain p-2" />
+              <label className="flex items-center gap-3 text-sm">
+                <input type="checkbox" name="invoiceSignRemove" className="size-5 shrink-0" />
+                Hapus tanda tangan
+              </label>
+            </div>
+          )}
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="invoiceRupiah" defaultChecked={settings.invoiceRupiah} className="mt-0.5 size-5 shrink-0" />
+            <span>
+              <span className="font-medium">Tampilkan total rupiah dan kurs di invoice VOA</span>
+              <span className="block text-ink/70">Kalau mati, customer cuma melihat harga dolar dan menanyakan nominal rupiahnya lewat WhatsApp.</span>
+            </span>
+          </label>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
       </Setting>
@@ -397,6 +450,50 @@ export default async function MorePage({
           </div>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
+      </Setting>
+
+      <Setting
+        id="dar"
+        title="DAR Invoices"
+        note="Invoice dan pembayaran di sini otomatis muncul di dashboard DAR."
+      >
+        {darConnected() ? (
+          <form action={updateDar} className="space-y-3 text-sm">
+            <p role="status" className={dar && !dar.ok ? "font-medium text-red-700" : "font-medium"}>
+              {!dar
+                ? "Tersambung, belum pernah mengirim."
+                : dar.ok
+                  ? `${dar.count} invoice terkirim ${fmtDateTime(new Date(dar.at))}.`
+                  : `Gagal terkirim ${fmtDateTime(new Date(dar.at))}. ${dar.error}`}
+            </p>
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                name="darProfit"
+                defaultChecked={settings.darProfit}
+                className="mt-0.5 size-5 shrink-0 accent-brand-700"
+              />
+              <span>
+                <span className="block font-medium">Kirim untung tiap order juga</span>
+                <span className="block text-ink/70">
+                  Kalau mati, untungnya diisi sendiri di DAR. Visa Entry Student selalu diisi di DAR karena
+                  modalnya belum dicatat di sini.
+                </span>
+              </span>
+            </label>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <SubmitButton variant="secondary">Simpan dan kirim sekarang</SubmitButton>
+              <a href={`${darUrl()}/dar`} target="_blank" rel="noopener" className={jump}>
+                Buka DAR
+              </a>
+            </div>
+          </form>
+        ) : (
+          <p className="text-sm">
+            Belum tersambung. Isi <span className="font-medium">DAR_SYNC_SECRET</span> dengan kode yang sama di
+            project Vercel Temantiket dan DAR, lalu deploy ulang keduanya.
+          </p>
+        )}
       </Setting>
 
       <Setting title="Link untuk dibagikan" note="Alamat yang lo kirim ke customer dan tim Kairo.">

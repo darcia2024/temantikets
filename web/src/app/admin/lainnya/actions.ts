@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
 import type { Business } from "@/lib/business";
+import { syncDar } from "@/lib/dar-sync";
 import type { Faq } from "@/lib/faq";
 import { str } from "@/lib/form";
+import { removeSignature, saveSignature } from "@/lib/invoice-sign";
 import { normalizeWa } from "@/lib/phone";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { buildTiers } from "@/lib/tariff";
@@ -38,6 +40,57 @@ export async function updateContact(formData: FormData) {
     },
     "Kontak disimpan dan langsung tampil di website.",
   );
+}
+
+export async function updateInvoice(formData: FormData) {
+  await requireOwner();
+  await guard(
+    BACK,
+    async () => {
+      const invoicePassword = str(formData, "invoicePassword") ?? "";
+      if (invoicePassword.length > 30) fail("Password paling panjang 30 huruf.");
+      const invoiceSigner = (str(formData, "invoiceSigner") ?? "").slice(0, 80);
+      const invoiceSignerInfo = (str(formData, "invoiceSignerInfo") ?? "").slice(0, 200);
+      const invoiceRupiah = formData.get("invoiceRupiah") === "on";
+      const sign = formData.get("invoiceSign");
+      if (sign instanceof File && sign.size > 0) await saveSignature(sign);
+      else if (formData.get("invoiceSignRemove") === "on") await removeSignature();
+      const before = await getSettings();
+      const after = { invoicePassword, invoiceSigner, invoiceSignerInfo, invoiceRupiah };
+      await saveSettings(after);
+      await audit(
+        "settings",
+        null,
+        "invoice",
+        {
+          invoicePassword: before.invoicePassword,
+          invoiceSigner: before.invoiceSigner,
+          invoiceSignerInfo: before.invoiceSignerInfo,
+          invoiceRupiah: before.invoiceRupiah,
+        },
+        after,
+      );
+      revalidatePath("/admin", "layout");
+    },
+    "Pengaturan invoice disimpan.",
+  );
+}
+
+export async function updateDar(formData: FormData) {
+  await requireOwner();
+  await guard(BACK, async () => {
+    const darProfit = formData.get("darProfit") === "on";
+    const before = await getSettings();
+    if (before.darProfit !== darProfit) {
+      await saveSettings({ darProfit });
+      await audit("settings", null, "dar", { darProfit: before.darProfit }, { darProfit });
+    }
+    const result = await syncDar();
+    if (!result) fail("DAR belum tersambung. Isi DAR_SYNC_SECRET di Vercel dulu.");
+    if (!result.ok) fail(`Belum terkirim ke DAR. ${result.error}`);
+    revalidatePath(BACK);
+    return `${BACK}?ok=${encodeURIComponent(`${result.count} invoice terkirim ke DAR.`)}`;
+  });
 }
 
 export async function updateTariff(formData: FormData) {

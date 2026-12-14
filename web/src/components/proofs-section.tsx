@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { acceptProof, rejectProof } from "@/app/admin/kas/actions";
 import { billNow, type Bill } from "@/lib/invoice";
+import { invoiceText } from "@/lib/invoice-access";
 import { fmtMoney } from "@/lib/money";
 import {
   ensurePayToken,
@@ -54,7 +55,7 @@ export async function ProofsSection({
   const bill = givenBill ?? billNow({ kind: "booking", status: "" }, balance);
   const url = appUrl(`/invoice/${token}`);
   const msg = (name: string) =>
-    templates.invoice(name, code, bill, balance.currency, url);
+    templates.invoice(name, code, bill, balance.currency, invoiceText(url, settings.invoicePassword));
   const pending = rows.filter((r) => r.p.status === "menunggu");
   const done = rows.filter((r) => r.p.status !== "menunggu");
 
@@ -96,7 +97,7 @@ export async function ProofsSection({
               Ke orang tua
             </WaButton>
           )}
-          <CopyButton text={url} label="Salin link" />
+          <CopyButton text={invoiceText(url, settings.invoicePassword)} label="Salin link" />
         </div>
 
         {pending.map(({ p, shareToken, filename }) => (

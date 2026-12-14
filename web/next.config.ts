@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // internal back-office where almost every page reads live data per request.
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
+  // The invoice PDF reads its fonts and logo from disk.
+  outputFileTracingIncludes: {
+    "/invoice/**": ["./src/assets/fonts/*.ttf", "./public/brand/logo-blue.png"],
+  },
   // Default is 1 MB, too small for photos and PDFs. Vercel itself stops at 4.5 MB.
   experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   // Old links (already sent over WhatsApp) move to the new domain. /api is left out:

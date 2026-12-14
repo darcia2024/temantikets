@@ -1,5 +1,6 @@
 import { redirect, unstable_rethrow } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { queueDarSync } from "./dar-queue";
 
 /** A mistake the user can fix. Its message is shown on the page. */
 export class UserError extends Error {}
@@ -66,4 +67,5 @@ export async function audit(
     before: clean(before),
     after: clean(after),
   });
+  queueDarSync(entity);
 }

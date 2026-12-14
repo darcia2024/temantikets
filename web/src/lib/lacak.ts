@@ -220,6 +220,9 @@ async function lacakStudent(code: string): Promise<LacakResult | null> {
   };
 }
 
+/** A ticket can be followed only once it is issued. */
+export const ticketTrackable = (status: string) => status in TICKET_LABEL;
+
 async function lacakTicket(code: string): Promise<LacakResult | null> {
   const db = await getDb();
   const b = await db.query.bookings.findFirst({

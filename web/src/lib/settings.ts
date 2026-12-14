@@ -21,6 +21,16 @@ export type Settings = {
   proof: Proof;
   business: Business;
   faqs: Faq[];
+  /** Also send the profit of each order to the owner's DAR dashboard */
+  darProfit: boolean;
+  /** Asked before a customer sees an invoice. Empty: the link alone opens it. */
+  invoicePassword: string;
+  /** Who signs the invoice: the bank account holder. The signature itself is in invoice-sign.ts. */
+  invoiceSigner: string;
+  /** About the signer, one line each, under the name. */
+  invoiceSignerInfo: string;
+  /** Show a VOA invoice in Rupiah too, with the owner's dollar rate. */
+  invoiceRupiah: boolean;
 };
 
 export type AgentRules = {
@@ -75,6 +85,11 @@ export const DEFAULT_SETTINGS: Settings = {
   proof: { travelersBefore: 0, testimonials: [] },
   business: DEFAULT_BUSINESS,
   faqs: DEFAULT_FAQS,
+  darProfit: false,
+  invoicePassword: "007",
+  invoiceSigner: "",
+  invoiceSignerInfo: "Pemilik Temantiket\nMelayani rute Jakarta-Kairo sejak 2019",
+  invoiceRupiah: false,
 };
 
 async function savedSettings(): Promise<Partial<Settings>> {

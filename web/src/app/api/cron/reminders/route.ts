@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { safeEqual } from "@/lib/auth";
+import { lastDarSync, syncDar } from "@/lib/dar-sync";
 import { pushToOwner, type PushPayload } from "@/lib/push";
 import { getSettings } from "@/lib/settings";
 import { voaMeta } from "@/lib/status";
@@ -127,6 +128,9 @@ export async function GET(request: Request) {
       },
     });
   }
+
+  // A send to DAR that failed is tried again here.
+  if ((await lastDarSync())?.ok === false) await syncDar();
 
   let sent = 0;
   for (const a of alerts) {

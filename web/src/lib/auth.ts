@@ -55,7 +55,11 @@ export const DEV_LOGIN_BYPASS =
   process.env.NODE_ENV === "development" && !process.env.VERCEL;
 
 export async function isOwner(): Promise<boolean> {
-  if (DEV_LOGIN_BYPASS) return true;
+  return DEV_LOGIN_BYPASS || (await hasOwnerSession());
+}
+
+/** Really signed in, also while developing. */
+export async function hasOwnerSession(): Promise<boolean> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return false;
   try {
