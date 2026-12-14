@@ -9,6 +9,7 @@ import {
   TZ_CAIRO,
 } from "@/lib/time";
 import { waLink } from "@/lib/wa";
+import { FlightsToCairo } from "./flights";
 import { FlatCard, LacakFrame } from "./frame";
 import { LacakPassengers } from "./passengers";
 
@@ -78,7 +79,7 @@ const STEP_INFO: Record<string, StepInfo> = {
   },
   perubahan: {
     turn: "Giliran kami bekerja.",
-    now: "Perubahan jadwal atau refund sedang kami proses. Hasilnya kami kabari lewat WhatsApp.",
+    now: "Perubahan pesananmu sedang kami proses. Hasilnya kami kabari lewat WhatsApp.",
   },
   batal: {
     turn: "Ada yang mau ditanyakan?",
@@ -165,7 +166,7 @@ export default async function LacakPage({
               ? fmtDateTime(new Date(r.arrivalAt), TZ_CAIRO)
               : "Belum diisi",
           },
-          { l: "Penerbangan", v: r.flightNo ?? "-" },
+          { l: "Penerbangan", v: r.flights.map((f) => f.flightNo).join(", ") || r.flightNo || "-" },
           { l: "Penjemputan", v: r.mandub || "-" },
         ];
   const summary = [
@@ -311,6 +312,13 @@ export default async function LacakPage({
               </ol>
             </FlatCard>
           )}
+
+          {!r.cancelled &&
+            (r.flights.length > 0 || (r.kind === "voa" && r.arrivalAt)) && (
+              <FlatCard title="Penerbangan ke Kairo">
+                <FlightsToCairo r={r} />
+              </FlatCard>
+            )}
 
           {!r.cancelled && (
             <FlatCard title="Perjalanan order">

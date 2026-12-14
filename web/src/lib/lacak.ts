@@ -1,17 +1,18 @@
 import { count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { BookingStatus } from "@/db/schema";
-import { isGuessableCode, ORDER_CODE } from "./codes";
+import type { BookingStatus, FlightSegment } from "@/db/schema";
+import { ORDER_CODE } from "./codes";
+import { flightsToCairo, segmentInstant } from "./itinerary";
 import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
 import { orderUpdates, type OrderKind } from "./tracking";
 
 export type LacakResult = {
   kind: "voa" | "tiket";
   code: string;
-  /** Full name, or "Fitri L. J." when the code is guessable (see publicName). Never add phone or passport data here. */
+  /** Full name on every order (owner's choice, also for old counting codes that can be guessed). Never add phone or passport data here. */
   holder: string;
   pax: number;
-  /** Passenger names, same rule as `holder`. */
+  /** Full passenger names. */
   people: string[];
   status: string;
   statusLabel: string;
@@ -23,6 +24,9 @@ export type LacakResult = {
   /** VOA: when the deposit was paid (OK to Board is due 3-4 working days later). */
   dpAt: string | null;
   flightNo: string | null;
+  /** Flights from home to Cairo, transits included (never the return flight). Empty when not filled in. */
+  flights: FlightSegment[];
+  terminal: string | null;
   /** Tickets only: route and departure time. */
   route: string | null;
   airline: string | null;
@@ -52,27 +56,10 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
   issued: "Tiket sudah issued",
   berangkat: "Sudah berangkat",
   selesai: "Perjalanan selesai",
-  perubahan: "Sedang diproses perubahan jadwal / refund",
+  perubahan: "Perubahan pesanan sedang diproses",
 };
 
-/**
- * Full name for orders with a random code. Orders from before that have counting
- * codes that can be guessed, so they show the first name plus initials.
- */
-function publicName(name: string, code: string): string {
-  if (!isGuessableCode(code)) return name.trim();
-  // Words like "-" or "(contoh)" are labels, not part of the name.
-  const [first = "", ...rest] = name
-    .split(/\s+/)
-    .filter((w) => /^\p{L}/u.test(w));
-  return [first, ...rest.map((w) => `${w[0].toUpperCase()}.`)].join(" ");
-}
-
-async function peopleOf(
-  kind: OrderKind,
-  id: number,
-  code: string,
-): Promise<string[]> {
+async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
   const db = await getDb();
   const link = kind === "voa" ? schema.voaPassengers : schema.bookingPassengers;
   const orderId =
@@ -84,16 +71,40 @@ async function peopleOf(
     .from(link)
     .innerJoin(schema.passengers, eq(schema.passengers.id, link.passengerId))
     .where(eq(orderId, id));
-  return rows.map((r) => publicName(r.name, code));
+  return rows.map((r) => r.name.trim());
 }
 
-async function holderOf(customerId: number, code: string): Promise<string> {
+async function holderOf(customerId: number): Promise<string> {
   const db = await getDb();
   const c = await db.query.customers.findFirst({
     where: eq(schema.customers.id, customerId),
     columns: { name: true },
   });
-  return c ? publicName(c.name, code) : "";
+  return c?.name.trim() ?? "";
+}
+
+/** The visa order's own flights, else those of the linked ticket when it lands on the same trip. */
+async function voaFlights(
+  v: typeof schema.voaOrders.$inferSelect,
+): Promise<FlightSegment[]> {
+  if (v.segments.length > 0) return flightsToCairo(v.segments);
+  if (!v.bookingId) return [];
+  const db = await getDb();
+  const b = await db.query.bookings.findFirst({
+    where: eq(schema.bookings.id, v.bookingId),
+    columns: { segments: true },
+  });
+  const flights = flightsToCairo(b?.segments ?? []);
+  const last = flights.at(-1);
+  const lands = last && segmentInstant(last.to, last.arrive);
+  // Two different arrival times on one page would confuse: the order's own date wins.
+  if (
+    v.arrivalAt &&
+    lands &&
+    Math.abs(lands.getTime() - v.arrivalAt.getTime()) >= 60_000
+  )
+    return [];
+  return flights;
 }
 
 /** Public order status. Names only: no phone numbers or passport data. */
@@ -110,9 +121,9 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   return {
     kind: "voa",
     code: v.code,
-    holder: await holderOf(v.customerId, v.code),
+    holder: await holderOf(v.customerId),
     pax: v.pax,
-    people: await peopleOf("voa", v.id, v.code),
+    people: await peopleOf("voa", v.id),
     status: v.status,
     statusLabel: voaStatusMeta[v.status].public,
     cancelled: v.status === "batal",
@@ -126,8 +137,10 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     docs: { passport: v.docsPassport, ticket: v.docsTicket },
     dpAt: v.dpAt?.toISOString() ?? null,
     flightNo: v.flightNo,
+    flights: await voaFlights(v),
+    terminal: v.terminal,
     route: null,
-    airline: null,
+    airline: v.airline,
     departAt: null,
     mandub: mandubStatusMeta[v.mandubStatus].label,
     updatedAt: v.updatedAt.toISOString(),
@@ -154,9 +167,9 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
   return {
     kind: "tiket",
     code: b.code,
-    holder: await holderOf(b.customerId, b.code),
+    holder: await holderOf(b.customerId),
     pax: n,
-    people: await peopleOf("tiket", b.id, b.code),
+    people: await peopleOf("tiket", b.id),
     status: b.status,
     statusLabel: label,
     cancelled: false,
@@ -172,6 +185,8 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     docs: null,
     dpAt: null,
     flightNo: null,
+    flights: flightsToCairo(b.segments),
+    terminal: null,
     route: b.route,
     airline: b.airline,
     departAt: b.departAt?.toISOString() ?? null,

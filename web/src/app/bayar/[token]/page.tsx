@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -225,6 +226,18 @@ export default async function PayPage({
               sub="Transfer, lalu kirim buktinya di sini."
             >
               <div className="space-y-4">
+                <p className="text-sm text-ink/80">
+                  Periksa dulu nama dan jadwalnya.{" "}
+                  <strong className="font-semibold text-ink">
+                    Pembayaran yang sudah masuk tidak bisa direfund.
+                  </strong>{" "}
+                  <Link
+                    href="/syarat#refund"
+                    className="font-medium text-brand-700 underline underline-offset-4"
+                  >
+                    Baca aturannya
+                  </Link>
+                </p>
                 <BankInfo accounts={settings.bankAccounts} />
                 <ProofForm
                   action={send.bind(null, token)}

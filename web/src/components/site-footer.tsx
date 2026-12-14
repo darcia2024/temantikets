@@ -124,7 +124,15 @@ export function SiteFooter({
         </div>
 
         <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-t border-white/15 py-4 text-xs text-white/70 sm:mt-12 sm:py-6">
-          <p>© {new Date().getFullYear()} Temantiket</p>
+          <p className="w-full py-1 sm:mr-auto sm:w-auto">
+            © {new Date().getFullYear()} Temantiket
+          </p>
+          <Link href="/syarat" className={`py-1 ${link}`}>
+            Syarat & Ketentuan
+          </Link>
+          <Link href="/privasi" className={`py-1 ${link}`}>
+            Kebijakan Privasi
+          </Link>
           {credits && (
             // Photo licences ask for credit; folded so the list of names does not fill the footer.
             <details className="open:w-full">

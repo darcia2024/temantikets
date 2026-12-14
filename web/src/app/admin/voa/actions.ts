@@ -9,6 +9,7 @@ import { requireOwner } from "@/lib/auth";
 import { nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { bool, int, str } from "@/lib/form";
+import { parseSegments, segmentInstant } from "@/lib/itinerary";
 import { parseAmount } from "@/lib/money";
 import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
@@ -19,7 +20,7 @@ import {
   voaNext,
   voaStatusMeta,
 } from "@/lib/status";
-import { localToUtc, TZ_CAIRO } from "@/lib/time";
+import { localToUtc, TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 import { isVisaSubmissionTimely, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 
 /** True when the customer has a ticket bought at Temantiket (anything past an offer, not cancelled). */
@@ -56,8 +57,17 @@ async function voaFields(formData: FormData, customerId: number) {
     (tierRate != null && bundle
       ? Math.max(0, tierRate - settings.offers.bundleVoaDiscountUsd)
       : tierRate);
+  const segments = parseSegments(formData);
+  const lastFlight = segments.at(-1);
+  if (lastFlight && lastFlight.to !== "CAI")
+    fail("Penerbangan ke Kairo: penerbangan terakhir harus tiba di CAI.");
+  if (segments.slice(0, -1).some((s) => s.to === "CAI"))
+    fail("Isi penerbangan ke Kairo saja, tanpa penerbangan pulang.");
   const rawArrival = str(formData, "arrivalAt");
-  const arrivalAt = localToUtc(rawArrival, TZ_CAIRO);
+  // The itinerary wins over the separate arrival field, so the two can never disagree.
+  const arrivalAt = lastFlight
+    ? segmentInstant(lastFlight.to, lastFlight.arrive)
+    : localToUtc(rawArrival, TZ_CAIRO);
   if (rawArrival && !arrivalAt) fail("Format jadwal tiba tidak valid.");
   const airlineIn = str(formData, "airline");
   if (airlineIn && !isVoaAirline(airlineIn))
@@ -72,7 +82,9 @@ async function voaFields(formData: FormData, customerId: number) {
     totalUsd: rateUsd != null ? rateUsd * pax : null,
     arrivalAt,
     airline,
-    flightNo: str(formData, "flightNo")?.toUpperCase() ?? null,
+    flightNo:
+      lastFlight?.flightNo ?? str(formData, "flightNo")?.toUpperCase() ?? null,
+    segments,
     terminal: str(formData, "terminal"),
     notes: str(formData, "notes"),
   };
@@ -129,8 +141,15 @@ export async function updateVoa(id: number, formData: FormData) {
       });
       if (!before) fail("Order tidak ditemukan.");
       const fields = await voaFields(formData, before.customerId);
-      // Existing dates stay editable; newly changed arrival dates must meet H-5.
-      if (fields.arrivalAt && fields.arrivalAt.getTime() !== before.arrivalAt?.getTime() && !isVisaSubmissionTimely(fields.arrivalAt)) fail(VISA_SUBMISSION_RULE);
+      // Only a new arrival date must meet H-5; correcting the time on the same day is fine.
+      const cairoDay = (d: Date | null) =>
+        utcToLocalInput(d, TZ_CAIRO).slice(0, 10);
+      if (
+        fields.arrivalAt &&
+        cairoDay(fields.arrivalAt) !== cairoDay(before.arrivalAt) &&
+        !isVisaSubmissionTimely(fields.arrivalAt)
+      )
+        fail(VISA_SUBMISSION_RULE);
       const [after] = await db
         .update(schema.voaOrders)
         .set({

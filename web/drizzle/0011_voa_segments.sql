@@ -1,0 +1,1 @@
+ALTER TABLE "voa_orders" ADD COLUMN "segments" jsonb DEFAULT '[]'::jsonb NOT NULL;

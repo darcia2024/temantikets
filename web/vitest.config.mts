@@ -9,5 +9,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     testTimeout: 30_000,
+    // Tests never open the local dev database: two processes on it break it.
+    env: { PGLITE_DIR: "memory://", DATABASE_URL: "" },
   },
 });

@@ -95,8 +95,4 @@ export const ORDER_CODE = {
   request: /^(REQ-[A-Z]{3}\d{2}-\d{3,}D?|RQ-\d{4}-[A-Z0-9]{4})$/,
 };
 
-/** Counting codes without a random ending ("VOA-DES26-003"): anyone can guess the next one. */
-export const isGuessableCode = (code: string) =>
-  /^[A-Z]+-[A-Z]{3}\d{2}-\d+D?$/.test(code);
-
 export const newToken = () => randomBytes(18).toString("base64url");

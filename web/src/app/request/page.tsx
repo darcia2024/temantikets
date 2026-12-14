@@ -288,7 +288,13 @@ export default async function RequestPage({
           <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-sm text-ink/65">
               <Icon name="shield" size={18} />
-              Data hanya dipakai untuk mencarikan tiketmu.
+              <span>
+                Dipakai untuk mencarikan tiketmu. Baca{" "}
+                <Link href="/privasi" className="underline underline-offset-2">
+                  Kebijakan Privasi
+                </Link>
+                .
+              </span>
             </p>
             <SubmitButton className="w-full sm:w-auto sm:px-8">
               Kirim request

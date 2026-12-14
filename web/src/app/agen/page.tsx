@@ -189,8 +189,8 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
           </Panel>
           <p className="flex items-start gap-2 text-xs leading-relaxed text-ink/65">
             <Icon name="shield" size={16} />
-            Komisi dibayar Temantiket, bukan dari customer. Komisi tiket yang
-            direfund ditarik kembali.
+            Komisi dibayar Temantiket, bukan dari customer. Komisi
+            pesanan yang dibatalkan ditarik kembali.
           </p>
         </div>
         <aside className="max-lg:border-t max-lg:border-ink/15 max-lg:pt-5">

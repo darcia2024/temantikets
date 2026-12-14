@@ -153,8 +153,8 @@ const faqs = [
     a: "Foto paspor (berlaku minimal 6 bulan) dan tiket masuk & keluar Mesir. Belum punya tiket keluar? Bisa pakai tiket void, dan kami menyediakan layanannya. Pelajar Mesir tidak wajib tiket keluar.",
   },
   {
-    q: "Kalau mau ganti jadwal atau batal?",
-    a: "Chat kami. Reschedule dan refund mengikuti aturan maskapai; biayanya kami kabarkan sebelum diproses.",
+    q: "Kalau mau ganti jadwal atau batal, bisa refund?",
+    a: "Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal. Ganti jadwal mengikuti aturan maskapai; biayanya kami kabarkan sebelum diproses. Lengkapnya ada di Syarat & Ketentuan di bagian bawah halaman.",
   },
   {
     q: "Apa itu tiket void?",

@@ -1,5 +1,6 @@
 import type { schema } from "@/db";
 import { Field, Input, Select, Textarea } from "@/components/ui";
+import { SegmentFields } from "@/components/segment-fields";
 import { SubmitButton } from "@/components/submit-button";
 import type { VoaTier } from "@/lib/settings";
 import { VOA_AIRLINES } from "@/lib/status";
@@ -85,6 +86,24 @@ export function VoaFields({
           </Select>
         </Field>
       </div>
+      <fieldset className="rounded-2xl bg-canvas p-4">
+        <legend className="sr-only">Penerbangan ke Kairo</legend>
+        <p className="text-sm font-semibold">
+          Penerbangan ke Kairo (tampil di halaman Lacak)
+        </p>
+        <p className="mb-3 text-xs text-ink/65">
+          Dari bandara asal sampai CAI, satu baris per penerbangan termasuk
+          transit. Penerbangan pulang tidak perlu. Jam ditulis sesuai waktu
+          lokal bandaranya. Kalau diisi, jadwal mendarat dan nomor penerbangan
+          di atas otomatis ikut penerbangan terakhir.
+        </p>
+        <SegmentFields
+          segments={v?.segments}
+          airlineList="voa-airlines"
+          rows={3}
+          openFirst={false}
+        />
+      </fieldset>
       <Field label="Catatan">
         <Textarea
           name="notes"

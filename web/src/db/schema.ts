@@ -288,6 +288,8 @@ export const voaOrders = pgTable(
     arrivalAt: ts("arrival_at"),
     airline: text("airline"),
     flightNo: text("flight_no"),
+    // Flights from home to Cairo (shown in Lacak). When filled, arrivalAt and flightNo follow the last one.
+    segments: jsonb("segments").$type<FlightSegment[]>().notNull().default([]),
     terminal: text("terminal"),
     docsPassport: boolean("docs_passport").notNull().default(false),
     docsTicket: boolean("docs_ticket").notNull().default(false),

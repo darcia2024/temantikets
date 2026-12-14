@@ -66,6 +66,27 @@ export function fmtLocal(local: string): { date: string; time: string } {
   return { date, time: `${m[4]}.${m[5]}` };
 }
 
+/**
+ * Only the flights that bring the traveller to Cairo, transits included: the first arrival in
+ * CAI and the connections right before it. Return flights and earlier trips are left out.
+ */
+export function flightsToCairo(segments: FlightSegment[]): FlightSegment[] {
+  const end = segments.findIndex((s) => s.to === "CAI");
+  if (end < 0) return [];
+  let start = end;
+  while (start > 0) {
+    const prev = segments[start - 1];
+    const next = segments[start];
+    const landed = segmentInstant(prev.to, prev.arrive);
+    const leaves = segmentInstant(next.from, next.depart);
+    const stay = landed && leaves ? leaves.getTime() - landed.getTime() : 0;
+    // A stay of a day or more is a destination, not a transit.
+    if (prev.to !== next.from || stay >= 24 * 3_600_000) break;
+    start--;
+  }
+  return segments.slice(start, end + 1);
+}
+
 export const MAX_SEGMENTS = 4;
 const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const IATA = /^[A-Z]{3}$/;

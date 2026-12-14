@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ItineraryCard } from "@/components/itinerary-card";
+import { flightsToCairo } from "@/lib/itinerary";
 import { unlockLacak } from "@/lib/lacak-detail";
 import { fmtDate } from "@/lib/time";
 
@@ -44,7 +45,11 @@ export async function unlockDetail(
         {b && (
           <ItineraryCard
             code={b.code}
-            segments={b.segments}
+            segments={
+              code.toUpperCase().startsWith("VOA-")
+                ? flightsToCairo(b.segments)
+                : b.segments
+            }
             pnr={b.pnr}
             ticketNumbers={b.ticketNumbers}
             baggage={b.baggage}
