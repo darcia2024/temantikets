@@ -3,8 +3,9 @@ import { getDb, schema } from "@/db";
 import { PassengerFields } from "@/app/admin/customer/passenger-fields";
 import { PublicFlash } from "@/components/public-flash";
 import { Panel, SectionHeading } from "@/components/public-shell";
+import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Empty, Input } from "@/components/ui";
+import { Badge, Empty } from "@/components/ui";
 import { requireMember } from "@/lib/member";
 import { fmtDate } from "@/lib/time";
 import { passportWarning } from "@/lib/wa";
@@ -103,8 +104,7 @@ export default async function PenumpangPage({
                     action={uploadPassport.bind(null, p.id)}
                     className="mt-4 space-y-2 border-t border-ink/10 pt-4"
                   >
-                    <Input
-                      type="file"
+                    <PhotoInput
                       name="files"
                       accept="application/pdf,image/*"
                       required

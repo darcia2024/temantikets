@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // Use an in-memory database for the app's own getDb() (migrations run on first use).
@@ -36,6 +37,31 @@ describe("file upload", () => {
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("content-disposition")).toContain("eticket%20ahmad.pdf");
     expect(Buffer.from(await res.arrayBuffer()).equals(pdfBytes)).toBe(true);
+  });
+
+  it("stores photos as smaller WebP without location data", async () => {
+    const jpg = await sharp({ create: { width: 3000, height: 1500, channels: 3, background: "#369", noise: { type: "gaussian", mean: 128, sigma: 20 } } })
+      .withExif({ IFD0: { Copyright: "rahasia" } })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    const fd = new FormData();
+    fd.append("files", new File([new Uint8Array(jpg)], "paspor.ani.JPG", { type: "image/jpeg" }));
+    const [id] = await saveUploads(fd, "files", { bookingId }, "bukti");
+    const db = await getDb();
+    const f = (await db.select().from(schema.files)).find((x) => x.id === id)!;
+    expect([f.filename, f.mime, f.size]).toEqual(["paspor.ani.webp", "image/webp", f.data.length]);
+    expect(f.size).toBeLessThan(jpg.length);
+    const meta = await sharp(f.data).metadata();
+    expect([meta.format, meta.width, meta.height, meta.exif]).toEqual(["webp", 2000, 1000, undefined]);
+  });
+
+  it("keeps a photo it cannot read instead of losing it", async () => {
+    const fd = new FormData();
+    fd.append("files", new File(["bukan gambar"], "foto.heic", { type: "image/heic" }));
+    const [id] = await saveUploads(fd, "files", { bookingId }, "bukti");
+    const db = await getDb();
+    const f = (await db.select().from(schema.files)).find((x) => x.id === id)!;
+    expect([f.filename, f.mime]).toEqual(["foto.heic", "image/heic"]);
   });
 
   it("ignores empty file inputs", async () => {

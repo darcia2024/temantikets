@@ -3,8 +3,9 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PublicFlash } from "@/components/public-flash";
 import { Check, Panel, SectionHeading } from "@/components/public-shell";
+import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, btn, Empty, Input } from "@/components/ui";
+import { Badge, btn, Empty } from "@/components/ui";
 import { requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
@@ -390,8 +391,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                         Foto hari H (boarding pass, rombongan, koper)
                       </option>
                     </select>
-                    <Input
-                      type="file"
+                    <PhotoInput
                       name="files"
                       accept="application/pdf,image/*"
                       multiple
@@ -401,7 +401,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                       Kirim
                     </SubmitButton>
                     <p className="text-xs text-ink/65">
-                      Maksimal 5 file, masing-masing 10 MB.
+                      Maksimal 5 file. Foto dikecilkan otomatis, PDF maksimal 4 MB.
                     </p>
                   </form>
                 </details>

@@ -1,5 +1,6 @@
 import type { Currency } from "@/db/schema";
 import { fmtMoney } from "@/lib/money";
+import { PhotoInput } from "./photo-input";
 import { SubmitButton } from "./submit-button";
 import { Field, Input, Select, Textarea } from "./ui";
 
@@ -71,8 +72,7 @@ export function ProofForm({
         <Input name="payerName" autoComplete="name" />
       </Field>
       <Field label="Foto / PDF bukti transfer">
-        <Input
-          type="file"
+        <PhotoInput
           name="bukti"
           accept="application/pdf,image/*"
           required

@@ -5,6 +5,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ItineraryCard } from "@/components/itinerary-card";
 import { getDb, schema } from "@/db";
 import { PaymentsSection } from "@/components/payments-section";
+import { PhotoInput } from "@/components/photo-input";
 import { ProofsSection } from "@/components/proofs-section";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -444,6 +445,15 @@ export default async function VoaPage({
                       ))}
                     </div>
                   )}
+                  <label className="mt-3 block">
+                    <span className="mb-1.5 block text-xs font-medium text-ink/70">
+                      {photos.length > 0 ? "Ganti foto paspor" : "Upload foto paspor"}
+                    </span>
+                    <PhotoInput
+                      name={`paspor_${p.id}`}
+                      accept="application/pdf,image/*"
+                    />
+                  </label>
                 </div>
               );
             })}
@@ -504,8 +514,7 @@ export default async function VoaPage({
               <option value="boarding">Foto hari H</option>
               <option value="bukti">Bukti bayar</option>
             </select>
-            <Input
-              type="file"
+            <PhotoInput
               name="files"
               accept="application/pdf,image/*"
               multiple

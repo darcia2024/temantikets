@@ -290,7 +290,31 @@ export async function setVoaPassengers(id: number, formData: FormData) {
     back,
     async () => {
       const db = await getDb();
-      const ids = formData.getAll("passengerIds").map(Number).filter(Boolean);
+      const v = await db.query.voaOrders.findFirst({
+        columns: { customerId: true },
+        where: eq(schema.voaOrders.id, id),
+      });
+      if (!v) fail("Order tidak ditemukan.");
+      const own = await db
+        .select({ id: schema.passengers.id })
+        .from(schema.passengers)
+        .where(eq(schema.passengers.customerId, v!.customerId));
+      const ticked = new Set(formData.getAll("passengerIds").map(Number));
+      // Uploading someone's passport on this order also makes them an applicant.
+      let uploaded = 0;
+      for (const p of own) {
+        const n = (
+          await saveUploads(
+            formData,
+            `paspor_${p.id}`,
+            { passengerId: p.id },
+            "paspor",
+          )
+        ).length;
+        if (n) ticked.add(p.id);
+        uploaded += n;
+      }
+      const ids = own.map((p) => p.id).filter((pid) => ticked.has(pid));
       await db.transaction(async (tx) => {
         await tx
           .delete(schema.voaPassengers)
@@ -300,8 +324,12 @@ export async function setVoaPassengers(id: number, formData: FormData) {
             .insert(schema.voaPassengers)
             .values(ids.map((passengerId) => ({ voaId: id, passengerId })));
       });
-      await audit("voa", id, "passengers", null, { passengerIds: ids });
+      await audit("voa", id, "passengers", null, {
+        passengerIds: ids,
+        passportFiles: uploaded,
+      });
       revalidatePath(back);
+      revalidatePath("/admin/voa");
     },
     "Pemohon disimpan.",
   );

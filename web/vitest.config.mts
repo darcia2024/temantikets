@@ -6,6 +6,8 @@ export default defineConfig({
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
   test: {
+    // Starting the in-memory database with every migration can be slow on a busy computer.
+    hookTimeout: 60_000,
     environment: "node",
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     testTimeout: 30_000,

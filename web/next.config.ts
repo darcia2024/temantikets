@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 // internal back-office where almost every page reads live data per request.
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Default is 1 MB, too small for photos and PDFs. Vercel itself stops at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   // Old links (already sent over WhatsApp) move to the new domain. /api is left out:
   // the landing page fetches it cross-origin and a redirect would break that request.
   async redirects() {

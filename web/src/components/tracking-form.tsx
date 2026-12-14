@@ -1,4 +1,5 @@
 import type { AgentStep } from "@/lib/tracking";
+import { PhotoInput } from "./photo-input";
 import { SubmitButton } from "./submit-button";
 import { Field, Textarea } from "./ui";
 
@@ -55,13 +56,11 @@ export function TrackingForm({
       </Field>
       <Field
         label="Foto (opsional)"
-        hint="Contoh: foto di bandara atau dokumen diterima. Maks 10 MB."
+        hint="Contoh: foto di bandara atau dokumen diterima. PDF maks 4 MB."
       >
-        <input
-          type="file"
+        <PhotoInput
           name="photo"
           accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700"
         />
       </Field>
       {ownerControls && (

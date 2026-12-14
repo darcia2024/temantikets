@@ -8,6 +8,7 @@ import { ChangesSection } from "./changes-section";
 import { getDb, schema } from "@/db";
 import { PaymentsSection } from "@/components/payments-section";
 import { ProofsSection } from "@/components/proofs-section";
+import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
@@ -344,8 +345,7 @@ export default async function BookingPage({
               <option value="tiket">E-ticket</option>
               <option value="bukti">Bukti bayar</option>
             </select>
-            <Input
-              type="file"
+            <PhotoInput
               name="files"
               accept="application/pdf,image/*"
               multiple
