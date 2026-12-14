@@ -1,11 +1,12 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "@/db";
 import type { Currency } from "@/db/schema";
 import { newToken } from "./codes";
+import { orderLines, type Reader } from "./ledger";
 import { awardVoaCommission } from "./agents";
 import { awardVoaPoints } from "./points";
 import type { Settings } from "./settings";
-import { convert } from "./suppliers";
+import { fmtMoney } from "./money";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type PayTarget = {
@@ -17,7 +18,7 @@ export type PaymentKind = "dp" | "pelunasan" | "penuh" | "refund";
 
 export type NewPayment = {
   kind: PaymentKind;
-  method: "transfer" | "tunai" | "gateway";
+  method: "transfer" | "tunai" | "gateway" | "poin";
   currency: Currency;
   amount: number;
   receivedBy?: string;
@@ -41,12 +42,18 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
       amount: p.amount,
       receivedBy: p.receivedBy ?? "owner",
       receiptToken: newToken(),
+      rates: settings.rates,
       note: p.note ?? null,
     })
     .returning();
 
   let moved = "";
-  if (target.bookingId && p.kind === "penuh") {
+  if (p.kind === "refund") return { payment, moved };
+  const bal = await orderBalance(target, settings, tx);
+  // Without a price there is nothing to compare with, so trust the kind the owner picked.
+  const settled = bal.due == null ? p.kind !== "dp" : bal.due === 0;
+  const short = !settled && p.kind !== "dp" && bal.due ? ` Masih kurang ${fmtMoney(bal.due, bal.currency)}.` : "";
+  if (target.bookingId && settled) {
     const b = await tx.query.bookings.findFirst({ where: eq(schema.bookings.id, target.bookingId) });
     if (b && (b.status === "hold" || b.status === "penawaran")) {
       await tx.update(schema.bookings).set({ status: "dibayar", updatedAt: new Date() }).where(eq(schema.bookings.id, b.id));
@@ -59,14 +66,14 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
       await tx.update(schema.voaOrders).set({ status: "dp", dpAt: new Date(), updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
       moved = " Status order jadi DP masuk.";
     }
-    if (v && p.kind === "pelunasan" && v.status === "otb_terbit") {
+    if (v && p.kind !== "dp" && settled && v.status === "otb_terbit") {
       await tx.update(schema.voaOrders).set({ status: "lunas", updatedAt: new Date() }).where(eq(schema.voaOrders.id, v.id));
       await awardVoaPoints(tx, v, settings);
       await awardVoaCommission(tx, v, settings);
       moved = " Status order jadi Lunas.";
     }
   }
-  if (target.studentVisaId && (p.kind === "penuh" || p.kind === "pelunasan")) {
+  if (target.studentVisaId && settled) {
     // Only once the papers are checked; money that comes in earlier leaves the order at "Cek berkas".
     const [s] = await tx
       .update(schema.studentVisas)
@@ -75,7 +82,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
       .returning({ id: schema.studentVisas.id });
     if (s) moved = " Status order jadi Sudah dibayar.";
   }
-  return { payment, moved };
+  return { payment, moved: moved || short };
 }
 
 /** Rows of `payments` or `payment_proofs` that belong to this order. */
@@ -88,37 +95,53 @@ export function targetIs(
   return eq(t.voaId, target.voaId!);
 }
 
-export type Balance = { currency: Currency; total: number | null; paid: number; due: number | null };
+export type Balance = { currency: Currency; total: number | null; paid: number; due: number | null; over: number };
 
-/** What an order costs, what has come in (converted to the order's currency) and what is left. */
-export async function orderBalance(target: PayTarget, settings: Settings): Promise<Balance> {
-  const db = await getDb();
-  let currency: Currency = "IDR";
-  let total: number | null = null;
+/** What an order costs, what has come in and what is left. Rules live in ledger.ts. */
+export async function orderBalance(target: PayTarget, settings: Settings, reader?: Reader): Promise<Balance> {
+  const [line] = await orderLines(settings, target, reader);
+  if (!line) return { currency: "IDR", total: null, paid: 0, due: null, over: 0 };
+  const { currency, total, paid, due, over } = line;
+  return { currency, total, paid, due, over };
+}
+
+/**
+ * After a payment was removed or refunded as a correction, step the order back
+ * when its status no longer matches the money. Returns a note for the owner.
+ */
+export async function stepBack(tx: Tx, target: PayTarget, settings: Settings): Promise<string> {
+  const bal = await orderBalance(target, settings, tx);
+  if (bal.total == null || !bal.due) return "";
+  const now = new Date();
   if (target.bookingId) {
-    const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, target.bookingId) });
-    currency = b?.currency ?? "IDR";
-    total = b?.sellPrice ?? null;
-  } else if (target.voaId) {
-    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, target.voaId) });
-    currency = "USD";
-    total = v?.totalUsd ?? null;
-  } else if (target.studentVisaId) {
-    const s = await db.query.studentVisas.findFirst({ where: eq(schema.studentVisas.id, target.studentVisaId) });
-    total = s?.priceIdr ?? null;
+    const b = await tx.query.bookings.findFirst({ where: eq(schema.bookings.id, target.bookingId) });
+    if (b?.status !== "dibayar") return "";
+    const status = b.pnr && b.timeLimitAt ? "hold" : "penawaran";
+    await tx.update(schema.bookings).set({ status, updatedAt: now }).where(eq(schema.bookings.id, b.id));
+    return ` Status booking kembali ke ${status === "hold" ? "HOLD" : "Penawaran"}.`;
   }
-  const rows = await db
-    .select({ currency: schema.payments.currency, amount: sql<string>`sum(${schema.payments.amount})` })
-    .from(schema.payments)
-    .where(
-      and(
-        targetIs(schema.payments, target),
-        ne(schema.payments.kind, "refund"),
-      ),
-    )
-    .groupBy(schema.payments.currency);
-  const paid = Math.round(rows.reduce((s, r) => s + convert(Number(r.amount), r.currency, currency, settings.rates), 0) * 100) / 100;
-  return { currency, total, paid, due: total == null ? null : Math.max(0, Math.round((total - paid) * 100) / 100) };
+  if (target.voaId) {
+    const v = await tx.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, target.voaId) });
+    if (v?.status === "lunas") {
+      await tx.update(schema.voaOrders).set({ status: "otb_terbit", updatedAt: now }).where(eq(schema.voaOrders.id, v.id));
+      // Points and commission are earned when paid off, so they go back too.
+      await tx.delete(schema.pointLedger).where(and(eq(schema.pointLedger.voaId, v.id), eq(schema.pointLedger.kind, "belanja")));
+      await tx.delete(schema.agentLedger).where(and(eq(schema.agentLedger.voaId, v.id), eq(schema.agentLedger.kind, "komisi")));
+      return " Status order kembali ke OTB terbit, poin dan komisinya ditarik.";
+    }
+    if (v?.status === "dp" && bal.paid <= 0) {
+      const status = v.docsPassport && v.docsTicket ? "dokumen" : "konfirmasi";
+      await tx.update(schema.voaOrders).set({ status, dpAt: null, updatedAt: now }).where(eq(schema.voaOrders.id, v.id));
+      return " DP dibatalkan, status order ikut kembali.";
+    }
+    return "";
+  }
+  const [s] = await tx
+    .update(schema.studentVisas)
+    .set({ status: "berkas", paidAt: null, updatedAt: now })
+    .where(and(eq(schema.studentVisas.id, target.studentVisaId!), eq(schema.studentVisas.status, "dibayar")))
+    .returning({ id: schema.studentVisas.id });
+  return s ? " Status order kembali ke Berkas lengkap." : "";
 }
 
 /** Make sure an order has a pay-link token and return it. */

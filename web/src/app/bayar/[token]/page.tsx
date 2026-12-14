@@ -103,7 +103,7 @@ export default async function PayPage({
   // First name only: this link may be forwarded to family.
   const firstName = customer?.name.split(/\s+/)[0] ?? "";
   const cancelled = order.status === "batal";
-  const paidOff = balance.due === 0;
+  const paidOff = !cancelled && balance.due === 0;
   const code = order.code;
 
   const statusLabel =
@@ -145,7 +145,7 @@ export default async function PayPage({
                 <p
                   className={`mt-0.5 text-3xl font-bold sm:mt-1 sm:text-4xl tracking-[-0.022em] ${paidOff ? "text-emerald-600" : "text-ink"}`}
                 >
-                  {paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
+                  {cancelled ? "Dibatalkan" : paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
                 </p>
               </div>
               <Badge tone={statusTone}>{statusLabel}</Badge>

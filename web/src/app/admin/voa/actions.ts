@@ -10,7 +10,8 @@ import { nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { bool, int, str } from "@/lib/form";
 import { parseSegments, segmentInstant } from "@/lib/itinerary";
-import { parseAmount } from "@/lib/money";
+import { fmtMoney, parseAmount } from "@/lib/money";
+import { orderBalance } from "@/lib/payments";
 import { awardVoaCommission } from "@/lib/agents";
 import { awardVoaPoints } from "@/lib/points";
 import { getSettings, voaTierFor } from "@/lib/settings";
@@ -202,6 +203,11 @@ export async function setVoaStatus(id: number, formData: FormData) {
     if (to === "batal" && !cancelReason) fail("Isi alasan batal dulu.");
     const now = new Date();
     const settings = await getSettings();
+    if (to === "lunas") {
+      const bal = await orderBalance({ voaId: id }, settings);
+      if (bal.due)
+        fail(`Belum lunas. Catat pembayaran ${fmtMoney(bal.due, bal.currency)} dulu di bagian Pembayaran.`);
+    }
     const [after] = await db
       .update(schema.voaOrders)
       .set({

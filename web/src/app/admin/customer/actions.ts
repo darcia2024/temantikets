@@ -14,6 +14,54 @@ import {
 import { normalizeWa } from "@/lib/phone";
 import { pointBalance } from "@/lib/points";
 import { waLink } from "@/lib/wa";
+import { orderLines } from "@/lib/ledger";
+import { fmtMoney } from "@/lib/money";
+import { insertPayment } from "@/lib/payments";
+import { getSettings } from "@/lib/settings";
+
+/**
+ * Redeemed points pay part of an order: the balance owed drops and no cash is counted.
+ * Never spends more points than the order still needs.
+ */
+async function redeemOnOrder(customerId: number, order: string, wanted: number, note: string | null) {
+  const settings = await getSettings();
+  const value = settings.points.pointValueIdr;
+  if (value <= 0) fail("Nilai 1 poin masih Rp0. Atur di Pengaturan.");
+  const line = (await orderLines(settings, { customerId })).find((l) => `${l.kind}:${l.id}` === order);
+  if (!line || line.status === "batal") fail("Order tidak ditemukan.");
+  if (!line!.dueIdr) fail("Order ini tidak punya sisa tagihan.");
+  const points = Math.min(wanted, Math.ceil(line!.dueIdr / value));
+  const amount = Math.min(points * value, line!.dueIdr);
+  const target =
+    line!.kind === "tiket"
+      ? { bookingId: line!.id }
+      : line!.kind === "voa"
+        ? { voaId: line!.id }
+        : { studentVisaId: line!.id };
+  const db = await getDb();
+  const { payment, row, moved } = await db.transaction(async (tx) => {
+    const { payment, moved } = await insertPayment(
+      tx,
+      target,
+      { kind: "pelunasan", method: "poin", currency: "IDR", amount, note: `Tukar ${points} poin` },
+      settings,
+    );
+    const [row] = await tx
+      .insert(schema.pointLedger)
+      .values({
+        customerId,
+        kind: "tukar",
+        points: -points,
+        // The tail lets a deleted payment give these points back.
+        note: `${note ?? `Potong ${line!.code}`} · ${payment.receiptToken.slice(0, 8)}`,
+      })
+      .returning();
+    return { payment, row, moved };
+  });
+  await audit("payment", payment.id, "create", null, payment);
+  await audit("points", row.id, "create", null, row);
+  return `${points} poin memotong ${line!.code} sebesar ${fmtMoney(amount, "IDR")}.${moved}`;
+}
 
 function customerFields(formData: FormData) {
   const wa = normalizeWa(str(formData, "wa"));
@@ -162,19 +210,21 @@ export async function adjustPoints(customerId: number, formData: FormData) {
       if (balance + points < 0)
         fail(`Poin tidak cukup. Saldo sekarang ${balance}.`);
       const db = await getDb();
+      const note = str(formData, "note")?.slice(0, 200) ?? null;
+      const order = kind === "tukar" ? str(formData, "order") : null;
+      if (order) {
+        const msg = await redeemOnOrder(customerId, order, -points, note);
+        revalidatePath("/admin", "layout");
+        return `${back}?ok=${encodeURIComponent(msg)}`;
+      }
       const [row] = await db
         .insert(schema.pointLedger)
-        .values({
-          customerId,
-          kind,
-          points,
-          note: str(formData, "note")?.slice(0, 200) ?? null,
-        })
+        .values({ customerId, kind, points, note })
         .returning();
       await audit("points", row.id, "create", null, row);
       revalidatePath(back);
+      return `${back}?ok=${encodeURIComponent("Poin dicatat.")}`;
     },
-    "Poin dicatat.",
   );
 }
 

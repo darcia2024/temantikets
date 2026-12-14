@@ -3,6 +3,8 @@ import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Currency } from "@/db/schema";
 import { deletePayment, recordPayment } from "@/app/admin/kas/actions";
+import { orderLines } from "@/lib/ledger";
+import { OrderMoney } from "./order-table";
 import { fmtMoney } from "@/lib/money";
 import { targetIs, type PayTarget } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
@@ -14,7 +16,7 @@ import { Badge, Card, Empty, Field, Input, SectionTitle, Select } from "./ui";
 const kindLabel: Record<string, string> = {
   dp: "DP",
   pelunasan: "Pelunasan",
-  penuh: "Lunas",
+  penuh: "Bayar penuh",
   refund: "Refund",
 };
 
@@ -37,6 +39,7 @@ export async function PaymentsSection({
 }) {
   const db = await getDb();
   const settings = await getSettings();
+  const [line] = await orderLines(settings, target);
   const rows = await db
     .select()
     .from(schema.payments)
@@ -47,6 +50,7 @@ targetIs(schema.payments, target)    )
   return (
     <>
       <SectionTitle>Pembayaran</SectionTitle>
+      {line && <OrderMoney line={line} />}
       {rows.length === 0 ? (
         <Empty>Belum ada pembayaran tercatat.</Empty>
       ) : (
@@ -68,7 +72,9 @@ targetIs(schema.payments, target)    )
                   <p className="text-xs text-gray-500">
                     {p.method === "tunai"
                       ? `Tunai, dipegang ${p.receivedBy}`
-                      : p.method}{" "}
+                      : p.method === "poin"
+                        ? "Poin member"
+                        : p.method}{" "}
                     · {fmtDateTime(p.receivedAt)}
                   </p>
                 </div>
@@ -125,7 +131,7 @@ targetIs(schema.payments, target)    )
               <Select name="kind" defaultValue={defaultKind}>
                 <option value="dp">DP</option>
                 <option value="pelunasan">Pelunasan</option>
-                <option value="penuh">Lunas sekaligus</option>
+                <option value="penuh">Bayar penuh</option>
                 <option value="refund">Refund</option>
               </Select>
             </Field>

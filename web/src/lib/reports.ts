@@ -1,17 +1,3 @@
-import type { Currency } from "@/db/schema";
-import type { Settings } from "./settings";
-import { convert } from "./suppliers";
-
-export type BookingRow = {
-  airline: string | null;
-  status: string;
-  currency: Currency;
-  sellPrice: number | null;
-  costPrice: number | null;
-  cancelReason: string | null;
-  requestId: number | null;
-};
-
 export const SOLD = ["dibayar", "issued", "berangkat", "selesai", "perubahan"];
 
 export type AirlineLine = {
@@ -22,28 +8,18 @@ export type AirlineLine = {
   missingCost: number;
 };
 
-/** Revenue and margin per airline, in Rupiah, for sold bookings. */
+/** Revenue and margin per airline, in Rupiah, for sold tickets (lines from the order book). */
 export function salesByAirline(
-  rows: BookingRow[],
-  rates: Settings["rates"],
+  lines: { airline: string | null; sale: boolean; totalIdr: number; marginIdr: number | null }[],
 ): AirlineLine[] {
   const map = new Map<string, AirlineLine>();
-  for (const r of rows) {
-    if (!SOLD.includes(r.status)) continue;
+  for (const r of lines) {
+    if (!r.sale) continue;
     const key = r.airline?.trim() || "Tanpa maskapai";
-    const line = map.get(key) ?? {
-      airline: key,
-      tickets: 0,
-      revenueIdr: 0,
-      marginIdr: 0,
-      missingCost: 0,
-    };
+    const line = map.get(key) ?? { airline: key, tickets: 0, revenueIdr: 0, marginIdr: 0, missingCost: 0 };
     line.tickets++;
-    const sell =
-      r.sellPrice != null ? convert(r.sellPrice, r.currency, "IDR", rates) : 0;
-    line.revenueIdr += sell;
-    if (r.costPrice != null && r.sellPrice != null)
-      line.marginIdr += sell - convert(r.costPrice, r.currency, "IDR", rates);
+    line.revenueIdr += r.totalIdr;
+    if (r.marginIdr != null) line.marginIdr += r.marginIdr;
     else line.missingCost++;
     map.set(key, line);
   }
@@ -52,7 +28,7 @@ export function salesByAirline(
 
 /** Group cancel reasons loosely (lowercase, first 40 chars) so typos don't split them. */
 export function cancelReasons(
-  rows: BookingRow[],
+  rows: { status: string; cancelReason: string | null }[],
 ): { reason: string; count: number }[] {
   const map = new Map<string, { reason: string; count: number }>();
   for (const r of rows) {

@@ -77,6 +77,7 @@ describe("points", () => {
       .insert(schema.voaOrders)
       .values({ code: "VOA-2611-PNT1", customerId: newbieId, pax: 3, totalUsd: 555, status: "otb_terbit" })
       .returning();
+    await db.insert(schema.payments).values({ voaId: v.id, kind: "dp", method: "transfer", currency: "USD", amount: 277.5, receiptToken: "tok-voa-dp" });
     const res = await db.transaction((tx) =>
       insertPayment(tx, { voaId: v.id }, { kind: "pelunasan", method: "transfer", currency: "USD", amount: 277.5 }, settings),
     );

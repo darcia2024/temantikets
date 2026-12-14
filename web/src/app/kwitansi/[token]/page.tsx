@@ -11,13 +11,14 @@ export const metadata = { title: "Kwitansi", robots: { index: false } };
 const kindLabel: Record<string, string> = {
   dp: "DP 50%",
   pelunasan: "Pelunasan",
-  penuh: "Pembayaran lunas",
+  penuh: "Pembayaran penuh",
   refund: "Refund",
 };
 const methodLabel: Record<string, string> = {
   transfer: "Transfer bank",
   tunai: "Tunai",
   gateway: "Pembayaran online",
+  poin: "Poin member",
 };
 
 export default async function KwitansiPage({

@@ -76,7 +76,7 @@ export default async function PantauPage({
   const tab: Tab = sp.t === "agen" || sp.t === "customer" ? sp.t : "pekerja";
   return (
     <>
-      <PageHeader title="Pantau" back="/admin/lainnya" />
+      <PageHeader title="Pantau" />
       <Tabs
         label="Pilih yang dipantau"
         items={TABS.map((t) => ({

@@ -92,6 +92,13 @@
       "when": 1797254648662,
       "tag": "0012_student_visas",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797257378592,
+      "tag": "0013_payment_rates_points",
+      "breakpoints": true
     }
   ]
 }

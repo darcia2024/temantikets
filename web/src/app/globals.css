@@ -353,6 +353,18 @@ html {
     border-bottom-left-radius: 50% 1.5rem;
     border-bottom-right-radius: 50% 1.5rem;
   }
+  /* Back-office desktop: the module header stays inside the work area, beside the sidebar. */
+  .admin-app .page-band {
+    padding-block: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .admin-app .page-band h1 {
+    font-size: 1.625rem;
+  }
+  .admin-app .page-band::before {
+    inset: 0 -2rem;
+    border-radius: 0;
+  }
 }
 /* The first block under the header or the tabs needs no second rule. */
 .page-band + .flat-block,

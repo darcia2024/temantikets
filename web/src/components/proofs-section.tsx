@@ -118,7 +118,7 @@ export async function ProofsSection({
               <Select name="kind" defaultValue={defaultKind}>
                 <option value="dp">DP</option>
                 <option value="pelunasan">Pelunasan</option>
-                <option value="penuh">Lunas</option>
+                <option value="penuh">Bayar penuh</option>
               </Select>
               <Select name="currency" defaultValue={p.currency}>
                 <option>IDR</option>

@@ -474,6 +474,8 @@ export const payments = pgTable(
     receivedAt: ts("received_at").notNull().defaultNow(),
     depositedAt: ts("deposited_at"),
     receiptToken: text("receipt_token").notNull(),
+    // Exchange rates of the day the money came in, so later rate changes do not move old balances.
+    rates: jsonb("rates").$type<{ USD: number; EGP: number }>(),
     note: text("note"),
     createdAt: createdAt(),
   },
@@ -492,7 +494,8 @@ export const payments = pgTable(
     ),
     check(
       "payments_method_check",
-      inList("method", ["transfer", "tunai", "gateway"]),
+      // "poin": loyalty points redeemed against an order; settles it but is not money.
+      inList("method", ["transfer", "tunai", "gateway", "poin"]),
     ),
     check("payments_currency_check", inList("currency", CURRENCIES)),
     check("payments_amount_check", sql`amount > 0`),

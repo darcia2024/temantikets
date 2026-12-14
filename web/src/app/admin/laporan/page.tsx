@@ -1,113 +1,102 @@
 import Link from "next/link";
-import { and, gte, lt, max, ne, sql } from "drizzle-orm";
+import { and, gte, lt, max, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { getDb, schema } from "@/db";
-import {
-  Card,
-  Empty,
-  PageHeader,
-  SectionTitle,
-  WaButton,
-} from "@/components/ui";
+import { StatStrip, KIND_LABEL } from "@/components/order-table";
+import { Card, Empty, PageHeader, SectionTitle, WaButton } from "@/components/ui";
+import { cashIdr, orderLines, totals, type OrderKind, type OrderLine } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
-import {
-  cancelReasons,
-  monthRange,
-  salesByAirline,
-  shiftMonth,
-  SOLD,
-} from "@/lib/reports";
+import { cancelReasons, monthRange, salesByAirline, shiftMonth, SOLD } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
-import { convert } from "@/lib/suppliers";
 import { fmtDate } from "@/lib/time";
 import { waLink } from "@/lib/wa";
 
 export const metadata = { title: "Laporan" };
 
-function Stat({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
+const rp = (n: number) => fmtMoney(n, "IDR");
+
+/** One row per service; the bottom row is the month. */
+function ServiceTable({ lines }: { lines: OrderLine[] }) {
+  const rows = (Object.keys(KIND_LABEL) as OrderKind[]).map((k) => ({
+    label: KIND_LABEL[k],
+    margin: k === "tiket",
+    ...totals(lines.filter((l) => l.kind === k)),
+  }));
+  const all = totals(lines);
+  const th = "px-2 py-2.5 text-right font-medium";
+  const num = "whitespace-nowrap px-2 py-2.5 text-right tabular-nums";
   return (
-    <div className="border-t border-ink/15 pt-3">
-      <p className="text-sm font-medium text-ink/70">{label}</p>
-      <p className="mt-0.5 text-xl font-bold tabular-nums text-ink">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-ink/40 text-ink/70">
+            <th className="px-2 py-2.5 text-left font-medium">Layanan</th>
+            <th className={th}>Order</th>
+            <th className={th}>Penjualan</th>
+            <th className={th}>Modal</th>
+            <th className={th}>Komisi</th>
+            <th className={th}>Margin</th>
+            <th className={th}>Belum dibayar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label} className="border-b border-ink/15">
+              <td className="whitespace-nowrap px-2 py-2.5 font-medium">{r.label}</td>
+              <td className={num}>{r.orders}</td>
+              <td className={num}>{rp(r.salesIdr)}</td>
+              <td className={num}>{r.margin ? rp(r.costIdr) : "-"}</td>
+              <td className={num}>{rp(r.commissionIdr)}</td>
+              <td className={num}>{r.margin ? rp(r.marginIdr) : "-"}</td>
+              <td className={num}>{rp(r.owedIdr)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-b border-ink/40 font-bold">
+            <td className="px-2 py-3">Total</td>
+            <td className={num}>{all.orders}</td>
+            <td className={num}>{rp(all.salesIdr)}</td>
+            <td className={num}>{rp(all.costIdr)}</td>
+            <td className={num}>{rp(all.commissionIdr)}</td>
+            <td className={num}>{rp(all.marginIdr)}</td>
+            <td className={num}>{rp(all.owedIdr)}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }
 
-export default async function ReportPage({
-  searchParams,
-}: PageProps<"/admin/laporan">) {
+/** Sold tickets grouped by airline, from the same order lines as the table above. */
+function airlineRows(lines: OrderLine[]) {
+  return salesByAirline(lines.filter((l) => l.kind === "tiket"));
+}
+
+export default async function ReportPage({ searchParams }: PageProps<"/admin/laporan">) {
   const sp = await searchParams;
-  const { start, end, ym } = monthRange(
-    typeof sp.bulan === "string" ? sp.bulan : undefined,
-  );
+  const { start, end, ym } = monthRange(typeof sp.bulan === "string" ? sp.bulan : undefined);
   const db = await getDb();
   const settings = await getSettings();
   const inMonth = (col: PgColumn) => and(gte(col, start), lt(col, end));
 
-  const students = await db
-    .select({ priceIdr: schema.studentVisas.priceIdr })
-    .from(schema.studentVisas)
-    .where(
-      and(
-        inMonth(schema.studentVisas.createdAt),
-        ne(schema.studentVisas.status, "batal"),
-      ),
-    );
-  const [bookings, voas, payments, requests, lastActivity] = await Promise.all([
+  const lines = (await orderLines(settings)).filter((l) => l.createdAt >= start && l.createdAt < end);
+  const [bookings, payments, requests, lastActivity] = await Promise.all([
     db
       .select({
-        airline: schema.bookings.airline,
         status: schema.bookings.status,
-        currency: schema.bookings.currency,
-        sellPrice: schema.bookings.sellPrice,
-        costPrice: schema.bookings.costPrice,
         cancelReason: schema.bookings.cancelReason,
         requestId: schema.bookings.requestId,
       })
       .from(schema.bookings)
       .where(inMonth(schema.bookings.createdAt)),
-    db
-      .select({
-        status: schema.voaOrders.status,
-        totalUsd: schema.voaOrders.totalUsd,
-        pax: schema.voaOrders.pax,
-      })
-      .from(schema.voaOrders)
-      .where(
-        and(
-          inMonth(schema.voaOrders.createdAt),
-          ne(schema.voaOrders.status, "batal"),
-        ),
-      ),
-    db
-      .select({
-        kind: schema.payments.kind,
-        method: schema.payments.method,
-        currency: schema.payments.currency,
-        amount: schema.payments.amount,
-      })
-      .from(schema.payments)
-      .where(
-        and(
-          gte(schema.payments.receivedAt, start),
-          lt(schema.payments.receivedAt, end),
-        ),
-      ),
+    db.select().from(schema.payments).where(inMonth(schema.payments.receivedAt)),
     db
       .select({ id: schema.ticketRequests.id })
       .from(schema.ticketRequests)
       .where(inMonth(schema.ticketRequests.createdAt)),
-    // Latest booking/VOA per customer, for "belum repeat order".
+    // Latest order per customer, for "belum repeat order".
     db
       .select({
         id: schema.customers.id,
@@ -133,36 +122,18 @@ export default async function ReportPage({
       .groupBy(schema.customers.id),
   ]);
 
-  const airlines = salesByAirline(bookings, settings.rates);
-  const ticketRevenue = airlines.reduce((s, a) => s + a.revenueIdr, 0);
-  const ticketMargin = airlines.reduce((s, a) => s + a.marginIdr, 0);
-  const tickets = airlines.reduce((s, a) => s + a.tickets, 0);
-  const missingCost = airlines.reduce((s, a) => s + a.missingCost, 0);
-  const voaUsd = voas.reduce((s, v) => s + (v.totalUsd ?? 0), 0);
-  const voaPax = voas.reduce((s, v) => s + v.pax, 0);
-  const cashIn = payments.reduce(
-    (s, p) =>
-      s +
-      (p.kind === "refund" ? -1 : 1) *
-        convert(p.amount, p.currency, "IDR", settings.rates),
-    0,
-  );
+  const sum = totals(lines);
+  const airlines = airlineRows(lines);
+  // Points redeemed are not money, so they are left out here.
+  const money = payments.filter((p) => p.method !== "poin");
   const byMethod = new Map<string, number>();
-  for (const p of payments) {
+  for (const p of money) {
     const k = `${p.method} ${p.currency}`;
-    byMethod.set(
-      k,
-      (byMethod.get(k) ?? 0) + (p.kind === "refund" ? -p.amount : p.amount),
-    );
+    byMethod.set(k, (byMethod.get(k) ?? 0) + (p.kind === "refund" ? -p.amount : p.amount));
   }
   const reqIds = new Set(requests.map((r) => r.id));
   const converted = new Set(
-    bookings
-      .filter(
-        (b) =>
-          b.requestId && reqIds.has(b.requestId) && SOLD.includes(b.status),
-      )
-      .map((b) => b.requestId),
+    bookings.filter((b) => b.requestId && reqIds.has(b.requestId) && SOLD.includes(b.status)).map((b) => b.requestId),
   );
   const reasons = cancelReasons(bookings);
 
@@ -173,9 +144,7 @@ export default async function ReportPage({
       const dates = [c.lastBooking, c.lastVoa, c.lastStudent]
         .filter(Boolean)
         .map((d) => new Date(d as unknown as string));
-      const last = dates.length
-        ? new Date(Math.max(...dates.map((d) => d.getTime())))
-        : null;
+      const last = dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
       return { ...c, last };
     })
     .filter((c) => c.last && c.last < yearAgo)
@@ -187,67 +156,43 @@ export default async function ReportPage({
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${ym}-15T00:00:00Z`));
+  const arrow = "grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100";
 
   return (
     <>
-      <PageHeader title="Laporan" back="/admin/lainnya" />
-      <div className="mb-5 flex items-center justify-between">
-        <Link
-          href={`/admin/laporan?bulan=${shiftMonth(ym, -1)}`}
-          className="grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100"
-          aria-label="Bulan sebelumnya"
-        >
+      <PageHeader title="Laporan" />
+      <div className="mb-2 flex items-center justify-between">
+        <Link href={`/admin/laporan?bulan=${shiftMonth(ym, -1)}`} className={arrow} aria-label="Bulan sebelumnya">
           ‹
         </Link>
         <p className="text-lg font-bold capitalize">{monthLabel}</p>
-        <Link
-          href={`/admin/laporan?bulan=${shiftMonth(ym, 1)}`}
-          className="grid h-11 w-11 place-items-center rounded-full text-2xl text-brand-700 hover:bg-brand-100"
-          aria-label="Bulan berikutnya"
-        >
+        <Link href={`/admin/laporan?bulan=${shiftMonth(ym, 1)}`} className={arrow} aria-label="Bulan berikutnya">
           ›
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-5 gap-y-6">
-        <Stat
-          label="Tiket terjual"
-          value={String(tickets)}
-          sub={fmtMoney(ticketRevenue, "IDR")}
-        />
-        <Stat
-          label="Margin tiket"
-          value={fmtMoney(ticketMargin, "IDR")}
-          sub={
-            missingCost ? `${missingCost} booking tanpa harga modal` : undefined
-          }
-        />
-        <Stat
-          label="Order VOA"
-          value={`${voas.length} order`}
-          sub={`${voaPax} org · ${fmtMoney(voaUsd, "USD")} ≈ ${fmtMoney(convert(voaUsd, "USD", "IDR", settings.rates), "IDR")}`}
-        />
-        <Stat
-          label="Visa Entry Student"
-          value={`${students.length} order`}
-          sub={fmtMoney(
-            students.reduce((s, v) => s + v.priceIdr, 0),
-            "IDR",
-          )}
-        />
-        <Stat
-          label="Request → terjual"
-          value={
-            requests.length
-              ? `${Math.round((converted.size / requests.length) * 100)}%`
-              : "-"
-          }
-          sub={`${converted.size} dari ${requests.length} request`}
-        />
-      </div>
-      <p className="mt-2 text-xs text-gray-500">
-        Booking dihitung dari tanggal dibuat. Mata uang lain dikonversi pakai
-        kurs di halaman Kas.
+      <StatStrip
+        items={[
+          { label: "Penjualan", value: rp(sum.salesIdr), note: `${sum.orders} order`, href: `/admin/order?bulan=${ym}` },
+          {
+            label: "Margin tiket",
+            value: rp(sum.marginIdr),
+            note: sum.missingCost ? `${sum.missingCost} tiket tanpa harga modal` : undefined,
+          },
+          { label: "Uang masuk", value: rp(cashIdr(payments, settings.rates)), note: "sesuai tanggal terima", href: "/admin/kas" },
+          {
+            label: "Request jadi order",
+            value: requests.length ? `${Math.round((converted.size / requests.length) * 100)}%` : "-",
+            note: `${converted.size} dari ${requests.length} request`,
+          },
+        ]}
+      />
+
+      <SectionTitle>Per layanan</SectionTitle>
+      <ServiceTable lines={lines} />
+      <p className="mt-2 text-xs text-ink/60">
+        Order dihitung dari tanggal dibuat, uang masuk dari tanggal terima. Modal VOA dan visa student tidak
+        disimpan, jadi marginnya tidak dihitung.
       </p>
 
       <SectionTitle>Per maskapai</SectionTitle>
@@ -268,15 +213,9 @@ export default async function ReportPage({
               {airlines.map((a) => (
                 <tr key={a.airline}>
                   <td className="px-4 py-2 font-medium">{a.airline}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">
-                    {a.tickets}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
-                    {fmtMoney(a.revenueIdr, "IDR")}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {fmtMoney(a.marginIdr, "IDR")}
-                  </td>
+                  <td className="px-2 py-2 text-right tabular-nums">{a.tickets}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{rp(a.revenueIdr)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{rp(a.marginIdr)}</td>
                 </tr>
               ))}
             </tbody>
@@ -284,7 +223,7 @@ export default async function ReportPage({
         </Card>
       )}
 
-      <SectionTitle>Uang masuk ({fmtMoney(cashIn, "IDR")})</SectionTitle>
+      <SectionTitle>Uang masuk per metode</SectionTitle>
       {byMethod.size === 0 ? (
         <Empty>Belum ada pembayaran bulan ini.</Empty>
       ) : (
@@ -292,9 +231,7 @@ export default async function ReportPage({
           {[...byMethod.entries()].map(([k, v]) => (
             <p key={k} className="flex justify-between">
               <span className="capitalize text-gray-600">{k}</span>
-              <span className="font-medium tabular-nums">
-                {fmtMoney(v, k.split(" ")[1])}
-              </span>
+              <span className="font-medium tabular-nums">{fmtMoney(v, k.split(" ")[1])}</span>
             </p>
           ))}
         </Card>
@@ -316,16 +253,11 @@ export default async function ReportPage({
 
       <SectionTitle>Belum repeat order lebih dari 12 bulan</SectionTitle>
       {dormant.length === 0 ? (
-        <Empty>
-          Tidak ada. Semua customer bertransaksi dalam 12 bulan terakhir.
-        </Empty>
+        <Empty>Tidak ada. Semua customer bertransaksi dalam 12 bulan terakhir.</Empty>
       ) : (
         <Card className="divide-y divide-ink/15 p-0">
           {dormant.map((c) => (
-            <div
-              key={c.id}
-              className="flex items-center justify-between gap-2 px-4 py-3"
-            >
+            <div key={c.id} className="flex items-center justify-between gap-2 px-4 py-3">
               <Link href={`/admin/customer/${c.id}`} className="min-w-0">
                 <p className="truncate font-medium">{c.name}</p>
                 <p className="text-xs text-gray-500">

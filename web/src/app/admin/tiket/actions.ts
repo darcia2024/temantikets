@@ -17,7 +17,8 @@ import { newToken, nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { str } from "@/lib/form";
 import { parseSegments, segmentInstant } from "@/lib/itinerary";
-import { parseAmount } from "@/lib/money";
+import { fmtMoney, parseAmount } from "@/lib/money";
+import { orderBalance } from "@/lib/payments";
 import { awardBookingCommission, reverseBookingCommission } from "@/lib/agents";
 import { awardBookingPoints, reverseBookingPoints } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
@@ -179,6 +180,11 @@ export async function setBookingStatus(id: number, formData: FormData) {
       warning = "Issued tersimpan. Nomor tiket belum diisi.";
     }
     const settings = await getSettings();
+    if (to === "dibayar") {
+      const bal = await orderBalance({ bookingId: id }, settings);
+      if (bal.due)
+        fail(`Belum lunas. Catat pembayaran ${fmtMoney(bal.due, bal.currency)} dulu di bagian Pembayaran.`);
+    }
     const after = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(schema.bookings)
@@ -189,6 +195,11 @@ export async function setBookingStatus(id: number, formData: FormData) {
         })
         .where(eq(schema.bookings.id, id))
         .returning();
+      // A cancelled ticket takes back what it earned.
+      if (to === "batal") {
+        await reverseBookingPoints(tx, row);
+        await reverseBookingCommission(tx, row);
+      }
       if (to === "issued") {
         const note = await chargeBooking(tx, row, settings.rates);
         if (note) warning = note;
@@ -421,6 +432,7 @@ export async function updateChange(changeId: number, formData: FormData) {
               currency: c.currency,
               amount: fees.refundAmount,
               receiptToken: newToken(),
+              rates: settings.rates,
               note: "Dicatat otomatis dari refund. Ubah metode jika dibayar tunai.",
             });
             msg += " Refund ke customer tercatat di Pembayaran.";

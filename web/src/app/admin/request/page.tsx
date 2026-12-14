@@ -31,7 +31,7 @@ export default async function RequestsPage({
 
   return (
     <>
-      <PageHeader title="Request tiket" back="/admin/lainnya" />
+      <PageHeader title="Request tiket" />
       <Flash sp={sp} />
       {rows.length === 0 ? (
         <Empty>Belum ada request dari form website.</Empty>

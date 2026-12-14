@@ -60,7 +60,7 @@ export default async function AgentsPage({
 
   return (
     <>
-      <PageHeader title="Agen" back="/admin/lainnya" />
+      <PageHeader title="Agen" />
       <Flash sp={sp} />
       <Card className="text-sm text-gray-600">
         Komisi: tiket sekali jalan {fmtCommission(r.ticketOnewayIdr, "IDR")},

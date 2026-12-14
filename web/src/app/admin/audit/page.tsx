@@ -86,7 +86,7 @@ export default async function AuditPage({
 
   return (
     <>
-      <PageHeader title="Audit log" back="/admin/lainnya" />
+      <PageHeader title="Audit log" />
       <Tabs
         label="Saring catatan"
         items={[

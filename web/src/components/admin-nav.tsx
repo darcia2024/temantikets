@@ -18,6 +18,11 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
       },
       {
+        href: "/admin/order",
+        label: "Buku order",
+        icon: "M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2V5Zm0 14a2 2 0 0 1 2-2h13M8 7h7M8 11h7",
+      },
+      {
         href: "/admin/tiket",
         label: "Tiket",
         icon: "M2 9V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Zm11-4v14",
@@ -91,6 +96,7 @@ const groups: { title: string; items: NavItem[] }[] = [
   },
 ];
 const allItems = groups.flatMap((g) => g.items);
+const iconOf = (href: string) => allItems.find((i) => i.href === href)!.icon;
 function NavIcon({ d, size = 20 }: { d: string; size?: number }) {
   return (
     <svg
@@ -179,7 +185,7 @@ function NavPanel({
   );
 }
 
-/** Desktop (lg+): the landing page's blue header with every section in one row of tabs. */
+/** Desktop (lg+): ERP shell. Modules in a fixed sidebar, search and "Baru" in the top bar. */
 export function DesktopBar({ logo }: { logo: ReactNode }) {
   const path = usePathname();
   const [addOpen, setAddOpen] = useState(false);
@@ -188,87 +194,99 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
     setAddOpen(false);
   }, [path]);
   return (
-    // The first row scrolls away; the row of tabs stays in reach.
-    <header className="sticky -top-16 z-20 hidden bg-ocean text-white lg:block">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-5 px-6">
-        <Link href="/admin">{logo}</Link>
-        <form
-          action="/admin/cari"
-          className="ml-auto flex w-full max-w-sm items-center gap-2 rounded-full bg-white px-4 text-ink focus-within:ring-2 focus-within:ring-brand-300"
-        >
-          <NavIcon
-            d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"
-            size={16}
-          />
-          <input
-            name="q"
-            placeholder="Cari nama, WA, kode order, PNR"
-            className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/60"
-            aria-label="Cari"
-          />
-        </form>
-        <WorldClock />
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setAddOpen((v) => !v)}
-            aria-expanded={addOpen}
-            className="flex h-10 items-center gap-2 rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy hover:bg-brand-200"
+    <>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-navy text-white lg:flex">
+        <Link href="/admin" className="px-5 pb-4 pt-5">
+          {logo}
+        </Link>
+        <nav aria-label="Menu admin" className="flex-1 px-3 pb-4">
+          {groups.map((g) => (
+            <div key={g.title} className="pt-4 first:pt-0">
+              <p className="px-2.5 pb-1 text-xs font-medium text-white/55">{g.title}</p>
+              <ul>
+                {g.items.map((it) => {
+                  const active = isActive(path, it.href);
+                  return (
+                    <li key={it.href}>
+                      <Link
+                        href={it.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors ${
+                          active ? "bg-brand-300 font-semibold text-navy" : "font-medium text-white/85 hover:bg-white/10"
+                        }`}
+                      >
+                        <NavIcon d={it.icon} size={17} />
+                        {it.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <Link href="/" target="_blank" className="px-5 py-4 text-xs text-white/65 hover:text-white">
+          Buka website ↗
+        </Link>
+      </aside>
+
+      <header className="sticky top-0 z-20 hidden border-b border-ink/15 bg-white text-ink lg:block">
+        <div className="flex h-14 items-center gap-5 px-8">
+          <form
+            action="/admin/cari"
+            className="flex w-full max-w-md items-center gap-2 rounded-full px-4 ring-1 ring-ink/25 focus-within:ring-2 focus-within:ring-brand-600"
           >
-            <NavIcon d="M12 5v14M5 12h14" size={16} />
-            Baru
-          </button>
-          {addOpen && (
-            <>
-              <button
-                type="button"
-                aria-label="Tutup"
-                className="fixed inset-0 z-0 cursor-default"
-                onClick={() => setAddOpen(false)}
-              />
-              <div className="absolute right-0 top-12 z-10 w-52 animate-[pop_.14s_ease-out] rounded-xl bg-white p-1.5 text-ink shadow-lg shadow-ink/20">
-                {[
-                  { href: "/admin/tiket/baru", l: "Booking tiket" },
-                  { href: "/admin/voa/baru", l: "Order VOA" },
-                  { href: "/admin/visa-student/baru", l: "Visa student" },
-                  { href: "/admin/customer/baru", l: "Customer baru" },
-                ].map((a) => (
-                  <Link
-                    key={a.href}
-                    href={a.href}
-                    className="block rounded-lg px-3.5 py-2.5 text-sm font-medium hover:bg-brand-100"
-                  >
-                    {a.l}
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
+            <NavIcon d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" size={16} />
+            <input
+              name="q"
+              placeholder="Cari nama, WA, kode order, PNR"
+              className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/60"
+              aria-label="Cari"
+            />
+          </form>
+          <div className="ml-auto rounded-full bg-navy px-3 text-white">
+            <WorldClock />
+          </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setAddOpen((v) => !v)}
+              aria-expanded={addOpen}
+              className="flex h-9 items-center gap-2 rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy hover:bg-brand-200"
+            >
+              <NavIcon d="M12 5v14M5 12h14" size={16} />
+              Baru
+            </button>
+            {addOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Tutup"
+                  className="fixed inset-0 z-0 cursor-default"
+                  onClick={() => setAddOpen(false)}
+                />
+                <div className="absolute right-0 top-11 z-10 w-52 animate-[pop_.14s_ease-out] rounded-xl bg-white p-1.5 text-ink shadow-lg shadow-ink/20 ring-1 ring-ink/10">
+                  {[
+                    { href: "/admin/tiket/baru", l: "Booking tiket" },
+                    { href: "/admin/voa/baru", l: "Order VOA" },
+                    { href: "/admin/visa-student/baru", l: "Visa student" },
+                    { href: "/admin/customer/baru", l: "Customer baru" },
+                  ].map((a) => (
+                    <Link
+                      key={a.href}
+                      href={a.href}
+                      className="block rounded-lg px-3.5 py-2.5 text-sm font-medium hover:bg-brand-100"
+                    >
+                      {a.l}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-      <nav aria-label="Menu admin" className="mx-auto max-w-6xl px-6">
-        <ul className="flex justify-between gap-4 border-b border-white/25">
-          {allItems.map((it) => {
-            const active = isActive(path, it.href);
-            return (
-              <li key={it.href}>
-                <Link
-                  href={it.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`-mb-px flex h-11 items-center whitespace-nowrap border-b-[3px] text-sm transition-colors ${
-                    active
-                      ? "border-brand-300 font-semibold text-white"
-                      : "border-transparent font-medium text-white/85 hover:text-white"
-                  }`}
-                >
-                  {it.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </header>
+      </header>
+    </>
   );
 }
 
@@ -325,10 +343,10 @@ export function MobileBar({
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
           {[
-            { href: "/admin", label: "Beranda", d: allItems[0].icon },
-            { href: "/admin/tiket", label: "Tiket", d: allItems[1].icon },
+            { href: "/admin", label: "Beranda", d: iconOf("/admin") },
+            { href: "/admin/tiket", label: "Tiket", d: iconOf("/admin/tiket") },
             null,
-            { href: "/admin/voa", label: "VOA", d: allItems[2].icon },
+            { href: "/admin/voa", label: "VOA", d: iconOf("/admin/voa") },
             { href: "menu", label: "Menu", d: "M4 7h16M4 12h10M4 17h16" },
           ].map((t) => {
             if (!t)
@@ -405,25 +423,25 @@ export function MobileBar({
                 href: "/admin/tiket/baru",
                 l: "Booking tiket",
                 s: "Tiket pesawat CGK ⇄ CAI",
-                d: allItems[1].icon,
+                d: iconOf("/admin/tiket"),
               },
               {
                 href: "/admin/voa/baru",
                 l: "Order VOA",
                 s: "Visa on Arrival Mesir",
-                d: allItems[2].icon,
+                d: iconOf("/admin/voa"),
               },
               {
                 href: "/admin/visa-student/baru",
                 l: "Visa student",
                 s: "Visa Entry Student, diurus di Jakarta",
-                d: allItems[3].icon,
+                d: iconOf("/admin/visa-student"),
               },
               {
                 href: "/admin/customer/baru",
                 l: "Customer baru",
                 s: "Simpan data pelanggan",
-                d: allItems.find((i) => i.href === "/admin/customer")!.icon,
+                d: iconOf("/admin/customer"),
               },
             ].map((a) => (
               <li key={a.href}>

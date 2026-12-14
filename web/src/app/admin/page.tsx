@@ -14,6 +14,7 @@ import { getDb, schema } from "@/db";
 import { PushToggle } from "@/components/push-toggle";
 import { Tabs } from "@/components/ui";
 import { delta, monthKpi, recentActivity, topAgents } from "@/lib/dashboard";
+import { orderLines, totals } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
@@ -308,9 +309,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     .where(notInArray(schema.studentVisas.status, ["selesai", "batal"]))
     .orderBy(asc(schema.studentVisas.createdAt));
 
+  const lines = await orderLines(settings);
+  const owed = totals(lines);
   const [kpi, kpiBefore, agents, activity] = await Promise.all([
-    monthKpi(ym, settings.rates),
-    monthKpi(shiftMonth(ym, -1), settings.rates),
+    monthKpi(ym, settings.rates, lines),
+    monthKpi(shiftMonth(ym, -1), settings.rates, lines),
     topAgents(ym, settings.rates, 4),
     recentActivity(6),
   ]);
@@ -564,9 +567,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     year: "numeric",
   }).format(now);
   const cashIn = delta(kpi.cashIn, kpiBefore.cashIn);
-  const marginPct = kpi.ticketRevenue
-    ? Math.round((kpi.ticketMargin / kpi.ticketRevenue) * 100)
-    : null;
 
   const hot = actions.filter((c) => c.hot).slice(0, 5);
   const rest = actions.filter((c) => !c.hot).slice(0, 5);
@@ -584,23 +584,22 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
             : `${cashIn > 0 ? "naik" : "turun"} ${Math.abs(cashIn)}% dari bulan lalu`,
     },
     {
-      href: "/admin/laporan",
+      href: `/admin/order?bulan=${ym}`,
+      label: "Penjualan bulan ini",
+      value: rpShort(kpi.salesIdr),
+      note: `${kpi.tickets} tiket, ${kpi.voaPax} orang VOA`,
+    },
+    {
+      href: `/admin/order?bulan=${ym}&jenis=tiket`,
       label: "Margin tiket bulan ini",
-      value: rpShort(kpi.ticketMargin),
-      note:
-        marginPct == null ? "belum ada tiket" : `${marginPct}% dari penjualan`,
+      value: rpShort(kpi.marginIdr),
+      note: "sudah dipotong komisi dan poin",
     },
     {
-      href: "/admin/tiket",
-      label: "Tiket berjalan",
-      value: String(activeTickets.length),
-      note: `${kpi.tickets} terjual bulan ini`,
-    },
-    {
-      href: "/admin/voa",
-      label: "VOA berjalan",
-      value: String(voas.length),
-      note: `${kpi.voaPax} orang bulan ini`,
+      href: "/admin/order?bayar=belum",
+      label: "Belum dibayar",
+      value: rpShort(owed.owedIdr),
+      note: `${owed.owedOrders} order`,
     },
   ];
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseContacts } from "./contacts";
 import { parseAmount } from "./money";
 import { normalizeWa } from "./phone";
-import { cancelReasons, monthRange, salesByAirline, shiftMonth, type BookingRow } from "./reports";
+import { cancelReasons, monthRange, salesByAirline, shiftMonth } from "./reports";
 import { DEFAULT_SETTINGS, voaTierFor } from "./settings";
 import { BOOKING_STATUS, VOA_STATUS } from "@/db/schema";
 import { bookingNext, voaNext } from "./status";
@@ -163,41 +163,33 @@ describe("contacts import", () => {
 });
 
 describe("reports", () => {
-  const rates = { USD: 16500, EGP: 330 };
-  const row = (o: Partial<BookingRow>): BookingRow => ({
+  const row = (o: Partial<Parameters<typeof salesByAirline>[0][number]>) => ({
     airline: "Saudia",
-    status: "issued",
-    currency: "IDR",
-    sellPrice: 10_000_000,
-    costPrice: 9_000_000,
-    cancelReason: null,
-    requestId: null,
+    sale: true,
+    totalIdr: 10_000_000,
+    marginIdr: 1_000_000 as number | null,
     ...o,
   });
 
   it("sums revenue and margin per airline, skipping unsold bookings", () => {
-    const out = salesByAirline(
-      [
-        row({}),
-        row({ sellPrice: 12_000_000, costPrice: 11_000_000 }),
-        row({ airline: "Emirates", currency: "USD", sellPrice: 700, costPrice: 650 }),
-        row({ status: "penawaran" }),
-        row({ status: "batal" }),
-        row({ airline: "Emirates", costPrice: null }),
-      ],
-      rates,
-    );
+    const out = salesByAirline([
+      row({}),
+      row({ totalIdr: 12_000_000 }),
+      row({ airline: "Emirates", totalIdr: 11_000_000, marginIdr: 800_000 }),
+      row({ sale: false }),
+      row({ airline: "Emirates", marginIdr: null }),
+    ]);
     expect(out).toEqual([
       { airline: "Saudia", tickets: 2, revenueIdr: 22_000_000, marginIdr: 2_000_000, missingCost: 0 },
-      { airline: "Emirates", tickets: 2, revenueIdr: 700 * 16500 + 10_000_000, marginIdr: 50 * 16500, missingCost: 1 },
+      { airline: "Emirates", tickets: 2, revenueIdr: 21_000_000, marginIdr: 800_000, missingCost: 1 },
     ]);
   });
 
   it("groups cancel reasons case-insensitively", () => {
     const out = cancelReasons([
-      row({ status: "batal", cancelReason: "Harga kemahalan" }),
-      row({ status: "batal", cancelReason: "harga kemahalan " }),
-      row({ status: "batal", cancelReason: null }),
+      { status: "batal", cancelReason: "Harga kemahalan" },
+      { status: "batal", cancelReason: "harga kemahalan " },
+      { status: "batal", cancelReason: null },
     ]);
     expect(out).toEqual([
       { reason: "Harga kemahalan", count: 2 },

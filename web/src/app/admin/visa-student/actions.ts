@@ -9,7 +9,8 @@ import { requireOwner } from "@/lib/auth";
 import { nextCode } from "@/lib/codes";
 import { saveUploads } from "@/lib/files";
 import { bool, reqStr, str } from "@/lib/form";
-import { parseAmount } from "@/lib/money";
+import { fmtMoney, parseAmount } from "@/lib/money";
+import { orderBalance } from "@/lib/payments";
 import { normalizeWa } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { studentVisaNext, studentVisaStatusMeta } from "@/lib/status";
@@ -221,7 +222,12 @@ export async function setStudentVisaStatus(id: number, formData: FormData) {
     };
     if (to === "berkas" && !(s.docsPassport && s.docsTadaruj && s.docsPhoto))
       fail("Centang paspor, tadaruj, dan pas foto di checklist dulu.");
-    if (to === "dibayar") set.paidAt = s.paidAt ?? now;
+    if (to === "dibayar") {
+      const bal = await orderBalance({ studentVisaId: id }, await getSettings());
+      if (bal.due)
+        fail(`Belum lunas. Catat pembayaran ${fmtMoney(bal.due, bal.currency)} dulu di bagian Pembayaran.`);
+      set.paidAt = s.paidAt ?? now;
+    }
     if (to === "diproses") {
       const day = str(formData, "submittedOn") ?? todayWib();
       const at = localToUtc(`${day}T09:00`, TZ_WIB);

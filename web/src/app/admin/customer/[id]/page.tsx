@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { desc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import {
   Badge,
@@ -17,12 +17,11 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { idParam } from "@/lib/form";
 import { displayWa } from "@/lib/phone";
-import {
-  bookingStatusMeta,
-  studentVisaStatusMeta,
-  voaStatusMeta,
-} from "@/lib/status";
-import { fmtDate, fmtDepart } from "@/lib/time";
+import { fmtDate } from "@/lib/time";
+import { OrderTable, StatStrip } from "@/components/order-table";
+import { orderLines, totals } from "@/lib/ledger";
+import { fmtMoney } from "@/lib/money";
+import { getSettings } from "@/lib/settings";
 import { passportWarning, waLink } from "@/lib/wa";
 import { ensureReferralCode } from "@/lib/member";
 import { pointBalance, pointHistory, pointKindLabel } from "@/lib/points";
@@ -52,27 +51,16 @@ export default async function CustomerPage({
     where: eq(schema.customers.id, id),
   });
   if (!c) notFound();
-  const studentVisas = await db
-    .select()
-    .from(schema.studentVisas)
-    .where(eq(schema.studentVisas.customerId, id))
-    .orderBy(desc(schema.studentVisas.createdAt));
-  const [pax, bookings, voas, points, pointRows, referrer, referred, refCode] =
+  const settings = await getSettings();
+  const lines = await orderLines(settings, { customerId: id });
+  const sum = totals(lines);
+  const paidIdr = lines.filter((l) => l.status !== "batal").reduce((n, l) => n + l.paidIdr, 0);
+  const [pax, points, pointRows, referrer, referred, refCode] =
     await Promise.all([
       db
         .select()
         .from(schema.passengers)
         .where(eq(schema.passengers.customerId, id)),
-      db
-        .select()
-        .from(schema.bookings)
-        .where(eq(schema.bookings.customerId, id))
-        .orderBy(desc(schema.bookings.createdAt)),
-      db
-        .select()
-        .from(schema.voaOrders)
-        .where(eq(schema.voaOrders.customerId, id))
-        .orderBy(desc(schema.voaOrders.createdAt)),
       pointBalance(id),
       pointHistory(id, 5),
       c.referredById
@@ -142,6 +130,15 @@ export default async function CustomerPage({
         </div>
       </Card>
 
+      <StatStrip
+        items={[
+          { label: "Total order", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order` },
+          { label: "Sudah dibayar", value: fmtMoney(paidIdr, "IDR") },
+          { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
+          { label: "Poin", value: points.toLocaleString("id-ID"), note: `≈ ${fmtMoney(points * settings.points.pointValueIdr, "IDR")}` },
+        ]}
+      />
+
       <SectionTitle>Akun member</SectionTitle>
       <Card className="space-y-3 text-sm">
         <p className="text-gray-600">
@@ -204,6 +201,19 @@ export default async function CustomerPage({
           <Input name="points" inputMode="numeric" placeholder="50" required />
           <Input name="note" placeholder="Catatan, mis. potongan TT-..." />
           <SubmitButton variant="secondary">Catat</SubmitButton>
+          {lines.some((l) => l.dueIdr) && (
+            <label className="col-span-4 block text-xs text-ink/65">
+              Saat tukar, potong tagihan order
+              <select name="order" className="mt-1 block w-full rounded-xl bg-white px-3 py-2.5 text-sm text-ink ring-1 ring-ink/30" defaultValue="">
+                <option value="">Tidak memotong order (hadiah di luar tagihan)</option>
+                {lines.filter((l) => l.dueIdr).map((l) => (
+                  <option key={`${l.kind}:${l.id}`} value={`${l.kind}:${l.id}`}>
+                    {l.code}, sisa {fmtMoney(l.due, l.currency)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </form>
         <div className="border-t border-gray-100 pt-3">
           <p>
@@ -314,80 +324,8 @@ export default async function CustomerPage({
         </form>
       </details>
 
-      <SectionTitle>Riwayat tiket</SectionTitle>
-      {bookings.length === 0 ? (
-        <Empty>Belum ada booking.</Empty>
-      ) : (
-        <Card className="divide-y divide-ink/15 p-0">
-          {bookings.map((b) => (
-            <Link
-              key={b.id}
-              href={`/admin/tiket/${b.id}`}
-              className="flex items-center justify-between px-4 py-3 hover:text-brand-700"
-            >
-              <div>
-                <p className="font-medium">
-                  {b.route} · {b.airline ?? "-"}
-                </p>
-                <p className="text-sm text-gray-500">
-                  {b.code} · {fmtDepart(b)}
-                </p>
-              </div>
-              <Badge tone={bookingStatusMeta[b.status].tone}>
-                {bookingStatusMeta[b.status].label}
-              </Badge>
-            </Link>
-          ))}
-        </Card>
-      )}
-
-      <SectionTitle>Riwayat VOA</SectionTitle>
-      {voas.length === 0 ? (
-        <Empty>Belum ada order VOA.</Empty>
-      ) : (
-        <Card className="divide-y divide-ink/15 p-0">
-          {voas.map((v) => (
-            <Link
-              key={v.id}
-              href={`/admin/voa/${v.id}`}
-              className="flex items-center justify-between px-4 py-3 hover:text-brand-700"
-            >
-              <div>
-                <p className="font-medium">{v.code}</p>
-                <p className="text-sm text-gray-500">{v.pax} orang</p>
-              </div>
-              <Badge tone={voaStatusMeta[v.status].tone}>
-                {voaStatusMeta[v.status].label}
-              </Badge>
-            </Link>
-          ))}
-        </Card>
-      )}
-
-      {studentVisas.length > 0 && (
-        <>
-          <SectionTitle>Riwayat Visa Entry Student</SectionTitle>
-          <Card className="divide-y divide-ink/15 p-0">
-            {studentVisas.map((s) => (
-              <Link
-                key={s.id}
-                href={`/admin/visa-student/${s.id}`}
-                className="flex items-center justify-between gap-3 px-4 py-3 hover:text-brand-700"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">
-                    {pax.find((p) => p.id === s.passengerId)?.fullName}
-                  </p>
-                  <p className="text-sm text-gray-500">{s.code}</p>
-                </div>
-                <Badge tone={studentVisaStatusMeta[s.status].tone}>
-                  {studentVisaStatusMeta[s.status].label}
-                </Badge>
-              </Link>
-            ))}
-          </Card>
-        </>
-      )}
+      <SectionTitle>Order</SectionTitle>
+      <OrderTable lines={lines} showCustomer={false} />
 
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">

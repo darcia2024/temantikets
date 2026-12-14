@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { CURRENCIES, type Currency } from "@/db/schema";
@@ -10,6 +10,7 @@ import { str } from "@/lib/form";
 import { parseAmount } from "@/lib/money";
 import {
   insertPayment,
+  stepBack,
   type NewPayment,
   type PayTarget,
   type PaymentKind,
@@ -189,16 +190,30 @@ export async function deletePayment(paymentId: number, back: string) {
     back,
     async () => {
       const db = await getDb();
-      const [p] = await db
-        .delete(schema.payments)
-        .where(eq(schema.payments.id, paymentId))
-        .returning();
-      if (!p) fail("Pembayaran tidak ditemukan.");
+      const settings = await getSettings();
+      const { p, note } = await db.transaction(async (tx) => {
+        const [p] = await tx
+          .delete(schema.payments)
+          .where(eq(schema.payments.id, paymentId))
+          .returning();
+        if (!p) fail("Pembayaran tidak ditemukan.");
+        // Redeemed points that no longer pay for anything go back to the customer.
+        if (p.method === "poin")
+          await tx.delete(schema.pointLedger).where(
+            and(eq(schema.pointLedger.kind, "tukar"), like(schema.pointLedger.note, `%· ${p.receiptToken.slice(0, 8)}`)),
+          );
+        const target = {
+          bookingId: p.bookingId ?? undefined,
+          voaId: p.voaId ?? undefined,
+          studentVisaId: p.studentVisaId ?? undefined,
+        };
+        return { p, note: await stepBack(tx, target, settings) };
+      });
       await audit("payment", paymentId, "delete", p, null);
       revalidatePath(back);
-      revalidatePath("/admin/kas");
+      revalidatePath("/admin", "layout");
+      return `${back}?ok=${encodeURIComponent(`Pembayaran dihapus.${note}`)}`;
     },
-    "Pembayaran dihapus. Cek status order kalau perlu dikembalikan manual.",
   );
 }
 

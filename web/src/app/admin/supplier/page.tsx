@@ -23,7 +23,7 @@ export default async function SuppliersPage({
 
   return (
     <>
-      <PageHeader title="Supplier & deposit" back="/admin/lainnya" />
+      <PageHeader title="Supplier & deposit" />
       <Flash sp={sp} />
       {rows.length === 0 ? (
         <Empty>

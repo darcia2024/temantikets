@@ -1,49 +1,26 @@
 import { and, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { monthRange, salesByAirline, shiftMonth } from "./reports";
+import { cashIdr, totals, type OrderLine } from "./ledger";
+import { monthRange, shiftMonth } from "./reports";
 import type { Settings } from "./settings";
 import { convert } from "./suppliers";
 
 export type MonthKpi = {
-  cashIn: number; // Rupiah received (refunds subtracted)
-  ticketRevenue: number;
-  ticketMargin: number;
+  cashIn: number; // Rupiah received (refunds subtracted, points excluded)
+  salesIdr: number;
+  marginIdr: number; // tickets only
   tickets: number;
   voaPax: number;
-  voaIdr: number;
   requests: number;
 };
 
-/** Key numbers for one month, with the same rules as the Laporan page. */
-export async function monthKpi(
-  ym: string,
-  rates: Settings["rates"],
-): Promise<MonthKpi> {
+/** Key numbers for one month. `lines` is the full order book. */
+export async function monthKpi(ym: string, rates: Settings["rates"], lines: OrderLine[]): Promise<MonthKpi> {
   const db = await getDb();
   const { start, end } = monthRange(ym);
-  const [bookings, voas, payments, [req]] = await Promise.all([
+  const [voas, payments, [req]] = await Promise.all([
     db
-      .select({
-        airline: schema.bookings.airline,
-        status: schema.bookings.status,
-        currency: schema.bookings.currency,
-        sellPrice: schema.bookings.sellPrice,
-        costPrice: schema.bookings.costPrice,
-        cancelReason: schema.bookings.cancelReason,
-        requestId: schema.bookings.requestId,
-      })
-      .from(schema.bookings)
-      .where(
-        and(
-          gte(schema.bookings.createdAt, start),
-          lt(schema.bookings.createdAt, end),
-        ),
-      ),
-    db
-      .select({
-        totalUsd: schema.voaOrders.totalUsd,
-        pax: schema.voaOrders.pax,
-      })
+      .select({ pax: schema.voaOrders.pax })
       .from(schema.voaOrders)
       .where(
         and(
@@ -53,45 +30,22 @@ export async function monthKpi(
         ),
       ),
     db
-      .select({
-        kind: schema.payments.kind,
-        currency: schema.payments.currency,
-        amount: schema.payments.amount,
-      })
+      .select()
       .from(schema.payments)
-      .where(
-        and(
-          gte(schema.payments.receivedAt, start),
-          lt(schema.payments.receivedAt, end),
-        ),
-      ),
+      .where(and(gte(schema.payments.receivedAt, start), lt(schema.payments.receivedAt, end))),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.ticketRequests)
-      .where(
-        and(
-          gte(schema.ticketRequests.createdAt, start),
-          lt(schema.ticketRequests.createdAt, end),
-        ),
-      ),
+      .where(and(gte(schema.ticketRequests.createdAt, start), lt(schema.ticketRequests.createdAt, end))),
   ]);
-  const airlines = salesByAirline(bookings, rates);
+  const month = lines.filter((l) => l.createdAt >= start && l.createdAt < end);
+  const sum = totals(month);
   return {
-    cashIn: payments.reduce(
-      (s, p) =>
-        s +
-        (p.kind === "refund" ? -1 : 1) *
-          convert(p.amount, p.currency, "IDR", rates),
-      0,
-    ),
-    ticketRevenue: airlines.reduce((s, a) => s + a.revenueIdr, 0),
-    ticketMargin: airlines.reduce((s, a) => s + a.marginIdr, 0),
-    tickets: airlines.reduce((s, a) => s + a.tickets, 0),
-    voaPax: voas.reduce((s, v) => s + v.pax, 0),
-    voaIdr: voas.reduce(
-      (s, v) => s + convert(v.totalUsd ?? 0, "USD", "IDR", rates),
-      0,
-    ),
+    cashIn: cashIdr(payments, rates),
+    salesIdr: sum.salesIdr,
+    marginIdr: sum.marginIdr,
+    tickets: month.filter((l) => l.kind === "tiket" && l.sale).length,
+    voaPax: voas.reduce((n, v) => n + v.pax, 0),
     requests: req?.n ?? 0,
   };
 }
@@ -122,31 +76,13 @@ export async function cashInByMonth(
   const { start } = monthRange(first);
   const { end } = monthRange(ym);
   const rows = await db
-    .select({
-      kind: schema.payments.kind,
-      currency: schema.payments.currency,
-      amount: schema.payments.amount,
-      at: schema.payments.receivedAt,
-    })
+    .select()
     .from(schema.payments)
-    .where(
-      and(
-        gte(schema.payments.receivedAt, start),
-        lt(schema.payments.receivedAt, end),
-      ),
-    );
+    .where(and(gte(schema.payments.receivedAt, start), lt(schema.payments.receivedAt, end)));
   return Array.from({ length: n }, (_, i) => {
     const key = shiftMonth(first, i);
     const r = monthRange(key);
-    const total = rows
-      .filter((p) => p.at >= r.start && p.at < r.end)
-      .reduce(
-        (s, p) =>
-          s +
-          (p.kind === "refund" ? -1 : 1) *
-            convert(p.amount, p.currency, "IDR", rates),
-        0,
-      );
+    const total = cashIdr(rows.filter((p) => p.receivedAt >= r.start && p.receivedAt < r.end), rates);
     return { key, label: MONTHS[Number(key.slice(5)) - 1], total };
   });
 }

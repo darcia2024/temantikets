@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Currency } from "@/db/schema";
 import { Flash } from "@/components/flash";
@@ -13,7 +13,11 @@ import {
   PageHeader,
   SectionTitle,
 } from "@/components/ui";
+import { StatStrip } from "@/components/order-table";
+import { cashIdr } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
+import { monthRange } from "@/lib/reports";
+import { convert } from "@/lib/suppliers";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
 import { markDeposited, updateRates } from "./actions";
@@ -26,9 +30,8 @@ export default async function KasPage({
   const sp = await searchParams;
   const db = await getDb();
   const settings = await getSettings();
-  const monthStart = new Date();
-  monthStart.setUTCDate(1);
-  monthStart.setUTCHours(0, 0, 0, 0);
+  // Same calendar month (Jakarta) as Beranda and Laporan.
+  const { start: monthStart, end: monthEnd } = monthRange(undefined);
 
   const [cash, recent] = await Promise.all([
     db
@@ -44,7 +47,7 @@ export default async function KasPage({
     db
       .select()
       .from(schema.payments)
-      .where(gte(schema.payments.receivedAt, monthStart))
+      .where(and(gte(schema.payments.receivedAt, monthStart), lt(schema.payments.receivedAt, monthEnd)))
       .orderBy(desc(schema.payments.receivedAt)),
   ]);
 
@@ -58,30 +61,56 @@ export default async function KasPage({
     );
     balances.set(p.receivedBy, m);
   }
-  const toIdr = (amount: number, c: Currency) =>
-    c === "IDR" ? amount : amount * settings.rates[c];
-  const monthIdr = recent.reduce(
-    (s, p) => s + (p.kind === "refund" ? -1 : 1) * toIdr(p.amount, p.currency),
-    0,
-  );
+  const money = recent.filter((p) => p.method !== "poin");
+  const inIdr = cashIdr(money.filter((p) => p.kind !== "refund"), settings.rates);
+  const refundIdr = Math.abs(cashIdr(money.filter((p) => p.kind === "refund"), settings.rates));
+
+  // Money going out: deposit top ups to suppliers and commission paid to agents.
+  const [topups, payouts] = await Promise.all([
+    db
+      .select({ amount: schema.supplierLedger.amount, currency: schema.suppliers.currency })
+      .from(schema.supplierLedger)
+      .innerJoin(schema.suppliers, eq(schema.suppliers.id, schema.supplierLedger.supplierId))
+      .where(
+        and(
+          eq(schema.supplierLedger.kind, "topup"),
+          gte(schema.supplierLedger.createdAt, monthStart),
+          lt(schema.supplierLedger.createdAt, monthEnd),
+        ),
+      ),
+    db
+      .select({ amount: schema.agentLedger.amount, currency: schema.agentLedger.currency })
+      .from(schema.agentLedger)
+      .where(
+        and(
+          eq(schema.agentLedger.kind, "cair"),
+          gte(schema.agentLedger.createdAt, monthStart),
+          lt(schema.agentLedger.createdAt, monthEnd),
+        ),
+      ),
+  ]);
+  const sumIdr = (rows: { amount: number; currency: Currency }[]) =>
+    rows.reduce((s, r) => s + Math.round(convert(Math.abs(r.amount), r.currency, "IDR", settings.rates)), 0);
+  const topupIdr = sumIdr(topups);
+  const payoutIdr = sumIdr(payouts);
 
   return (
     <>
-      <PageHeader title="Kas & pembayaran" back="/admin/lainnya" />
+      <PageHeader title="Kas & pembayaran" />
       <Flash sp={sp} />
-      <Card>
-        <p className="text-sm font-medium text-brand-900">
-          Masuk bulan ini (setara Rupiah)
-        </p>
-        <p className="mt-1 text-3xl font-bold tabular-nums text-ink">
-          {fmtMoney(monthIdr, "IDR")}
-        </p>
-        <p className="mt-1 text-xs text-ink/70">
-          {recent.length} transaksi · kurs USD{" "}
-          {fmtMoney(settings.rates.USD, "IDR")}, EGP{" "}
-          {fmtMoney(settings.rates.EGP, "IDR")}
-        </p>
-      </Card>
+      <StatStrip
+        items={[
+          { label: "Masuk bulan ini", value: fmtMoney(inIdr, "IDR"), note: `${money.length} transaksi` },
+          { label: "Refund ke customer", value: fmtMoney(refundIdr, "IDR") },
+          { label: "Top up supplier", value: fmtMoney(topupIdr, "IDR") },
+          { label: "Komisi agen dicairkan", value: fmtMoney(payoutIdr, "IDR") },
+          { label: "Arus kas bersih", value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr, "IDR") },
+        ]}
+      />
+      <p className="text-xs text-ink/60">
+        Setara Rupiah. Kurs sekarang: USD {fmtMoney(settings.rates.USD, "IDR")}, EGP{" "}
+        {fmtMoney(settings.rates.EGP, "IDR")}. Pembayaran lama tetap memakai kurs saat diterima.
+      </p>
 
       <SectionTitle>Uang tunai yang belum disetor</SectionTitle>
       {cash.length === 0 ? (
