@@ -10,9 +10,9 @@ export const VOA_STEPS = [
   },
   {
     title: "Bayar DP 50%",
-    when: "Setelah dokumen lengkap",
-    you: "Transfer Rupiah, atau tunai Pound Mesir kalau kamu di Kairo.",
-    us: "Pengurusan OK to Board langsung dimulai.",
+    when: "Sebelum OTB diurus",
+    you: "Setelah dokumen lengkap, transfer DP 50% dalam Rupiah. Nomor rekening kami kirim lewat WhatsApp.",
+    us: "Pengurusan OK to Board (OTB) dimulai setelah DP masuk.",
   },
   {
     title: "OK to Board terbit",
@@ -22,8 +22,8 @@ export const VOA_STEPS = [
   },
   {
     title: "Pelunasan",
-    when: "Sebelum berangkat",
-    you: "Lunasi sisa 50% dan simpan file OK to Board di HP. Tunjukkan saat check-in.",
+    when: "Setelah OTB terbit",
+    you: "Transfer sisa 50% dalam Rupiah sebelum berangkat. Simpan file OK to Board di HP, tunjukkan saat check-in.",
     us: "Kedatanganmu dijadwalkan dengan Mandub di Kairo.",
   },
   {
@@ -34,7 +34,12 @@ export const VOA_STEPS = [
   },
 ];
 
-export function VoaProcess() {
+/** `voidTicket`: shown when the void ticket service is on (price set in admin settings). */
+export function VoaProcess({
+  voidTicket,
+}: {
+  voidTicket?: { price: string; href: string };
+}) {
   return (
     <div className="rounded-3xl bg-white p-5 text-ink sm:p-8">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
@@ -82,6 +87,24 @@ export function VoaProcess() {
           </li>
         ))}
       </ol>
+      {voidTicket && (
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-brand-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <div className="max-w-2xl">
+            <p className="font-semibold">Belum punya tiket keluar Mesir?</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink/80">
+              Bisa pakai tiket void, dan kami yang buatkan. Tiket diterbitkan
+              atas namamu sebagai bukti tiket keluar, lalu dibatalkan, jadi
+              tidak bisa dipakai terbang. Harganya {voidTicket.price}.
+            </p>
+          </div>
+          <a
+            href={voidTicket.href}
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-navy px-6 text-center font-semibold text-white transition duration-200 hover:bg-brand-900 active:scale-[0.97]"
+          >
+            Pesan tiket void
+          </a>
+        </div>
+      )}
       <p className="mt-6 text-sm text-ink/65">
         Sudah punya kode order?{" "}
         <Link href="/lacak" className="font-semibold text-brand-700 underline underline-offset-4">

@@ -138,7 +138,7 @@ const faqs = [
   },
   {
     q: "Bisa bayar pakai apa?",
-    a: "Transfer Rupiah, atau tunai Pound Mesir (EGP) kalau kamu di Kairo. Setiap pembayaran dapat kwitansi digital. Nomor rekening hanya dari WhatsApp resmi Temantiket atau link bayar di temantiket.app.",
+    a: "Visa Munakhabat Mesir: transfer Rupiah. Tiket pesawat: transfer Rupiah, atau tunai Pound Mesir (EGP) kalau kamu di Kairo. Setiap pembayaran dapat kwitansi digital. Nomor rekening hanya dari WhatsApp resmi Temantiket atau link bayar di temantiket.app.",
   },
   {
     q: "Apa itu OK to Board?",
@@ -150,7 +150,7 @@ const faqs = [
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
-    a: "Foto paspor (berlaku minimal 6 bulan) dan tiket masuk & keluar Mesir. Pelajar Mesir tidak wajib tiket keluar.",
+    a: "Foto paspor (berlaku minimal 6 bulan) dan tiket masuk & keluar Mesir. Belum punya tiket keluar? Bisa pakai tiket void, dan kami menyediakan layanannya. Pelajar Mesir tidak wajib tiket keluar.",
   },
   {
     q: "Kalau mau ganti jadwal atau batal?",
@@ -554,7 +554,19 @@ export default async function Home() {
                 </p>
               </div>
               <div className="mt-10 sm:mt-10">
-                <VoaProcess />
+                <VoaProcess
+                  voidTicket={
+                    offers.voidTicketIdr > 0
+                      ? {
+                          price: rupiah(offers.voidTicketIdr),
+                          href: waLink(
+                            ownerWa,
+                            `Assalamualaikum Temantiket, saya mau pesan tiket void (${rupiah(offers.voidTicketIdr)}) untuk tiket keluar Mesir.\nRute: \nTanggal: \nNama sesuai paspor: `,
+                          ),
+                        }
+                      : undefined
+                  }
+                />
               </div>
 
               <div className="mt-2 flex flex-col gap-4 rounded-3xl bg-white p-5 text-ink sm:mt-4 sm:flex-row sm:items-center sm:gap-6 sm:px-7">
