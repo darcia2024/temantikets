@@ -3,6 +3,7 @@ import Image from "next/image";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { AirlineMarquee } from "@/components/airline-marquee";
 import { Logo } from "@/components/logo";
 import { SearchBox } from "@/components/search-box";
 import { SiteFooter } from "@/components/site-footer";
@@ -17,7 +18,6 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { waLink } from "@/lib/wa";
-import { airlineLogo, VOA_AIRLINES } from "@/lib/status";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
 export const revalidate = 600;
@@ -737,30 +737,12 @@ export default async function Home() {
                 ))}
               </div>
 
-              {/* Owner's rule: VOA only for these airlines. */}
               <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white p-4 text-ink sm:flex-row sm:items-center sm:gap-5 sm:px-5">
                 <p className="text-sm font-semibold sm:shrink-0">
-                  Khusus penerbangan:
+                  Semua maskapai:
                 </p>
-                <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  {VOA_AIRLINES.map((a) => (
-                    <li
-                      key={a}
-                      className="grid h-14 place-items-center rounded-xl bg-white px-3 ring-1 ring-ink/10 sm:w-32"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
-                      <img
-                        src={airlineLogo(a)}
-                        alt={a}
-                        width={240}
-                        height={80}
-                        loading="lazy"
-                        className="h-10 w-auto max-w-full object-contain"
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-xs leading-relaxed text-ink/65 sm:ml-auto sm:max-w-56 sm:text-right">
+                <AirlineMarquee className="min-w-0 sm:flex-1" />
+                <p className="text-xs leading-relaxed text-ink/65 sm:max-w-56 sm:shrink-0 sm:text-right">
                   Bisa diproses untuk semua maskapai, termasuk yang tidak tercantum di atas.
                 </p>
               </div>
