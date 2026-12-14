@@ -27,9 +27,9 @@ export default async function MasukPage({
         top="Link tidak berlaku."
         bottom="Minta link baru."
         width="md"
+        photo={null}
       >
         <Panel
-          icon="clock"
           title="Link sudah dipakai atau kedaluwarsa"
           sub="Link masuk berlaku 7 hari dan hanya sekali pakai."
         >
@@ -50,6 +50,7 @@ export default async function MasukPage({
       top={`Halo, ${customer.name.split(/\s+/)[0]}.`}
       bottom="Selamat datang di akunmu."
       width="md"
+      photo={null}
     >
       <Panel>
         <ul className="grid gap-3 sm:grid-cols-3">

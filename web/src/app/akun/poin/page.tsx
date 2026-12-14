@@ -1,6 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { Card, Empty, SectionTitle } from "@/components/ui";
+import { Panel, SectionHeading } from "@/components/public-shell";
+import { btn, Empty } from "@/components/ui";
 import { ensureReferralCode, requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
 import { pointBalance, pointHistory, pointKindLabel } from "@/lib/points";
@@ -40,12 +41,12 @@ export default async function PoinPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
+      <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
         Poin
       </h1>
-      <Card className="mt-4 text-center">
+      <Panel className="mt-4 text-center text-navy">
         <p className="text-sm text-ink/75">Poin kamu</p>
-        <p className="text-6xl font-semibold text-brand-700 tracking-tight">
+        <p className="text-5xl font-bold tracking-[-0.022em] sm:text-6xl">
           {balance.toLocaleString("id-ID")}
         </p>
         <p className="text-sm text-ink/75">
@@ -55,17 +56,17 @@ export default async function PoinPage() {
           Tukarkan saat pesan berikutnya: bilang saja di WhatsApp mau pakai
           poin.
         </p>
-      </Card>
+      </Panel>
 
-      <SectionTitle>Ajak teman</SectionTitle>
-      <Card className="space-y-3">
+      <SectionHeading>Ajak teman</SectionHeading>
+      <Panel className="space-y-3">
         <p className="text-sm text-ink/80">
           Teman yang pesan pakai kodemu: kamu dapat{" "}
           <span className="font-semibold">{rules.referralBonus} poin</span> (
           {fmtMoney(rules.referralBonus * rules.pointValueIdr, "IDR")}) setelah
           order pertamanya jadi.
         </p>
-        <div className="rounded-xl bg-brand-50 p-3 text-center ring-1 ring-brand-100">
+        <div className="rounded-2xl bg-brand-100 p-4 text-center">
           <p className="text-xs text-ink/65">Kode ajakan kamu</p>
           <p className="text-2xl font-bold tracking-wide tabular-nums text-brand-700">
             {code}
@@ -75,17 +76,17 @@ export default async function PoinPage() {
           href={share}
           target="_blank"
           rel="noopener noreferrer"
-          className="block rounded-xl bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white"
+          className={`${btn.wa} w-full`}
         >
           Bagikan lewat WhatsApp
         </a>
         <p className="text-xs text-ink/65">
           {friends[0].n} teman pakai kodemu · {paid.n} sudah order
         </p>
-      </Card>
+      </Panel>
 
-      <SectionTitle>Cara dapat poin</SectionTitle>
-      <Card className="space-y-1 text-sm text-ink/80">
+      <SectionHeading>Cara dapat poin</SectionHeading>
+      <Panel className="space-y-1 text-sm text-ink/80">
         <p>
           • Tiket pesawat: poin dihitung dari nilai pesanan, masuk saat tiket
           issued.
@@ -96,19 +97,19 @@ export default async function PoinPage() {
         </p>
         <p>• Ajak teman: {rules.referralBonus} poin per teman.</p>
         <p>• 1 poin = {fmtMoney(rules.pointValueIdr, "IDR")}.</p>
-      </Card>
+      </Panel>
 
-      <SectionTitle>Riwayat poin</SectionTitle>
+      <SectionHeading>Riwayat poin</SectionHeading>
       {history.length === 0 ? (
         <Empty>
           Belum ada poin. Poin masuk otomatis setelah order selesai diproses.
         </Empty>
       ) : (
-        <Card className="divide-y divide-gray-100 p-0">
+        <Panel className="divide-y divide-ink/10 p-0">
           {history.map((h) => (
             <div
               key={h.id}
-              className="flex items-center justify-between px-4 py-3 text-sm"
+              className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
             >
               <div>
                 <p className="font-medium">
@@ -126,7 +127,7 @@ export default async function PoinPage() {
               </span>
             </div>
           ))}
-        </Card>
+        </Panel>
       )}
     </>
   );

@@ -88,6 +88,7 @@ export default async function RequestPage({
       top="Request tiket."
       bottom="Jakarta ⇄ Kairo."
       lead="Isi kebutuhanmu, kami bandingkan beberapa maskapai dan kirim penawaran harga terbaru lewat WhatsApp."
+      photo="wing"
       chips={["Multi-maskapai", "Kursi bisa di-HOLD", "E-ticket via WhatsApp"]}
     >
       {sp.error && (
@@ -98,7 +99,7 @@ export default async function RequestPage({
           Cek lagi nama, nomor WA, rute, dan tanggal.
         </p>
       )}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form action={submitRequest} className="space-y-5">
           <input
             type="text"
@@ -109,11 +110,7 @@ export default async function RequestPage({
             aria-hidden
           />
 
-          <Panel
-            icon="user"
-            title="Kontak"
-            sub="Penawaran dikirim ke nomor ini."
-          >
+          <Panel title="Kontak" sub="Penawaran dikirim ke nomor ini.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Nama">
                 <Input
@@ -136,7 +133,7 @@ export default async function RequestPage({
             </div>
           </Panel>
 
-          <Panel icon="plane" title="Perjalanan" sub="Tanggal boleh fleksibel.">
+          <Panel title="Perjalanan" sub="Tanggal boleh fleksibel.">
             <div className="space-y-4">
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-ink/80">
@@ -159,7 +156,7 @@ export default async function RequestPage({
                   ].map((r) => (
                     <label
                       key={r.v}
-                      className="cursor-pointer rounded-2xl p-4 ring-1 ring-ink/10 transition has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-500"
+                      className="cursor-pointer rounded-2xl px-3 py-4 ring-1 sm:px-4 ring-ink/30 transition has-[:checked]:bg-brand-100 has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -171,7 +168,7 @@ export default async function RequestPage({
                       <span className="block text-xs text-ink/65">
                         {r.code}
                       </span>
-                      <span className="mt-0.5 block font-semibold">
+                      <span className="mt-0.5 block whitespace-nowrap text-sm font-semibold sm:text-base">
                         {r.from} → {r.to}
                       </span>
                     </label>
@@ -221,7 +218,6 @@ export default async function RequestPage({
           </Panel>
 
           <Panel
-            icon="star"
             title="Preferensi"
             sub="Bantu kami memilihkan yang paling pas."
           >
@@ -239,7 +235,7 @@ export default async function RequestPage({
                   ].map((p) => (
                     <label
                       key={p.v}
-                      className="cursor-pointer rounded-xl px-3 py-2.5 text-center text-sm ring-1 ring-ink/10 transition has-[:checked]:bg-ink has-[:checked]:font-medium has-[:checked]:text-white has-[:checked]:ring-ink"
+                      className="grid min-h-12 cursor-pointer place-items-center rounded-2xl px-3 py-2 text-center text-sm ring-1 ring-ink/30 transition has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -253,7 +249,7 @@ export default async function RequestPage({
                   ))}
                 </div>
               </fieldset>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-brand-50/60 p-4 ring-1 ring-brand-100">
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-brand-100 p-4">
                 <input
                   type="checkbox"
                   name="wantsVoa"
@@ -261,7 +257,7 @@ export default async function RequestPage({
                   className="mt-1 h-4 w-4 accent-brand-600"
                 />
                 <span className="text-sm">
-                  <span className="font-medium">
+                  <span className="font-semibold">
                     Sekalian Visa Munakhabat Mesir
                   </span>
                   <span className="block text-ink/65">
@@ -289,7 +285,7 @@ export default async function RequestPage({
             </div>
           </Panel>
 
-          <div className="flex flex-col gap-3 rounded-3xl bg-white p-5 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-3xl bg-white p-5 sm:flex-row sm:px-7 sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-sm text-ink/65">
               <Icon name="shield" size={18} />
               Data hanya dipakai untuk mencarikan tiketmu.
@@ -328,7 +324,7 @@ export default async function RequestPage({
             body="Kirim rute dan tanggalmu, kami balas secepatnya."
             waText="Assalamualaikum Temantiket, saya mau tanya tiket CGK - CAI."
           />
-          <p className="px-1 text-center text-xs text-ink/60">
+          <p className="px-1 text-center text-sm text-ink/70">
             Sudah punya order?{" "}
             <Link href="/lacak" className="underline">
               Lacak di sini

@@ -127,9 +127,9 @@ const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition active:scale-[0.98] disabled:opacity-50";
 export const btn = {
   primary: `${btnBase} btn-primary`,
-  secondary: `${btnBase} bg-white text-ink ring-1 ring-ink/15 hover:bg-ink/[0.03]`,
+  secondary: `${btnBase} btn-secondary bg-white text-ink ring-1 ring-ink/15 hover:bg-ink/[0.03]`,
   danger: `${btnBase} bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`,
-  wa: `${btnBase} bg-brand-600 text-white hover:bg-brand-700`,
+  wa: `${btnBase} btn-wa bg-brand-600 text-white hover:bg-brand-700`,
 };
 
 export function Button({
@@ -184,7 +184,7 @@ export function Field({
 }
 
 const inputClass =
-  "block w-full rounded-xl border-0 bg-white px-4 py-3 text-ink ring-1 ring-ink/10 placeholder:text-ink/50 focus:ring-2 focus:ring-brand-500 focus:outline-none";
+  "field block w-full rounded-xl border-0 bg-white px-4 py-3 text-ink ring-1 ring-ink/10 placeholder:text-ink/50 focus:ring-2 focus:ring-brand-500 focus:outline-none";
 
 export function Input(props: ComponentProps<"input">) {
   return (

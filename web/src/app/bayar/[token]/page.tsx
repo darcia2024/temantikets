@@ -105,7 +105,7 @@ export default async function PayPage({
       top="Pembayaran."
       bottom={`${o.kind === "booking" ? "Tiket pesawat" : "Visa Munakhabat Mesir"} · ${firstName}`}
       lead="Link ini boleh diteruskan ke orang tua atau keluarga yang membayar."
-      width="lg"
+      photo={null}
     >
       <PublicFlash sp={sp} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -117,7 +117,7 @@ export default async function PayPage({
                   {paidOff ? "Status pembayaran" : "Sisa tagihan"}
                 </p>
                 <p
-                  className={`mt-1 text-4xl font-semibold tracking-tight ${paidOff ? "text-emerald-600" : "text-ink"}`}
+                  className={`mt-1 text-4xl font-bold tracking-[-0.022em] ${paidOff ? "text-emerald-600" : "text-ink"}`}
                 >
                   {paidOff ? "Lunas" : fmtMoney(balance.due, balance.currency)}
                 </p>
@@ -179,7 +179,7 @@ export default async function PayPage({
           </Panel>
 
           {proofs.length > 0 && (
-            <Panel icon="doc" title="Bukti yang sudah dikirim">
+            <Panel title="Bukti yang sudah dikirim">
               <ul className="divide-y divide-ink/5">
                 {proofs.map((p) => (
                   <li key={p.id} className="py-3 text-sm first:pt-0 last:pb-0">
@@ -221,7 +221,6 @@ export default async function PayPage({
         <aside className="space-y-5">
           {!cancelled && !paidOff && (
             <Panel
-              icon="wallet"
               title="Bayar sekarang"
               sub="Transfer, lalu kirim buktinya di sini."
             >

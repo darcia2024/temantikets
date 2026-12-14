@@ -5,7 +5,7 @@ import { postAgentUpdate } from "@/app/tracking-actions";
 import { OrderTimeline } from "@/components/order-timeline";
 import { PublicFlash } from "@/components/public-flash";
 import { TrackingForm } from "@/components/tracking-form";
-import { Card, SectionTitle } from "@/components/ui";
+import { Panel, SectionHeading } from "@/components/public-shell";
 import { getDb, schema } from "@/db";
 import { idParam } from "@/lib/form";
 import { requireMember } from "@/lib/member";
@@ -80,12 +80,12 @@ export default async function AgentOrderPage({
         <p className="text-sm font-medium text-ink/60">
           {kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
         </p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight">
+        <h1 className="mt-1 text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
           {order.code} · {customer.name}
         </h1>
       </div>
 
-      <Card>
+      <Panel>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           {facts.map((f) => (
             <div key={f.l}>
@@ -94,11 +94,11 @@ export default async function AgentOrderPage({
             </div>
           ))}
         </dl>
-      </Card>
+      </Panel>
 
       <section>
-        <SectionTitle>Kirim kabar</SectionTitle>
-        <Card>
+        <SectionHeading>Kirim kabar</SectionHeading>
+        <Panel>
           <TrackingForm
             action={postAgentUpdate.bind(null, kind, id)}
             steps={steps}
@@ -107,14 +107,14 @@ export default async function AgentOrderPage({
             Kabar tampil ke customer di halaman Lacak (tanpa foto) dan di
             akunnya (dengan foto). Temantiket juga melihatnya.
           </p>
-        </Card>
+        </Panel>
       </section>
 
       <section>
-        <SectionTitle>Timeline</SectionTitle>
-        <Card>
+        <SectionHeading>Timeline</SectionHeading>
+        <Panel>
           <OrderTimeline updates={updates} />
-        </Card>
+        </Panel>
       </section>
     </div>
   );

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { TabPill } from "@/components/tab-pill";
 
 type Tab = { href: string; label: string };
 
@@ -31,31 +33,42 @@ const ICONS: Record<string, string> = {
 
 /** Phone only: app-style bottom tab bar for the member area. */
 export function AkunBottomBar({ tabs }: { tabs: Tab[] }) {
-  const activeHref = useActiveHref(tabs);
+  const path = usePathname();
+  const openHref = useActiveHref(tabs);
+  // Move the highlight on tap, before the next page has arrived.
+  const [tapped, setTapped] = useState<{ from: string; href: string } | null>(
+    null,
+  );
+  const activeHref = tapped?.from === path ? tapped.href : openHref;
   return (
     <nav
       aria-label="Navigasi akun"
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-6px_24px_rgba(11,74,120,0.08)] ring-1 ring-brand-100 sm:hidden"
     >
       <ul
-        className="mx-auto grid h-[68px] max-w-md items-center px-2"
+        className="relative mx-auto grid h-[68px] max-w-md items-center px-2"
         style={{
           gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
         }}
       >
+        <TabPill
+          index={tabs.findIndex((t) => t.href === activeHref)}
+          count={tabs.length}
+        />
         {tabs.map((t) => {
           const active = t.href === activeHref;
           return (
-            <li key={t.href}>
+            <li key={t.href} className="relative">
               <Link
                 href={t.href}
-                aria-current={active ? "page" : undefined}
+                onClick={() => setTapped({ from: path, href: t.href })}
+                aria-current={t.href === openHref ? "page" : undefined}
                 className={`flex w-full flex-col items-center gap-0.5 py-1 text-xs font-medium transition active:scale-95 ${
                   active ? "text-brand-900" : "text-ink/55"
                 }`}
               >
                 <span
-                  className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-brand-200" : ""}`}
+                  className={`grid h-8 w-14 place-items-center ${active ? "tab-pop" : ""}`}
                 >
                   <svg
                     width="22"
@@ -81,13 +94,13 @@ export function AkunBottomBar({ tabs }: { tabs: Tab[] }) {
   );
 }
 
-/** Member area tabs on the gradient header; the open page is highlighted. */
+/** Member area tabs on the blue header; the open page is highlighted. */
 export function AkunTabs({ tabs }: { tabs: Tab[] }) {
   const activeHref = useActiveHref(tabs);
   return (
     <nav
       aria-label="Menu akun"
-      className="mt-7 hidden gap-1 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur [scrollbar-width:none] sm:flex sm:w-fit"
+      className="hidden gap-1 overflow-x-auto rounded-full bg-navy/35 p-1 [scrollbar-width:none] sm:flex sm:w-fit"
     >
       {tabs.map((t) => {
         const active = t.href === activeHref;
@@ -96,9 +109,9 @@ export function AkunTabs({ tabs }: { tabs: Tab[] }) {
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
               active
-                ? "bg-white text-ink shadow-sm"
+                ? "bg-white text-navy"
                 : "text-white/90 hover:bg-white/10 hover:text-white"
             }`}
           >

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PublicFlash } from "@/components/public-flash";
-import { Check } from "@/components/public-shell";
+import { Check, Panel, SectionHeading } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, btn, Card, Empty, Input, SectionTitle } from "@/components/ui";
+import { Badge, btn, Empty, Input } from "@/components/ui";
 import { requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
@@ -34,9 +34,7 @@ function Files({ files, label }: { files: FileRow[]; label: string }) {
   if (files.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="text-sm font-medium text-ink/65">
-        {label}
-      </p>
+      <p className="text-sm font-medium text-ink/65">{label}</p>
       <ul className="mt-1 space-y-1">
         {files.map((f) => (
           <li key={f.shareToken}>
@@ -71,14 +69,14 @@ function PayLinks({
   const share = `https://wa.me/${parentWa ?? ""}?text=${encodeURIComponent(msg)}`;
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <Link href={`/bayar/${token}`} className={`${btn.primary} !py-2`}>
+      <Link href={`/bayar/${token}`} className={`${btn.primary}`}>
         Bayar / kirim bukti
       </Link>
       <a
         href={share}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${btn.secondary} !py-2`}
+        className={`${btn.secondary}`}
       >
         Kirim link ke orang tua
       </a>
@@ -91,9 +89,7 @@ function News({ items }: { items: OrderUpdateView[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mt-4 rounded-2xl bg-canvas p-4">
-      <p className="mb-3 text-sm font-medium text-ink/65">
-        Kabar terbaru
-      </p>
+      <p className="mb-3 text-sm font-medium text-ink/65">Kabar terbaru</p>
       <OrderTimeline updates={items.slice(0, 3)} />
     </div>
   );
@@ -215,16 +211,18 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           <Link
             key={s.l}
             href={s.href}
-            className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 transition hover:ring-ink/15"
+            className="rounded-3xl bg-white p-4 transition-colors hover:bg-brand-100 sm:p-5"
           >
             <p className="text-xs text-ink/65">{s.l}</p>
-            <p className="mt-1 text-2xl font-semibold tracking-tight">{s.v}</p>
+            <p className="mt-1 text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
+              {s.v}
+            </p>
           </Link>
         ))}
       </div>
 
       <div id="tiket" className="scroll-mt-4" />
-      <SectionTitle>Tiket pesawat</SectionTitle>
+      <SectionHeading>Tiket pesawat</SectionHeading>
       {activeBookings.length === 0 ? (
         <Empty>
           Belum ada tiket aktif.{" "}
@@ -243,10 +241,10 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               (f) => f.bookingId === b.id && f.kind === "tiket",
             );
             return (
-              <Card key={b.id}>
+              <Panel key={b.id}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold">
+                    <p className="text-lg font-bold leading-tight">
                       {b.route.replace("-", " → ")} · {b.airline ?? "-"}
                     </p>
                     <p className="text-sm text-ink/75">
@@ -280,7 +278,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 <News items={bookingNews[i]} />
                 <Link
                   href={`/akun/tiket/${b.id}`}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
+                  className={`${btn.secondary} mt-4`}
                 >
                   Lihat itinerary lengkap →
                 </Link>
@@ -292,14 +290,14 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                     parentWa={me.waParent}
                   />
                 )}
-              </Card>
+              </Panel>
             );
           })}
         </div>
       )}
 
       <div id="voa" className="scroll-mt-4" />
-      <SectionTitle>Visa Munakhabat Mesir</SectionTitle>
+      <SectionHeading>Visa Munakhabat Mesir</SectionHeading>
       {activeVoas.length === 0 ? (
         <Empty>Belum ada order VOA aktif.</Empty>
       ) : (
@@ -312,10 +310,10 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               (f) => f.kind === "dokumen" || f.kind === "boarding",
             );
             return (
-              <Card key={v.id}>
-                <div className="flex items-start justify-between gap-2">
+              <Panel key={v.id}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold">{v.code}</p>
+                    <p className="text-lg font-bold leading-tight">{v.code}</p>
                     <p className="text-sm text-ink/75">
                       {v.pax} orang
                       {v.arrivalAt
@@ -368,7 +366,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   />
                 )}
 
-                <details className="mt-3 rounded-xl bg-brand-50 p-3">
+                <details className="mt-4 rounded-2xl bg-brand-100 p-4">
                   <summary className="cursor-pointer text-sm font-semibold text-brand-700">
                     Kirim dokumen / foto hari H
                   </summary>
@@ -383,7 +381,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                           ? "boarding"
                           : "dokumen"
                       }
-                      className="w-full rounded-xl bg-white px-3 py-2.5 text-sm ring-1 ring-gray-300"
+                      className="field block w-full bg-white px-4 ring-1"
                     >
                       <option value="dokumen">Paspor / tiket pesawat</option>
                       <option value="boarding">
@@ -411,7 +409,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 >
                   Lihat status lengkap
                 </Link>
-              </Card>
+              </Panel>
             );
           })}
         </div>
@@ -419,12 +417,12 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
 
       {history.length > 0 && (
         <>
-          <SectionTitle>Riwayat</SectionTitle>
-          <Card className="divide-y divide-gray-100 p-0">
+          <SectionHeading>Riwayat</SectionHeading>
+          <Panel className="divide-y divide-ink/10 p-0">
             {history.map((h) => (
               <div
                 key={h.key}
-                className="flex items-center justify-between px-4 py-3 text-sm"
+                className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
               >
                 <div>
                   <p className="font-medium">{h.title}</p>
@@ -433,7 +431,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 <span className="text-xs text-ink/75">{h.label}</span>
               </div>
             ))}
-          </Card>
+          </Panel>
         </>
       )}
     </>

@@ -10,8 +10,8 @@ import {
   notInArray,
 } from "drizzle-orm";
 import { CopyButton } from "@/components/copy-button";
-import { Icon } from "@/components/public-shell";
-import { Card } from "@/components/ui";
+import { Icon, Panel } from "@/components/public-shell";
+import { btn } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import {
   agentBalance,
@@ -55,7 +55,7 @@ function Stat({
   return (
     <div className="rounded-3xl bg-white p-5">
       <p className="text-sm text-ink/70">{label}</p>
-      <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">
+      <p className="mt-1.5 text-2xl font-bold tracking-[-0.022em] tabular-nums">
         {value}
       </p>
       {sub && <p className="mt-0.5 text-xs text-ink/65">{sub}</p>}
@@ -67,8 +67,8 @@ export default async function AgenAkunPage() {
   const me = await requireMember();
   if (me.agentStatus !== "aktif") {
     return (
-      <Card className="space-y-3 text-sm text-ink/80">
-        <p className="text-lg font-semibold text-ink">Dashboard agen</p>
+      <Panel className="space-y-3 text-sm text-ink/80">
+        <p className="text-xl font-bold tracking-[-0.022em] text-ink">Dashboard agen</p>
         {me.agentStatus === "menunggu" ? (
           <p>
             Pendaftaran agenmu sedang dicek. Temantiket akan mengabari lewat
@@ -79,13 +79,13 @@ export default async function AgenAkunPage() {
             <p>Dapat komisi dari setiap tiket dan VOA yang kamu bantu jual.</p>
             <Link
               href="/agen"
-              className="inline-flex rounded-full bg-ink px-5 py-2.5 font-medium text-white"
+              className={btn.primary}
             >
               Daftar jadi agen
             </Link>
           </>
         )}
-      </Card>
+      </Panel>
     );
   }
 
@@ -246,7 +246,7 @@ export default async function AgenAkunPage() {
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
               Dashboard agen
             </h2>
             <p className="mt-0.5 text-sm text-ink/70">
@@ -267,7 +267,7 @@ export default async function AgenAkunPage() {
           <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-brand-300 p-5 text-brand-900 sm:p-6">
             <div>
               <p className="text-sm font-medium">Saldo komisi</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+              <p className="mt-2 text-3xl font-bold tracking-[-0.022em] tabular-nums sm:text-4xl">
                 {fmtCommission(balance.IDR, "IDR")}
               </p>
               {balance.USD !== 0 && (
@@ -313,7 +313,7 @@ export default async function AgenAkunPage() {
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">
+              <h2 className="text-xl font-bold tracking-[-0.022em]">
                 Misi agen
               </h2>
               <p className="text-sm text-ink/70">
@@ -325,7 +325,7 @@ export default async function AgenAkunPage() {
               className="rounded-2xl bg-brand-100 px-4 py-2 text-right transition hover:bg-brand-200"
             >
               <span className="block text-xs text-ink/70">Poin kamu</span>
-              <span className="block text-lg font-semibold tracking-tight text-brand-900">
+              <span className="block text-xl font-bold tracking-[-0.022em] text-brand-900">
                 {points.toLocaleString("id-ID")}
                 <span className="ml-1 text-xs font-normal text-ink/70">
                   ≈{" "}
@@ -384,7 +384,7 @@ export default async function AgenAkunPage() {
         {/* Customer + riwayat */}
         <div className="grid gap-6 [&>*]:min-w-0">
           <section>
-            <h2 className="mb-3 text-lg font-semibold tracking-tight">
+            <h2 className="mb-3 text-xl font-bold tracking-[-0.022em]">
               Customer kamu
               <sup className="ml-1 text-xs font-medium text-ink/55">
                 {myCustomers.length}
@@ -429,7 +429,7 @@ export default async function AgenAkunPage() {
             )}
           </section>
           <section>
-            <h2 className="mb-3 text-lg font-semibold tracking-tight">
+            <h2 className="mb-3 text-xl font-bold tracking-[-0.022em]">
               Riwayat komisi
             </h2>
             {history.length === 0 ? (
@@ -470,7 +470,7 @@ export default async function AgenAkunPage() {
       <aside className="min-w-0 space-y-4 lg:border-l lg:border-brand-100 lg:pl-6">
         <div className="rounded-3xl bg-brand-100 p-5">
           <p className="text-sm font-medium text-brand-900">Kode agenmu</p>
-          <p className="mt-1 text-3xl font-semibold tracking-wide tabular-nums text-brand-900">
+          <p className="mt-1 text-3xl font-bold tracking-wide tabular-nums text-brand-900">
             {code}
           </p>
           <p className="mt-1 break-all text-xs text-ink/70">{link}</p>

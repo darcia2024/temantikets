@@ -20,54 +20,58 @@ export default async function SentPage({
       top="Request terkirim."
       bottom="Kami segera carikan."
       lead="Penawaran dikirim lewat WhatsApp. Biar lebih cepat, kabari kami sekarang."
-      width="md"
+      photo="wing"
     >
-      <Panel>
-        <div className="flex flex-col items-center text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
-            <Check size={24} />
-          </span>
-          <p className="mt-4 text-lg font-semibold">Terima kasih!</p>
-          {code && (
-            <p className="mt-2 text-sm text-ink/65">
-              Kode request
-              <span className="mt-1 block rounded-xl bg-canvas px-4 py-2 tabular-nums text-lg font-semibold tracking-wider text-ink">
-                {code}
-              </span>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel>
+          <div className="flex flex-col items-center text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-300 text-navy">
+              <Check size={24} />
+            </span>
+            <p className="mt-4 text-2xl font-bold tracking-[-0.022em]">
+              Terima kasih!
             </p>
-          )}
-          {code && (
-            <div className="mt-5">
-              <WaButton
-                href={waLink(
-                  ownerWa,
-                  `Assalamualaikum Temantiket, saya baru kirim request tiket. Kode: ${code}`,
-                )}
-              >
-                Lanjut chat di WhatsApp
-              </WaButton>
-            </div>
-          )}
-        </div>
-      </Panel>
-      <Panel title="Yang terjadi berikutnya" className="mt-5">
-        <Steps
-          items={[
-            {
-              title: "Kami cek maskapai untuk tanggalmu",
-              body: "Biasanya di hari yang sama.",
-            },
-            {
-              title: "Penawaran dikirim lewat WhatsApp",
-              body: "Pilih yang paling pas, lalu kursi kami tahan.",
-            },
-            {
-              title: "Bayar lewat link bayar",
-              body: "Bisa diteruskan ke orang tua. E-ticket terbit setelah lunas.",
-            },
-          ]}
-        />
-      </Panel>
+            {code && (
+              <p className="mt-2 text-sm text-ink/65">
+                Kode request
+                <span className="mt-1 block rounded-xl bg-canvas px-4 py-2 tabular-nums text-lg font-semibold tracking-wider text-ink">
+                  {code}
+                </span>
+              </p>
+            )}
+            {code && (
+              <div className="mt-5">
+                <WaButton
+                  href={waLink(
+                    ownerWa,
+                    `Assalamualaikum Temantiket, saya baru kirim request tiket. Kode: ${code}`,
+                  )}
+                >
+                  Lanjut chat di WhatsApp
+                </WaButton>
+              </div>
+            )}
+          </div>
+        </Panel>
+        <Panel title="Yang terjadi berikutnya">
+          <Steps
+            items={[
+              {
+                title: "Kami cek maskapai untuk tanggalmu",
+                body: "Biasanya di hari yang sama.",
+              },
+              {
+                title: "Penawaran dikirim lewat WhatsApp",
+                body: "Pilih yang paling pas, lalu kursi kami tahan.",
+              },
+              {
+                title: "Bayar lewat link bayar",
+                body: "Bisa diteruskan ke orang tua. E-ticket terbit setelah lunas.",
+              },
+            ]}
+          />
+        </Panel>
+      </div>
       <p className="mt-6 text-center text-sm text-ink/65">
         <Link href="/" className="underline">
           Kembali ke beranda

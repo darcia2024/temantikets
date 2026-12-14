@@ -116,29 +116,24 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
         "Saldo bisa dicek di akun",
         "Dicairkan ke rekeningmu",
       ]}
-      width="lg"
+      photo="skyline"
     >
       <div className="grid gap-3 sm:grid-cols-3">
         {perks.map((p, i) => (
           <div
             key={p.l}
-            className={`rounded-3xl p-5 ring-1 ${i === 0 ? "bg-ink text-white ring-ink" : "bg-white ring-ink/5"}`}
+            className={`rounded-3xl p-5 text-navy sm:p-7 ${["bg-brand-300", "bg-brand-200", "bg-brand-100"][i]}`}
           >
-            <p
-              className={`text-xs ${i === 0 ? "text-white/85" : "text-ink/65"}`}
-            >
-              {p.l}
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{p.v}</p>
+            <p className="text-3xl font-bold tracking-[-0.022em]">{p.v}</p>
+            <p className="mt-1 text-sm">{p.l}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <PublicFlash sp={sp} />
           <Panel
-            icon="user"
             title="Daftar jadi agen"
             sub="Kami cek dan kabari lewat WhatsApp."
           >

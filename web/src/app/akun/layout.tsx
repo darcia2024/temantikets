@@ -19,7 +19,7 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
         top="Akun Temantiket."
         bottom="Masuk tanpa password."
         lead="Tiket, OK to Board, tagihan, penumpang, dan poin di satu tempat."
-        width="md"
+        photo="felucca"
       >
         {children}
       </PublicShell>
@@ -35,15 +35,15 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
   return (
     <PublicShell
       top={`Halo, ${member.name.split(/\s+/)[0]}.`}
-      bottom="Semua ordermu di satu tempat."
-      width="lg"
+      bottom="Semua ordermu di sini."
+      photo="felucca"
       sheet
       tabBar={false}
       headerExtra={
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-7">
           <AkunTabs tabs={allTabs} />
           <form action={logout}>
-            <button className="rounded-full px-3 py-2 text-xs font-medium text-white/85 hover:text-white">
+            <button className="min-h-11 rounded-full bg-navy/35 px-5 text-sm font-semibold text-white transition-colors hover:bg-navy/60">
               Keluar
             </button>
           </form>

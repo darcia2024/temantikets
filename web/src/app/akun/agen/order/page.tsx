@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, desc, eq, max, ne, notInArray } from "drizzle-orm";
-import { Card, Empty, SectionTitle } from "@/components/ui";
+import { Panel, SectionHeading } from "@/components/public-shell";
+import { Empty } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { requireMember } from "@/lib/member";
 import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
@@ -162,7 +163,7 @@ export default async function AgentOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
           Tracking order customer
         </h1>
         <p className="mt-1 text-sm text-ink/70">
@@ -172,21 +173,21 @@ export default async function AgentOrdersPage() {
         </p>
       </div>
       <section>
-        <SectionTitle>Berjalan ({active.length})</SectionTitle>
-        <Card>
+        <SectionHeading>Berjalan ({active.length})</SectionHeading>
+        <Panel>
           {active.length ? (
             <OrderList items={active} />
           ) : (
             <Empty>Belum ada order berjalan dari customer kamu.</Empty>
           )}
-        </Card>
+        </Panel>
       </section>
       {done.length > 0 && (
         <section>
-          <SectionTitle>Selesai ({done.length})</SectionTitle>
-          <Card>
+          <SectionHeading>Selesai ({done.length})</SectionHeading>
+          <Panel>
             <OrderList items={done} />
-          </Card>
+          </Panel>
         </section>
       )}
     </div>

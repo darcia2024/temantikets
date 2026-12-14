@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
+import { photos, type PhotoName } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
 export const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
 
 /**
- * Frame for every customer-facing page, matching the landing page:
- * gradient header with the title, content cards overlapping it, and a footer.
+ * Frame for every customer-facing page, matching the landing page: brand-blue
+ * header with a travel photo fading into it, flat cards overlapping it, footer.
  */
 export function PublicShell({
   eyebrow,
@@ -18,7 +19,8 @@ export function PublicShell({
   lead,
   chips,
   headerExtra,
-  width = "lg",
+  width = "xl",
+  photo = "pyramids",
   sheet,
   tabBar = true,
   children,
@@ -34,22 +36,34 @@ export function PublicShell({
   chips?: string[];
   /** Extra content inside the header, under the lead (e.g. member tabs). */
   headerExtra?: ReactNode;
-  width?: "md" | "lg" | "xl";
+  /** "md" keeps a single narrow column (sign-in); the rest line up with the header. */
+  width?: "md" | "xl";
+  /** Header photo; null leaves the header plain blue. */
+  photo?: PhotoName | null;
   children: ReactNode;
 }) {
-  const max =
-    width === "md" ? "max-w-xl" : width === "xl" ? "max-w-6xl" : "max-w-4xl";
+  const p = photo ? photos[photo] : null;
   return (
-    <div className="min-h-dvh bg-canvas text-base text-ink">
+    <div className="public-app min-h-dvh bg-canvas text-base text-ink">
       <div className="p-2 sm:p-3">
         <header className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
-          <Image
-            src="/photos/all-gizah-pyramids.jpg"
-            alt=""
-            fill
-            sizes="100vw"
-            className="-z-10 object-cover object-[60%_35%] opacity-[0.14] mix-blend-soft-light"
-          />
+          {p && (
+            // Same fade as the landing page: below the text on phones, to the right on desktop.
+            // Member pages (sheet) keep the phone header short, so no photo there.
+            <div
+              className={`absolute inset-x-0 bottom-0 -z-10 h-44 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
+            >
+              <Image
+                src={p.src}
+                alt=""
+                fill
+                priority
+                decoding="sync"
+                sizes="(min-width:640px) 60vw, 100vw"
+                className="object-cover object-[75%_60%]"
+              />
+            </div>
+          )}
           <SiteNav
             logo={<Logo tone="white" size={28} />}
             waHref={waLink(
@@ -58,34 +72,34 @@ export function PublicShell({
             )}
           />
           <div
-            className={`mx-auto ${max} px-4 pb-8 pt-4 sm:px-6 sm:pb-24 sm:pt-10`}
+            className={`mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pb-32 sm:pt-12 ${sheet ? "pb-7" : p ? "pb-40" : "pb-24"}`}
           >
-            <h1 className="max-w-2xl text-[2rem] font-semibold leading-[1.08] tracking-tight sm:text-[2.75rem]">
+            <h1 className="max-w-2xl text-balance text-[1.75rem] font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl lg:text-[2.75rem]">
               {top}
               {bottom && (
                 <>
                   <br />
-                  <span className="text-white/90">{bottom}</span>
+                  {bottom}
                 </>
               )}
             </h1>
             {/* Facts about this page (an order code) sit under the title as plain text, not as a badge. */}
             {eyebrow && (
-              <p className="mt-3 text-base font-medium tabular-nums text-white/85">
+              <p className="mt-3 text-base font-medium tabular-nums text-white/90">
                 {eyebrow}
               </p>
             )}
             {lead && (
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90">
+              <p className="mt-4 max-w-md text-base leading-relaxed text-white/90">
                 {lead}
               </p>
             )}
             {chips && chips.length > 0 && (
-              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+              <ul className="mt-5 flex max-w-lg flex-wrap gap-x-5 gap-y-2">
                 {chips.map((c) => (
                   <li
                     key={c}
-                    className="flex items-center gap-1.5 text-sm font-medium text-white/95"
+                    className="flex items-center gap-1.5 text-sm font-medium text-white"
                   >
                     <Check />
                     {c}
@@ -99,16 +113,25 @@ export function PublicShell({
       </div>
 
       <main
-        className={`relative z-10 mx-auto mt-3 ${max} px-4 sm:-mt-20 sm:px-6`}
+        className={`relative z-10 mx-auto ${width === "md" ? "max-w-xl" : "max-w-6xl"} sm:-mt-24 sm:px-6 ${sheet ? "mt-1 px-2" : "-mt-20 px-4"}`}
       >
         {sheet ? (
-          <div className="rounded-[28px] bg-canvas p-4 sm:p-6">{children}</div>
+          <div className="rounded-[28px] bg-canvas p-2 sm:p-6">{children}</div>
         ) : (
           children
         )}
       </main>
 
-      <SiteFooter tabBar={tabBar} />
+      <SiteFooter
+        tabBar={tabBar}
+        credits={
+          p && (
+            <>
+              Foto: <a href={p.url}>{p.title}</a> oleh {p.by}
+            </>
+          )
+        }
+      />
     </div>
   );
 }
@@ -129,39 +152,41 @@ export function Check({ size = 12 }: { size?: number }) {
   );
 }
 
-/** White card with a small icon + title header, used to group form fields. */
+/** Flat white card: no shadow, no outline. The page background does the separating. */
 export function Panel({
-  icon,
   title,
   sub,
   children,
   className = "",
 }: {
-  icon?: keyof typeof ICONS;
   title?: ReactNode;
   sub?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
+  // Lists pass their own padding (p-0), so the two never fight.
+  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-5 sm:p-7";
   return (
-    <section
-      className={`rounded-3xl bg-white p-5 shadow-xl shadow-ink/[0.04] ring-1 ring-ink/5 sm:p-6 ${className}`}
-    >
+    <section className={`rounded-3xl bg-white ${pad} ${className}`}>
       {title && (
-        <div className="mb-5 flex items-center gap-3">
-          {icon && (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-              <Icon name={icon} />
-            </span>
-          )}
-          <div>
-            <h2 className="font-semibold leading-tight">{title}</h2>
-            {sub && <p className="text-sm text-ink/65">{sub}</p>}
-          </div>
+        <div className="mb-5">
+          <h2 className="text-xl font-bold leading-tight tracking-[-0.022em] sm:text-2xl">
+            {title}
+          </h2>
+          {sub && <p className="mt-1 text-sm text-ink/70">{sub}</p>}
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+/** Section headline between cards. */
+export function SectionHeading({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mb-3 mt-9 text-xl font-bold tracking-[-0.022em] sm:text-2xl">
+      {children}
+    </h2>
   );
 }
 
@@ -227,13 +252,13 @@ export function Steps({
             className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${
               light
                 ? "bg-white/15 text-white ring-1 ring-white/25"
-                : "bg-ink text-white"
+                : "bg-navy text-white"
             }`}
           >
             {i + 1}
           </span>
           <span className="pt-1">
-            <span className="block font-medium leading-snug">{s.title}</span>
+            <span className="block font-semibold leading-snug">{s.title}</span>
             {s.body && (
               <span
                 className={`mt-1 block text-sm leading-relaxed ${light ? "text-white/85" : "text-ink/65"}`}
@@ -248,7 +273,7 @@ export function Steps({
   );
 }
 
-/** Dark gradient help card with a WhatsApp button. */
+/** Blue help card with a WhatsApp button. */
 export function HelpCard({
   title,
   body,
@@ -259,17 +284,16 @@ export function HelpCard({
   waText: string;
 }) {
   return (
-    <div className="rounded-3xl bg-ocean-card p-6 text-white">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
-        <Icon name="chat" />
-      </span>
-      <p className="mt-4 font-semibold">{title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-white/85">{body}</p>
+    <div className="rounded-3xl bg-ocean p-5 text-white sm:p-7">
+      <p className="text-xl font-bold leading-tight tracking-[-0.022em]">
+        {title}
+      </p>
+      <p className="mt-2 text-sm leading-relaxed text-white/90">{body}</p>
       <a
         href={waLink(OWNER_WA(), waText)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-ink transition hover:bg-brand-50"
+        className="mt-5 inline-flex min-h-12 items-center rounded-full bg-brand-300 px-6 font-semibold text-navy transition-colors hover:bg-brand-200"
       >
         Chat WhatsApp
       </a>

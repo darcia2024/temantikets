@@ -2,8 +2,9 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PassengerFields } from "@/app/admin/customer/passenger-fields";
 import { PublicFlash } from "@/components/public-flash";
+import { Panel, SectionHeading } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, Card, Empty, Input, SectionTitle } from "@/components/ui";
+import { Badge, Empty, Input } from "@/components/ui";
 import { requireMember } from "@/lib/member";
 import { fmtDate } from "@/lib/time";
 import { passportWarning } from "@/lib/wa";
@@ -40,7 +41,7 @@ export default async function PenumpangPage({
 
   return (
     <>
-      <h1 className="text-3xl font-semibold leading-tight text-ink tracking-tight">
+      <h1 className="text-2xl font-bold tracking-[-0.022em] sm:text-3xl">
         Penumpang
       </h1>
       <p className="mb-4 mt-1 text-sm text-ink/75">
@@ -57,8 +58,8 @@ export default async function PenumpangPage({
             const warn = passportWarning(p.passportExpiry, null);
             const mine = photos.filter((f) => f.passengerId === p.id);
             return (
-              <Card key={p.id}>
-                <p className="font-semibold">
+              <Panel key={p.id}>
+                <p className="text-lg font-bold leading-tight">
                   {p.fullName}{" "}
                   {p.isStudent && <Badge tone="blue">Pelajar</Badge>}
                 </p>
@@ -100,7 +101,7 @@ export default async function PenumpangPage({
                   </form>
                   <form
                     action={uploadPassport.bind(null, p.id)}
-                    className="mt-4 space-y-2 border-t border-gray-100 pt-4"
+                    className="mt-4 space-y-2 border-t border-ink/10 pt-4"
                   >
                     <Input
                       type="file"
@@ -113,19 +114,19 @@ export default async function PenumpangPage({
                     </SubmitButton>
                   </form>
                 </details>
-              </Card>
+              </Panel>
             );
           })}
         </div>
       )}
 
-      <SectionTitle>Tambah penumpang</SectionTitle>
-      <Card>
+      <SectionHeading>Tambah penumpang</SectionHeading>
+      <Panel>
         <form action={savePassenger.bind(null, null)} className="space-y-3">
           <PassengerFields />
           <SubmitButton className="w-full">Simpan penumpang</SubmitButton>
         </form>
-      </Card>
+      </Panel>
     </>
   );
 }

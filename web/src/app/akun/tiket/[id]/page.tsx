@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
-import { Icon } from "@/components/public-shell";
-import { Badge, Card, SectionTitle } from "@/components/ui";
+import { Icon, Panel, SectionHeading } from "@/components/public-shell";
+import { Badge } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import type { FlightSegment } from "@/db/schema";
 import {
@@ -43,7 +43,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
   );
   const nextDay = s.arrive.slice(0, 10) !== s.depart.slice(0, 10);
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 sm:p-5">
+    <div className="rounded-3xl bg-white p-5 sm:px-7">
       <div className="flex items-center justify-between gap-2 text-xs text-ink/65">
         <span className="font-medium text-ink/80">
           {s.airline || airline || "Penerbangan"} · {s.flightNo}
@@ -52,7 +52,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
       </div>
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <div>
-          <p className="text-2xl font-semibold tracking-tight">{dep.time}</p>
+          <p className="text-2xl font-bold tracking-[-0.022em]">{dep.time}</p>
           <p className="text-sm font-semibold">{s.from}</p>
           <p className="truncate text-xs text-ink/65">
             {AIRPORTS[s.from]?.city ?? ""}
@@ -70,7 +70,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
           <span className="text-xs">langsung</span>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-semibold tracking-tight">
+          <p className="text-2xl font-bold tracking-[-0.022em]">
             {arr.time}
             {nextDay && (
               <sup className="ml-0.5 text-xs font-medium text-amber-700">
@@ -149,8 +149,8 @@ export default async function ItineraryPage({
       </div>
 
       {/* Ticket header, boarding-pass style */}
-      <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5">
-        <div className="bg-ocean-card p-5 text-white sm:p-6">
+      <div className="overflow-hidden rounded-3xl bg-white">
+        <div className="bg-ocean p-5 text-white sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs text-white/85">
@@ -162,7 +162,7 @@ export default async function ItineraryPage({
           </div>
           <div className="mt-5 flex items-center justify-between gap-4">
             <div>
-              <p className="text-4xl font-semibold tracking-tight">{from}</p>
+              <p className="text-4xl font-bold tracking-[-0.022em]">{from}</p>
               <p className="text-sm text-white/90">{airportCity(from)}</p>
             </div>
             <div className="flex flex-1 items-center gap-2 text-white/70">
@@ -173,7 +173,7 @@ export default async function ItineraryPage({
               <span className="h-px flex-1 border-t border-dashed border-white/40" />
             </div>
             <div className="text-right">
-              <p className="text-4xl font-semibold tracking-tight">{to}</p>
+              <p className="text-4xl font-bold tracking-[-0.022em]">{to}</p>
               <p className="text-sm text-white/90">{airportCity(to)}</p>
             </div>
           </div>
@@ -191,7 +191,7 @@ export default async function ItineraryPage({
           <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
           <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
         </div>
-        <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6">
+        <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-7">
           {[
             { l: "Kode booking (PNR)", v: b.pnr ?? "-", mono: true },
             {
@@ -217,11 +217,11 @@ export default async function ItineraryPage({
 
       {/* Flights */}
       {trips.length === 0 ? (
-        <Card className="mt-4 text-sm text-ink/75">
+        <Panel className="mt-4 text-sm text-ink/75">
           Rincian penerbangan (nomor penerbangan, transit, jam tiba) akan muncul
           di sini setelah dilengkapi Temantiket. Untuk sementara, cek e-ticket
           di bawah.
-        </Card>
+        </Panel>
       ) : (
         trips.map((trip, t) => {
           const total = fmtDuration(
@@ -231,7 +231,7 @@ export default async function ItineraryPage({
           return (
             <section key={t} className="mt-6">
               <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                <h2 className="text-lg font-semibold tracking-tight">
+                <h2 className="text-xl font-bold tracking-[-0.022em]">
                   {trips.length > 1
                     ? t === 0
                       ? "Berangkat"
@@ -280,12 +280,12 @@ export default async function ItineraryPage({
       )}
 
       {/* Passengers */}
-      <SectionTitle>Penumpang</SectionTitle>
-      <Card className="divide-y divide-ink/5 p-0">
+      <SectionHeading>Penumpang</SectionHeading>
+      <Panel className="divide-y divide-ink/10 p-0">
         {(pax.length ? pax : [{ fullName: me.name }]).map((p, i) => (
           <div
             key={i}
-            className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
+            className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-7"
           >
             <div className="min-w-0">
               <p className="truncate font-medium uppercase">{p.fullName}</p>
@@ -297,11 +297,11 @@ export default async function ItineraryPage({
             </div>
           </div>
         ))}
-      </Card>
+      </Panel>
 
       {/* Documents and tips */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Card>
+        <Panel>
           <p className="flex items-center gap-2 font-semibold">
             <Icon name="doc" size={18} />
             E-ticket
@@ -327,8 +327,8 @@ export default async function ItineraryPage({
               ))}
             </ul>
           )}
-        </Card>
-        <Card>
+        </Panel>
+        <Panel>
           <p className="flex items-center gap-2 font-semibold">
             <Icon name="shield" size={18} />
             Sebelum berangkat
@@ -339,7 +339,7 @@ export default async function ItineraryPage({
             <li>• Check-in online biasanya dibuka 24-48 jam sebelumnya.</li>
             <li>• Masuk Mesir dengan VOA? Bawa OK to Board.</li>
           </ul>
-        </Card>
+        </Panel>
       </div>
       <p className="mt-4 text-center text-xs text-ink/60">
         Jam penerbangan dalam waktu lokal bandara masing-masing. Perubahan

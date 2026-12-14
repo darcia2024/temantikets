@@ -17,6 +17,7 @@ import {
   type Settings,
   type VoaTier,
 } from "@/lib/settings";
+import { photos } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
 // Tariffs come from settings; refresh the cached page every 10 minutes.
@@ -80,51 +81,6 @@ function paxLabel(t: VoaTier) {
 }
 
 /* ---------- content ---------- */
-
-const photos = {
-  pyramids: {
-    src: "/photos/all-gizah-pyramids.jpg",
-    alt: "Tiga piramida Giza di bawah langit biru",
-    title: "All Gizah Pyramids",
-    by: "Ricardo Liberato (CC BY-SA 2.0)",
-    url: "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg",
-  },
-  cgk: {
-    src: "/photos/soekarno-hatta-airport-aerial-view.jpg",
-    alt: "Bandara Soekarno-Hatta dilihat dari udara",
-    title: "Soekarno-Hatta Airport aerial view",
-    by: "Gunawan Kartapranata (CC BY-SA 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:Soekarno-Hatta_Airport_aerial_view.jpg",
-  },
-  arrivals: {
-    src: "/photos/cairo-international-airport-arrivals.jpg",
-    alt: "Terminal kedatangan Bandara Internasional Kairo",
-    title: "Cairo International Airport Arrivals",
-    by: "Ad Meskens (CC BY-SA 3.0)",
-    url: "https://commons.wikimedia.org/wiki/File:Cairo_International_Airport_Arrivals.JPG",
-  },
-  wing: {
-    src: "/photos/sunset-on-plane-unsplash.jpg",
-    alt: "Sayap pesawat saat matahari terbenam",
-    title: "Sunset on plane",
-    by: "Jacky Lo (CC0)",
-    url: "https://commons.wikimedia.org/wiki/File:Sunset_on_plane_(Unsplash).jpg",
-  },
-  skyline: {
-    src: "/photos/cairo-skyline-nile-river-egypt.jpg",
-    alt: "Kota Kairo dan Sungai Nil",
-    title: "Cairo skyline, Nile River, Egypt",
-    by: "Vyacheslav Argenberg (CC BY 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:Cairo_skyline,_Nile_River,_Egypt.jpg",
-  },
-  felucca: {
-    src: "/photos/felucca-nile-trip-2.jpg",
-    alt: "Perahu felucca di Sungai Nil",
-    title: "FELUCCA NILE TRIP (2)",
-    by: "Myousry6666 (CC BY-SA 4.0)",
-    url: "https://commons.wikimedia.org/wiki/File:FELUCCA_NILE_TRIP_(2).jpg",
-  },
-};
 
 /** Real VOA customers at Cairo airport (Temantiket's own photos). Captions name the trip, never the person. */
 const voa = (file: string, tag: string, trip: string) => ({
@@ -288,7 +244,7 @@ function PillButton({
   return (
     <a
       href={href}
-      className={`inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center text-base font-semibold transition-colors ${BUTTON[tone]}`}
+      className={`inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center text-base font-semibold transition duration-200 active:scale-[0.97] ${BUTTON[tone]}`}
     >
       {children}
     </a>
@@ -364,7 +320,7 @@ export default async function Home() {
       <div className="p-2 sm:p-3">
         <section className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
           {/* Brand blue stays the header colour; the photo fades into it (below the text on phones, to the right on desktop). */}
-          <div className="absolute inset-x-0 bottom-0 -z-10 h-[64%] [mask-image:linear-gradient(to_bottom,transparent,black_45%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[64%] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_55%),linear-gradient(to_bottom,transparent_8%,black_42%)]">
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-[64%] [mask-image:linear-gradient(to_bottom,transparent,black_45%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[64%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_55%),linear-gradient(to_bottom,transparent_8%,black_42%)]">
             <Image
               src={photos.pyramids.src}
               alt={photos.pyramids.alt}
@@ -372,24 +328,24 @@ export default async function Home() {
               priority
               decoding="sync"
               sizes="(min-width:640px) 64vw, 130vw"
-              className="object-cover object-[75%_60%] sm:object-[100%_60%]"
+              className="settle object-cover object-[75%_60%] sm:object-[100%_60%]"
             />
           </div>
           <SiteNav logo={<Logo tone="white" size={32} />} waHref={waTiket} />
           <div className="mx-auto max-w-6xl px-4 pb-60 pt-6 sm:px-6 sm:pb-64 sm:pt-14">
-            <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.025em] sm:text-5xl">
+            <h1 className="rise text-[2rem] font-bold leading-[1.12] tracking-[-0.025em] sm:text-5xl">
               Jakarta ⇄ Kairo.
               <br />
               Tanpa ribet.
             </h1>
-            <p className="mt-4 max-w-md leading-relaxed text-white sm:max-w-sm sm:text-lg">
+            <p className="rise mt-4 max-w-md leading-relaxed text-white [--delay:90ms] sm:max-w-sm sm:text-lg">
               Tiket pesawat dan Visa Munakhabat Mesir untuk Masisir dan
               keluarga. Pesan, bayar, dan lacak lewat WhatsApp.
             </p>
           </div>
         </section>
         <div className="relative z-10 mx-auto -mt-24 max-w-6xl px-2 sm:-mt-28 sm:px-3">
-          <div className="rounded-3xl shadow-xl shadow-navy/10">
+          <div className="rise rounded-3xl shadow-xl shadow-navy/10 [--delay:180ms]">
             <SearchBox
               tiers={tiers}
               ownerWa={ownerWa}
@@ -406,7 +362,7 @@ export default async function Home() {
           <h2 className="text-lg font-semibold sm:text-xl">
             Dipercaya Masisir sejak 2019, spesialis Jakarta ⇄ Kairo.
           </h2>
-          <dl className="mt-5 grid gap-4 border-t border-ink/15 pt-5 sm:grid-cols-3 sm:gap-8">
+          <dl className="reveal mt-5 grid gap-4 border-t border-ink/15 pt-5 sm:grid-cols-3 sm:gap-8">
             {[
               travelers >= 50
                 ? {
@@ -442,7 +398,7 @@ export default async function Home() {
               terima selalu harga terbaru.
             </p>
           </div>
-          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
+          <div className="reveal mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
             <div className="flex flex-col rounded-3xl bg-white p-5 sm:p-8">
               <ol className="flex-1 divide-y divide-ink/10">
                 {ticketSteps.map((s, i) => (
@@ -523,7 +479,7 @@ export default async function Home() {
               menjenguk di Kairo.
             </p>
           </div>
-          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-3">
+          <div className="reveal mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-3">
             {[
               {
                 title: "Mahasiswa & maba",
@@ -613,7 +569,7 @@ export default async function Home() {
                 <AirlineMarquee className="min-w-0 sm:flex-1" />
               </div>
 
-              <div className="mt-2 grid gap-2 sm:mt-4 sm:gap-4 lg:grid-cols-2">
+              <div className="reveal mt-2 grid gap-2 sm:mt-4 sm:gap-4 lg:grid-cols-2">
                 {/* Left: tariff */}
                 <div className="flex flex-col rounded-3xl bg-brand-300 p-5 text-navy sm:p-8">
                   <h3 className="text-xl font-bold tracking-[-0.015em]">
@@ -763,7 +719,7 @@ export default async function Home() {
               link yang kami kirim ke WhatsApp, tanpa password.
             </p>
           </div>
-          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
+          <div className="reveal mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
             {[
               {
                 name: "Tiket pesawat",
@@ -868,7 +824,7 @@ export default async function Home() {
         {proof.testimonials.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
             <Heading>Kata mereka yang sudah berangkat.</Heading>
-            <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
+            <div className="reveal mt-7 grid gap-2 sm:mt-10 sm:gap-4 md:grid-cols-3">
               {proof.testimonials.map((t) => (
                 <figure
                   key={t.name + t.text}
@@ -893,7 +849,7 @@ export default async function Home() {
           className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-16 sm:px-6 sm:pt-24"
         >
           <Heading>Ajak teman, atau jadi agen.</Heading>
-          <div className="mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
+          <div className="reveal mt-7 grid gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-2">
             <div className="flex flex-col items-start rounded-3xl bg-white p-5 sm:p-8">
               <h3 className="text-xl font-bold tracking-tight">Ajak teman</h3>
               <p className="mt-4 text-3xl font-bold leading-none tracking-[-0.025em] sm:text-4xl">
