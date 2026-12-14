@@ -1,41 +1,44 @@
 import Link from "next/link";
 
-/** The visa process, in order. */
+/** The visa process, in order. One person acts per step, so nobody has to guess whose turn it is. */
 const VOA_STEPS = [
   {
-    title: "Kirim dokumen",
-    when: "Paling lambat H-5",
-    you: "Chat WhatsApp, kirim foto paspor (berlaku min. 6 bulan) dan tiket masuk & keluar Mesir. Pelajar Mesir tidak wajib tiket keluar.",
-    us: "Dokumen dicek, order dicatat, kamu dapat kode Lacak.",
+    ours: false,
+    title: "Kirim dokumen lewat WhatsApp",
+    when: "Paling lambat 5 hari sebelum tiba di Mesir",
+    body: "Kami cek dokumennya, lalu kirim kode order untuk melacak prosesnya.",
   },
   {
+    ours: false,
     title: "Bayar DP 50%",
-    when: "Sebelum OTB diurus",
-    you: "Setelah dokumen lengkap, transfer DP 50% dalam Rupiah. Nomor rekening kami kirim lewat WhatsApp.",
-    us: "Pengurusan OK to Board (OTB) dimulai setelah DP masuk.",
+    when: "Setelah dokumen lengkap",
+    body: "Transfer dalam Rupiah. Nomor rekeningnya kami kirim di chat.",
   },
   {
-    title: "OK to Board terbit",
-    when: "3-4 hari kerja",
-    you: "Cukup tunggu. Cek status kapan saja di menu Lacak.",
-    us: "File OK to Board dikirim ke WhatsApp-mu.",
+    ours: true,
+    title: "Kami urus OK to Board",
+    when: "3-4 hari kerja setelah DP masuk",
+    body: "Ini surat persetujuan supaya kamu bisa naik pesawat ke Mesir. Kalau sudah terbit, filenya kami kirim ke WhatsApp-mu.",
   },
   {
-    title: "Pelunasan",
-    when: "Setelah OTB terbit",
-    you: "Transfer sisa 50% dalam Rupiah sebelum berangkat. Simpan file OK to Board di HP, tunjukkan saat check-in.",
-    us: "Kedatanganmu dijadwalkan dengan Mandub di Kairo.",
+    ours: false,
+    title: "Lunasi sisa 50%",
+    when: "Setelah OK to Board terbit, sebelum berangkat",
+    body: "Simpan file OK to Board di HP dan tunjukkan saat check-in.",
   },
   {
-    title: "Dijemput di gate",
-    when: "Tiba di Kairo",
-    you: "Cari Mandub Temantiket setelah keluar pesawat, sebelum antrean imigrasi.",
-    us: "Mandub mendampingi proses imigrasi sampai kamu keluar bandara.",
+    ours: true,
+    title: "Kami jemput di bandara Kairo",
+    when: "Begitu kamu turun dari pesawat",
+    body: "Mandub, petugas kami di bandara, menunggu sebelum antrean imigrasi. Jangan antre dulu, temui dia. Kamu ditemani sampai keluar bandara.",
   },
 ];
 
+const link =
+  "font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4";
+
 /**
- * Sits directly on the blue visa band: numbers and rules, no cards.
+ * Sits directly on the blue visa band: what to prepare on the left, the steps on the right.
  * `voidTicket`: shown when the void ticket service is on (price set in admin settings).
  */
 export function VoaProcess({
@@ -44,60 +47,94 @@ export function VoaProcess({
   voidTicket?: { price: string; href: string };
 }) {
   return (
-    <div className="mt-10 sm:mt-20">
-      <h3 className="font-semibold sm:text-xl">Cara urus visanya</h3>
-      {/* Phone: ruled list. Desktop: five columns, read left to right. */}
-      <ol className="mt-2 divide-y divide-white/25 border-t border-white/25 sm:mt-4 lg:grid lg:grid-cols-5 lg:gap-6 lg:divide-y-0 lg:border-t-0">
-        {VOA_STEPS.map((s, i) => (
-          <li
-            key={s.title}
-            className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3.5 sm:grid-cols-[3rem_minmax(0,1fr)] sm:py-5 lg:block lg:border-t lg:border-white/40"
-          >
-            <span className="font-bold text-brand-300 lg:text-3xl lg:tracking-[-0.03em]">
-              {i + 1}
-            </span>
-            <div className="lg:mt-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 lg:block">
-                <p className="font-semibold leading-snug lg:text-lg">
-                  {s.title}
-                </p>
-                <p className="text-sm text-brand-200">{s.when}</p>
-              </div>
-              <p className="mt-1 text-sm text-white/90 lg:mt-3">{s.you}</p>
-              <p className="mt-1 text-sm text-white/75 lg:mt-3">
-                <span className="font-semibold text-white">Temantiket:</span>{" "}
-                {s.us}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="grid gap-4 border-t border-white/25 pt-4 text-sm sm:pt-6 sm:text-base lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
-        {voidTicket && (
-          <p className="max-w-2xl text-white/90">
-            <span className="font-semibold text-white">
-              Belum punya tiket keluar Mesir?
-            </span>{" "}
-            Bisa pakai tiket void, kami yang buatkan seharga {voidTicket.price}.
-            Tiketnya terbit atas namamu sebagai bukti tiket keluar, lalu
-            dibatalkan, jadi tidak bisa dipakai terbang.{" "}
-            <a
-              href={voidTicket.href}
-              className="font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4"
-            >
-              Pesan tiket void
-            </a>
+    <div className="mt-12 sm:mt-24">
+      <h3 className="text-xl font-bold tracking-[-0.02em] sm:text-3xl">
+        Cara urus visanya
+      </h3>
+      <p className="mt-1 text-white/90 sm:mt-3 sm:text-lg">
+        Kamu cukup kirim dokumen dan bayar. Sisanya kami yang urus.
+      </p>
+
+      <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+        <div className="lg:sticky lg:top-8 lg:self-start">
+          <h4 className="font-semibold sm:text-xl">Siapkan dulu</h4>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-brand-300 sm:mt-4 sm:space-y-3">
+            <li>
+              Foto paspor
+              <span className="block text-sm text-white/80 sm:text-base">
+                Masih berlaku minimal 6 bulan
+              </span>
+            </li>
+            <li>Tiket pesawat ke Mesir</li>
+            <li>
+              Tiket keluar dari Mesir
+              <span className="block text-sm text-white/80 sm:text-base">
+                Pelajar di Mesir tidak wajib
+              </span>
+            </li>
+          </ul>
+          {voidTicket && (
+            <p className="mt-4 text-sm text-white/90 sm:mt-6 sm:text-base">
+              <span className="font-semibold text-white">
+                Belum punya tiket keluar?
+              </span>{" "}
+              Kami buatkan tiket void seharga {voidTicket.price}. Tiket ini
+              hanya untuk bukti, tidak bisa dipakai terbang.{" "}
+              <a href={voidTicket.href} className={link}>
+                Pesan tiket void
+              </a>
+            </p>
+          )}
+        </div>
+
+        <div>
+          <h4 className="font-semibold sm:text-xl">Lalu ikuti 5 langkah ini</h4>
+          <ol className="mt-3 sm:mt-5">
+            {VOA_STEPS.map((s, i) => (
+              <li
+                key={s.title}
+                className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 pb-6 last:pb-0 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-x-5 sm:pb-9"
+              >
+                {i < VOA_STEPS.length - 1 && (
+                  <span
+                    aria-hidden
+                    className="absolute bottom-0 left-4 top-8 w-px bg-white/35 sm:left-5 sm:top-10"
+                  />
+                )}
+                {/* Filled = our job, outlined = the customer's turn. The label says the same in words. */}
+                <span
+                  className={`grid h-8 w-8 place-items-center rounded-full font-bold sm:h-10 sm:w-10 sm:text-lg ${
+                    s.ours
+                      ? "bg-brand-300 text-navy"
+                      : "text-white ring-2 ring-inset ring-white"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-brand-200">
+                    {s.ours ? "Kami yang kerjakan" : "Giliranmu"}
+                  </p>
+                  <p className="text-lg font-bold leading-snug sm:text-xl">
+                    {s.title}
+                  </p>
+                  <p className="mt-0.5 text-sm font-medium sm:text-base">
+                    {s.when}
+                  </p>
+                  <p className="mt-1 max-w-prose text-sm text-white/85 sm:text-base">
+                    {s.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 border-t border-white/25 pt-4 text-sm text-white/90 sm:mt-9 sm:pt-6 sm:text-base">
+            Sudah punya kode order?{" "}
+            <Link href="/lacak" className={link}>
+              Cek sudah sampai langkah mana
+            </Link>
           </p>
-        )}
-        <p className="text-white/90">
-          Sudah punya kode order?{" "}
-          <Link
-            href="/lacak"
-            className="font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4"
-          >
-            Lacak statusnya
-          </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

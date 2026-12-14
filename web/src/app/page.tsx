@@ -453,8 +453,8 @@ export default async function Home() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <Heading>Visa Munakhabat Mesir, sampai gate Kairo.</Heading>
             <p className="mt-2 max-w-xl text-white/90 sm:mt-4 sm:text-lg">
-              Kami urus OK to Board sebelum kamu terbang, lalu Mandub menunggu
-              di gate kedatangan dan mendampingimu sampai keluar bandara.
+              Kami urus izinnya sebelum kamu terbang. Begitu mendarat, petugas
+              kami (Mandub) menunggu di gate dan menemanimu sampai keluar bandara.
             </p>
 
             <div className="mt-7 sm:mt-12 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-20">
