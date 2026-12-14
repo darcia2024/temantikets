@@ -92,9 +92,13 @@ export async function deleteCustomer(id: number) {
       .select({ n: count() })
       .from(schema.voaOrders)
       .where(eq(schema.voaOrders.customerId, id));
-    if (b.n > 0 || v.n > 0)
+    const [s] = await db
+      .select({ n: count() })
+      .from(schema.studentVisas)
+      .where(eq(schema.studentVisas.customerId, id));
+    if (b.n > 0 || v.n > 0 || s.n > 0)
       fail(
-        `Tidak bisa dihapus: customer ini punya ${b.n} booking dan ${v.n} order VOA. Riwayat transaksi harus tetap tersimpan.`,
+        `Tidak bisa dihapus: customer ini punya ${b.n} booking, ${v.n} order VOA, dan ${s.n} order visa student. Riwayat transaksi harus tetap tersimpan.`,
       );
     const before = await db.query.customers.findFirst({
       where: eq(schema.customers.id, id),
@@ -281,6 +285,14 @@ export async function deletePassenger(passengerId: number) {
         .select({ n: count() })
         .from(schema.voaPassengers)
         .where(eq(schema.voaPassengers.passengerId, passengerId));
+      const [s] = await db
+        .select({ n: count() })
+        .from(schema.studentVisas)
+        .where(eq(schema.studentVisas.passengerId, passengerId));
+      if (s.n > 0)
+        fail(
+          `${before.fullName} masih punya order Visa Entry Student, jadi datanya tidak dihapus.`,
+        );
       if (b.n > 0 || v.n > 0)
         fail(
           `${before.fullName} masih tercatat di ${b.n} booking dan ${v.n} order VOA. Lepas dulu dari booking/order itu.`,

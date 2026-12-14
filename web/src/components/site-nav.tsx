@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 const LINKS = [
   { href: "/#tiket", label: "Tiket pesawat" },
   { href: "/#voa", label: "VOA Express" },
+  { href: "/visa-student", label: "Visa student" },
   { href: "/lacak", label: "Lacak" },
   { href: "/agen", label: "Jadi agen" },
   { href: "/#faq", label: "FAQ" },

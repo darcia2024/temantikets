@@ -8,10 +8,15 @@ import { BankInfo, ProofForm } from "@/components/proof-form";
 import { PublicFlash } from "@/components/public-flash";
 import { Badge } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
-import { orderBalance } from "@/lib/payments";
+import { orderBalance, targetIs } from "@/lib/payments";
 import { publicGuard, submitProof } from "@/lib/proofs";
 import { getSettings } from "@/lib/settings";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import {
+  bookingStatusMeta,
+  studentVisaStatusMeta,
+  voaStatusMeta,
+} from "@/lib/status";
+import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDateTime, fmtDepart } from "@/lib/time";
 
 export const metadata = { title: "Pembayaran", robots: { index: false } };
@@ -29,6 +34,10 @@ async function findOrder(token: string) {
     where: eq(schema.voaOrders.payToken, token),
   });
   if (v) return { kind: "voa" as const, v };
+  const s = await db.query.studentVisas.findFirst({
+    where: eq(schema.studentVisas.payToken, token),
+  });
+  if (s) return { kind: "student" as const, s };
   return null;
 }
 
@@ -43,7 +52,9 @@ async function send(token: string, formData: FormData) {
       const order =
         o.kind === "booking"
           ? { ...o.b, kind: o.kind }
-          : { ...o.v, kind: o.kind };
+          : o.kind === "voa"
+            ? { ...o.v, kind: o.kind }
+            : { ...o.s, kind: o.kind };
       await submitProof(order, formData, "link", "link");
     },
     "terkirim",
@@ -60,9 +71,21 @@ export default async function PayPage({
   if (!o) notFound();
   const db = await getDb();
   const settings = await getSettings();
-  const customerId = o.kind === "booking" ? o.b.customerId : o.v.customerId;
+  const order = o.kind === "booking" ? o.b : o.kind === "voa" ? o.v : o.s;
+  const customerId = order.customerId;
   const target =
-    o.kind === "booking" ? { bookingId: o.b.id } : { voaId: o.v.id };
+    o.kind === "booking"
+      ? { bookingId: o.b.id }
+      : o.kind === "voa"
+        ? { voaId: o.v.id }
+        : { studentVisaId: o.s.id };
+  const applicant =
+    o.kind === "student"
+      ? await db.query.passengers.findFirst({
+          where: eq(schema.passengers.id, o.s.passengerId),
+          columns: { fullName: true },
+        })
+      : null;
   const [customer, balance, proofs] = await Promise.all([
     db.query.customers.findFirst({
       where: eq(schema.customers.id, customerId),
@@ -72,28 +95,29 @@ export default async function PayPage({
       .select()
       .from(schema.paymentProofs)
       .where(
-        o.kind === "booking"
-          ? eq(schema.paymentProofs.bookingId, o.b.id)
-          : eq(schema.paymentProofs.voaId, o.v.id),
+        targetIs(schema.paymentProofs, target),
       )
       .orderBy(desc(schema.paymentProofs.createdAt))
       .limit(5),
   ]);
   // First name only: this link may be forwarded to family.
   const firstName = customer?.name.split(/\s+/)[0] ?? "";
-  const status = o.kind === "booking" ? o.b.status : o.v.status;
-  const cancelled = status === "batal";
+  const cancelled = order.status === "batal";
   const paidOff = balance.due === 0;
-  const code = o.kind === "booking" ? o.b.code : o.v.code;
+  const code = order.code;
 
   const statusLabel =
     o.kind === "booking"
       ? bookingStatusMeta[o.b.status].label
-      : voaStatusMeta[o.v.status].public;
+      : o.kind === "voa"
+        ? voaStatusMeta[o.v.status].public
+        : studentVisaStatusMeta[o.s.status].public;
   const statusTone =
     o.kind === "booking"
       ? bookingStatusMeta[o.b.status].tone
-      : voaStatusMeta[o.v.status].tone;
+      : o.kind === "voa"
+        ? voaStatusMeta[o.v.status].tone
+        : studentVisaStatusMeta[o.s.status].tone;
   const pct =
     balance.total && balance.total > 0
       ? Math.min(100, Math.round((balance.paid / balance.total) * 100))
@@ -105,7 +129,7 @@ export default async function PayPage({
     <PublicShell
       eyebrow={`Kode order ${code}`}
       top="Pembayaran."
-      bottom={`${o.kind === "booking" ? "Tiket pesawat" : "Visa on Arrival Mesir"} · ${firstName}`}
+      bottom={`${o.kind === "booking" ? "Tiket pesawat" : o.kind === "voa" ? "Visa on Arrival Mesir" : STUDENT_VISA_NAME} · ${firstName}`}
       lead="Link ini boleh diteruskan ke orang tua atau keluarga yang membayar."
       photo={null}
     >
@@ -145,11 +169,17 @@ export default async function PayPage({
                     { l: "Maskapai", v: o.b.airline ?? "-" },
                     { l: "Berangkat", v: fmtDepart(o.b) },
                   ]
-                : [
-                    { l: "Layanan", v: "OK to Board + Mandub" },
-                    { l: "Jumlah", v: `${o.v.pax} orang` },
-                    { l: "Kode order", v: code },
-                  ]
+                : o.kind === "voa"
+                  ? [
+                      { l: "Layanan", v: "OK to Board + Mandub" },
+                      { l: "Jumlah", v: `${o.v.pax} orang` },
+                      { l: "Kode order", v: code },
+                    ]
+                  : [
+                      { l: "Layanan", v: "Pengurusan visa di Jakarta" },
+                      { l: "Pemohon", v: applicant?.fullName ?? "-" },
+                      { l: "Kirim paspor", v: "Ongkir sudah termasuk" },
+                    ]
               ).map((d) => (
                 <div key={d.l}>
                   <dt className="text-xs text-ink/60">{d.l}</dt>
@@ -231,7 +261,9 @@ export default async function PayPage({
             >
               <div className="space-y-4">
                 <p className="text-sm text-ink/80">
-                  Periksa dulu nama dan jadwalnya.{" "}
+                  {o.kind === "student"
+                    ? "Periksa dulu nama pemohonnya."
+                    : "Periksa dulu nama dan jadwalnya."}{" "}
                   <strong className="font-semibold text-ink">
                     Pembayaran yang sudah masuk tidak bisa direfund.
                   </strong>{" "}

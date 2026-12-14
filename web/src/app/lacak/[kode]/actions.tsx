@@ -21,7 +21,7 @@ export async function unlockDetail(
   if (!order)
     return {
       error:
-        "Nomor paspor dan tanggal lahir tidak cocok dengan penumpang order ini.",
+        "Nomor paspor dan tanggal lahir tidak cocok dengan data di order ini.",
     };
   const b = order.booking;
   return {

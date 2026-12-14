@@ -142,7 +142,9 @@ export default async function KasPage({
               href={
                 p.bookingId
                   ? `/admin/tiket/${p.bookingId}`
-                  : `/admin/voa/${p.voaId}`
+                  : p.studentVisaId
+                    ? `/admin/visa-student/${p.studentVisaId}`
+                    : `/admin/voa/${p.voaId}`
               }
               className="flex items-center justify-between px-4 py-3 text-sm hover:text-brand-700"
             >
@@ -151,7 +153,12 @@ export default async function KasPage({
                   {fmtMoney(p.amount, p.currency)}
                 </span>{" "}
                 <span className="text-gray-500">
-                  {p.bookingId ? "Tiket" : "VOA"} · {p.method} ·{" "}
+                  {p.bookingId
+                    ? "Tiket"
+                    : p.studentVisaId
+                      ? "Visa student"
+                      : "VOA"}{" "}
+                  · {p.method} ·{" "}
                   {fmtDateTime(p.receivedAt)}
                 </span>
               </span>

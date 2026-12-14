@@ -28,6 +28,10 @@ const sections = (wa: string): LegalSection[] => [
           e-ticket, OK to Board, dan dokumen lain yang kamu kirim.
         </li>
         <li>
+          <strong>Visa Entry Student:</strong> tadaruj dirasi, pas foto, kampus,
+          serta nama, nomor HP, dan alamat penerima paspor.
+        </li>
+        <li>
           <strong>Pembayaran:</strong> jumlah, nama pengirim, dan bukti
           transfer. Kami tidak meminta PIN, OTP, atau nomor kartu.
         </li>
@@ -70,6 +74,10 @@ const sections = (wa: string): LegalSection[] => [
             visa;
           </li>
           <li>
+            jasa kurir, untuk mengirim paspor: nama, nomor HP, dan alamat
+            penerima;
+          </li>
+          <li>
             Mandub, untuk penjemputan: nama, nomor WhatsApp, jadwal, dan
             dokumen OK to Board;
           </li>
@@ -97,7 +105,8 @@ const sections = (wa: string): LegalSection[] => [
       <>
         <p>
           Siapa pun yang punya kode ordermu bisa melihat status, jadwal, dan
-          nama di halaman Lacak. Nomor WhatsApp tidak ditampilkan. Data paspor
+          nama di halaman Lacak, termasuk kurir dan nomor resi kalau paspormu
+          dikirim. Nomor WhatsApp dan alamat tidak ditampilkan. Data paspor
           baru terbuka setelah nomor paspor dan tanggal lahir diisi dengan
           benar.
         </p>

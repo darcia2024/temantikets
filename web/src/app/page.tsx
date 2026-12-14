@@ -167,6 +167,14 @@ const faqs: { q: string; a: string; more?: { href: string; label: string } }[] =
     },
   },
   {
+    q: "Apa bedanya Visa Entry Student dengan Visa on Arrival?",
+    a: "Visa Entry Student diurus di Jakarta sebelum kamu berangkat dan butuh tadaruj dirasi yang sudah dilegalisir. Visa on Arrival diurus saat kamu tiba di Bandara Kairo. Belum yakin butuh yang mana? Tanya kami dulu.",
+    more: {
+      href: "/visa-student",
+      label: "Lihat syarat Visa Entry Student",
+    },
+  },
+  {
     q: "Kalau mau ganti jadwal atau batal, bisa refund?",
     a: "Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal. Ganti jadwal mengikuti aturan maskapai; biayanya kami kabarkan sebelum diproses. Lengkapnya ada di Syarat & Ketentuan di bagian bawah halaman.",
   },
@@ -277,7 +285,11 @@ export default async function Home() {
       telephone: `+${ownerWa}`,
       foundingDate: "2019",
       areaServed: ["Indonesia", "Egypt"],
-      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa on Arrival Mesir"],
+      knowsAbout: [
+        "Tiket pesawat Jakarta–Kairo",
+        "Visa on Arrival Mesir",
+        "Visa Entry Student Mesir",
+      ],
       priceRange: cheapest?.rateUsd ? `$${cheapest.rateUsd}+` : undefined,
     },
     {
@@ -589,6 +601,12 @@ export default async function Home() {
                 price: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : "Nego",
                 body: "All in: biaya visa, OK to Board, dan dijemput di bandara.",
                 href: "#voa",
+              },
+              {
+                name: "Visa Entry Student",
+                price: rupiah(offers.studentVisaIdr),
+                body: "Diurus di Jakarta sebelum berangkat, kurang lebih 1 minggu. Sudah termasuk ongkos kirim paspor.",
+                href: "/visa-student",
               },
               ...(offers.voidTicketIdr > 0
                 ? [

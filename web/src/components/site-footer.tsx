@@ -17,6 +17,7 @@ const COLUMNS = [
     l: [
       { href: "/#tiket", t: "Tiket pesawat" },
       { href: "/#voa", t: "Visa on Arrival" },
+      { href: "/visa-student", t: "Visa Entry Student" },
       { href: "/#layanan", t: "Daftar layanan" },
       { href: "/request", t: "Request tiket" },
     ],

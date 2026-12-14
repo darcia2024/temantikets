@@ -10,7 +10,7 @@ export const SITE_DESCRIPTION =
   "Tiket pesawat Jakarta (CGK) ⇄ Kairo (CAI) dan Visa on Arrival Mesir dengan pendampingan Mandub. Tarif all in 2027: 1 orang US$280, mulai 2 orang US$230/orang, sudah termasuk biaya visa. Melayani sejak 2019, pesan lewat WhatsApp.";
 
 /** Public pages Google may list. Account, admin, payment and token links stay out. */
-export const PUBLIC_PATHS = ["/", "/request", "/lacak", "/agen", "/panduan", "/syarat", "/privasi"];
+export const PUBLIC_PATHS = ["/", "/request", "/lacak", "/agen", "/visa-student", "/panduan", "/syarat", "/privasi"];
 export const PRIVATE_PATHS = [
   "/admin",
   "/akun",

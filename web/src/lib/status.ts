@@ -1,4 +1,9 @@
-import type { BookingStatus, MandubStatus, VoaStatus } from "@/db/schema";
+import type {
+  BookingStatus,
+  MandubStatus,
+  StudentVisaStatus,
+  VoaStatus,
+} from "@/db/schema";
 
 type Meta = { label: string; tone: Tone };
 export type Tone = "gray" | "blue" | "amber" | "green" | "red" | "violet";
@@ -80,6 +85,61 @@ export const VOA_PUBLIC_STEPS: VoaStatus[] = [
   "otb_terbit",
   "lunas",
   "dijemput",
+  "selesai",
+];
+
+export const studentVisaStatusMeta: Record<
+  StudentVisaStatus,
+  Meta & { public: string }
+> = {
+  konfirmasi: {
+    label: "Cek berkas",
+    tone: "gray",
+    public: "Order dicatat, berkas dicek",
+  },
+  berkas: {
+    label: "Berkas lengkap",
+    tone: "blue",
+    public: "Berkas lengkap",
+  },
+  dibayar: {
+    label: "Sudah dibayar",
+    tone: "amber",
+    public: "Pembayaran diterima",
+  },
+  diproses: {
+    label: "Diproses",
+    tone: "violet",
+    public: "Visa diproses di Jakarta",
+  },
+  visa_jadi: { label: "Visa jadi", tone: "green", public: "Visa sudah jadi" },
+  dikirim: {
+    label: "Paspor dikirim",
+    tone: "blue",
+    public: "Paspor dikirim ke alamatmu",
+  },
+  selesai: { label: "Selesai", tone: "gray", public: "Paspor sudah diterima" },
+  batal: { label: "Batal", tone: "red", public: "Order dibatalkan" },
+};
+
+export const studentVisaNext: Record<StudentVisaStatus, StudentVisaStatus[]> = {
+  konfirmasi: ["berkas", "batal"],
+  berkas: ["dibayar", "batal"],
+  dibayar: ["diproses", "batal"],
+  diproses: ["visa_jadi", "batal"],
+  visa_jadi: ["dikirim"],
+  dikirim: ["selesai"],
+  selesai: [],
+  batal: [],
+};
+
+export const STUDENT_VISA_STEPS: StudentVisaStatus[] = [
+  "konfirmasi",
+  "berkas",
+  "dibayar",
+  "diproses",
+  "visa_jadi",
+  "dikirim",
   "selesai",
 ];
 

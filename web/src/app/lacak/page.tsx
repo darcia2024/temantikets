@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui";
 export const metadata = {
   title: "Lacak Order",
   description:
-    "Cek status order Visa on Arrival Mesir atau tiket yang sudah issued.",
+    "Cek status order Visa on Arrival Mesir, Visa Entry Student, atau tiket yang sudah issued.",
 };
 
 async function go(formData: FormData) {
@@ -22,6 +22,11 @@ const kinds = [
     title: "Visa on Arrival Mesir",
     body: "Dokumen, DP, OK to Board, sampai dijemput Mandub di gate.",
     code: "VOA-DES26-003-R4XA",
+  },
+  {
+    title: "Visa Entry Student",
+    body: "Berkas, pembayaran, proses di Jakarta, sampai resi pengiriman paspor.",
+    code: "STUDENT-DES26-001-M4QT",
   },
   {
     title: "Tiket pesawat",

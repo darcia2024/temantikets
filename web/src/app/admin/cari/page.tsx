@@ -4,7 +4,11 @@ import { Badge, Card, Empty, PageHeader, SectionTitle } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import {
+  bookingStatusMeta,
+  studentVisaStatusMeta,
+  voaStatusMeta,
+} from "@/lib/status";
 import { fmtDepart } from "@/lib/time";
 
 export const metadata = { title: "Pencarian" };
@@ -18,7 +22,7 @@ export default async function SearchPage({
   const text = `%${q.replace(/[%_]/g, "")}%`;
   const digits = q.replace(/\D/g, "").replace(/^0/, "");
 
-  const [customers, bookings, voas] = q
+  const [customers, bookings, voas, students] = q
     ? await Promise.all([
         db
           .select()
@@ -65,9 +69,35 @@ export default async function SearchPage({
           )
           .orderBy(desc(schema.voaOrders.createdAt))
           .limit(20),
+        db
+          .select({
+            s: schema.studentVisas,
+            name: schema.customers.name,
+            student: schema.passengers.fullName,
+          })
+          .from(schema.studentVisas)
+          .innerJoin(
+            schema.customers,
+            eq(schema.customers.id, schema.studentVisas.customerId),
+          )
+          .innerJoin(
+            schema.passengers,
+            eq(schema.passengers.id, schema.studentVisas.passengerId),
+          )
+          .where(
+            or(
+              ilike(schema.studentVisas.code, text),
+              ilike(schema.studentVisas.trackingNo, text),
+              ilike(schema.passengers.fullName, text),
+              ilike(schema.customers.name, text),
+            ),
+          )
+          .orderBy(desc(schema.studentVisas.createdAt))
+          .limit(20),
       ])
-    : [[], [], []];
-  const total = customers.length + bookings.length + voas.length;
+    : [[], [], [], []];
+  const total =
+    customers.length + bookings.length + voas.length + students.length;
 
   return (
     <>
@@ -82,7 +112,8 @@ export default async function SearchPage({
       </form>
       {!q ? (
         <Empty>
-          Ketik nama customer, nomor WA, kode order (TIKET-…, VOA-…), atau PNR.
+          Ketik nama customer, nomor WA, kode order (TIKET-…, VOA-…, STUDENT-…), PNR, atau nomor
+          resi.
         </Empty>
       ) : total === 0 ? (
         <Empty>Tidak ada yang cocok.</Empty>
@@ -156,6 +187,32 @@ export default async function SearchPage({
                     </span>
                     <Badge tone={voaStatusMeta[v.status].tone}>
                       {voaStatusMeta[v.status].label}
+                    </Badge>
+                  </Link>
+                ))}
+              </Card>
+            </>
+          )}
+          {students.length > 0 && (
+            <>
+              <SectionTitle>Visa student ({students.length})</SectionTitle>
+              <Card className="divide-y divide-ink/5 p-0">
+                {students.map(({ s, name, student }) => (
+                  <Link
+                    key={s.id}
+                    href={`/admin/visa-student/${s.id}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-ink/[0.02]"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-mono text-xs text-ink/65">
+                        {s.code}
+                      </span>
+                      <span className="block truncate font-medium">
+                        {student}, dipesan {name}
+                      </span>
+                    </span>
+                    <Badge tone={studentVisaStatusMeta[s.status].tone}>
+                      {studentVisaStatusMeta[s.status].label}
                     </Badge>
                   </Link>
                 ))}

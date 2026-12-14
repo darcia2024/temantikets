@@ -3,11 +3,18 @@ import { getDb, schema } from "@/db";
 import type { BookingStatus, FlightSegment } from "@/db/schema";
 import { ORDER_CODE } from "./codes";
 import { flightsToCairo, segmentInstant } from "./itinerary";
-import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
+import {
+  mandubStatusMeta,
+  STUDENT_VISA_STEPS,
+  studentVisaStatusMeta,
+  VOA_PUBLIC_STEPS,
+  voaStatusMeta,
+} from "./status";
+import { STUDENT_VISA_DOCS } from "./student-visa";
 import { orderUpdates, type OrderKind } from "./tracking";
 
 export type LacakResult = {
-  kind: "voa" | "tiket";
+  kind: "voa" | "tiket" | "student";
   code: string;
   /** Full name on every order (owner's choice, also for old counting codes that can be guessed). Never add phone or passport data here. */
   holder: string;
@@ -35,6 +42,14 @@ export type LacakResult = {
   updatedAt: string;
   /** Public tracking notes, newest first. Text only: no photos or agent names on this public page. */
   updates: { at: string; by: string; message: string }[];
+  /** Visa Entry Student only. Never the problem's text, the address, or the papers themselves. */
+  student: {
+    papers: { label: string; ok: boolean }[];
+    issue: boolean;
+    submittedAt: string | null;
+    courier: string | null;
+    trackingNo: string | null;
+  } | null;
 };
 
 async function publicUpdates(kind: OrderKind, id: number) {
@@ -59,7 +74,7 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
   perubahan: "Perubahan pesanan sedang diproses",
 };
 
-async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
+async function peopleOf(kind: "voa" | "tiket", id: number): Promise<string[]> {
   const db = await getDb();
   const link = kind === "voa" ? schema.voaPassengers : schema.bookingPassengers;
   const orderId =
@@ -111,6 +126,7 @@ async function voaFlights(
 export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   const code = rawCode.trim().toUpperCase();
   if (ORDER_CODE.tiket.test(code)) return lacakTicket(code);
+  if (ORDER_CODE.student.test(code)) return lacakStudent(code);
   if (!ORDER_CODE.voa.test(code)) return null;
   const db = await getDb();
   const v = await db.query.voaOrders.findFirst({
@@ -145,6 +161,58 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
     mandub: mandubStatusMeta[v.mandubStatus].label,
     updatedAt: v.updatedAt.toISOString(),
     updates: await publicUpdates("voa", v.id),
+    student: null,
+  };
+}
+
+async function lacakStudent(code: string): Promise<LacakResult | null> {
+  const db = await getDb();
+  const s = await db.query.studentVisas.findFirst({
+    where: eq(schema.studentVisas.code, code),
+  });
+  if (!s) return null;
+  const applicant = await db.query.passengers.findFirst({
+    where: eq(schema.passengers.id, s.passengerId),
+    columns: { fullName: true },
+  });
+  const idx = STUDENT_VISA_STEPS.indexOf(s.status);
+  return {
+    kind: "student",
+    code: s.code,
+    holder: await holderOf(s.customerId),
+    pax: 1,
+    people: applicant ? [applicant.fullName.trim()] : [],
+    status: s.status,
+    statusLabel: studentVisaStatusMeta[s.status].public,
+    cancelled: s.status === "batal",
+    steps: STUDENT_VISA_STEPS.map((k, i) => ({
+      key: k,
+      label: studentVisaStatusMeta[k].public,
+      done: idx >= 0 && i < idx,
+      current: i === idx,
+    })),
+    arrivalAt: null,
+    docs: null,
+    dpAt: null,
+    flightNo: null,
+    flights: [],
+    terminal: null,
+    route: null,
+    airline: null,
+    departAt: null,
+    mandub: "",
+    updatedAt: s.updatedAt.toISOString(),
+    updates: await publicUpdates("student", s.id),
+    student: {
+      papers: STUDENT_VISA_DOCS.map((d) => ({
+        label: d.label,
+        ok: s[d.field],
+      })),
+      issue: !!s.issue,
+      submittedAt: s.submittedAt?.toISOString() ?? null,
+      courier: s.courier,
+      trackingNo: s.trackingNo,
+    },
   };
 }
 
@@ -193,5 +261,6 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
     mandub: "",
     updatedAt: b.updatedAt.toISOString(),
     updates: await publicUpdates("tiket", b.id),
+    student: null,
   };
 }

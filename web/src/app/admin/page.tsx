@@ -19,9 +19,12 @@ import { monthRange, shiftMonth } from "@/lib/reports";
 import { getSettings } from "@/lib/settings";
 import {
   bookingStatusMeta,
+  STUDENT_VISA_STEPS,
+  studentVisaStatusMeta,
   VOA_PUBLIC_STEPS,
   voaStatusMeta,
 } from "@/lib/status";
+import { visaEstimate } from "@/lib/student-visa";
 import { supplierBalances } from "@/lib/suppliers";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
 
@@ -127,8 +130,8 @@ const textLink =
 
 export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
-  const kerja = ["voa", "request", "tiket"].includes(String(sp.kerja))
-    ? (String(sp.kerja) as "voa" | "request" | "tiket")
+  const kerja = ["voa", "student", "request", "tiket"].includes(String(sp.kerja))
+    ? (String(sp.kerja) as "voa" | "student" | "request" | "tiket")
     : null;
 
   const db = await getDb();
@@ -168,6 +171,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         p: schema.paymentProofs,
         bookingCode: schema.bookings.code,
         voaCode: schema.voaOrders.code,
+        studentCode: schema.studentVisas.code,
       })
       .from(schema.paymentProofs)
       .leftJoin(
@@ -177,6 +181,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       .leftJoin(
         schema.voaOrders,
         eq(schema.voaOrders.id, schema.paymentProofs.voaId),
+      )
+      .leftJoin(
+        schema.studentVisas,
+        eq(schema.studentVisas.id, schema.paymentProofs.studentVisaId),
       )
       .where(eq(schema.paymentProofs.status, "menunggu"))
       .orderBy(asc(schema.paymentProofs.createdAt)),
@@ -290,6 +298,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     supplierBalances(),
   ]);
 
+  const students = await db
+    .select({ s: schema.studentVisas, name: schema.passengers.fullName })
+    .from(schema.studentVisas)
+    .innerJoin(
+      schema.passengers,
+      eq(schema.passengers.id, schema.studentVisas.passengerId),
+    )
+    .where(notInArray(schema.studentVisas.status, ["selesai", "batal"]))
+    .orderBy(asc(schema.studentVisas.createdAt));
+
   const [kpi, kpiBefore, agents, activity] = await Promise.all([
     monthKpi(ym, settings.rates),
     monthKpi(shiftMonth(ym, -1), settings.rates),
@@ -318,13 +336,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         hot: left < 6 * HOUR,
       };
     }),
-    ...proofs.map(({ p, bookingCode, voaCode }): ActionItem => ({
+    ...proofs.map(({ p, bookingCode, voaCode, studentCode }): ActionItem => ({
       key: `p${p.id}`,
       href: p.bookingId
         ? `/admin/tiket/${p.bookingId}`
-        : `/admin/voa/${p.voaId}`,
+        : p.studentVisaId
+          ? `/admin/visa-student/${p.studentVisaId}`
+          : `/admin/voa/${p.voaId}`,
       label: "Bukti transfer masuk",
-      title: bookingCode ?? voaCode ?? "Order",
+      title: bookingCode ?? voaCode ?? studentCode ?? "Order",
       big: fmtMoney(p.amount, p.currency),
       note: "Cek mutasi",
       hot: true,
@@ -337,6 +357,35 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       big: "Issue",
       note: b.code,
     })),
+    ...students
+      .filter(
+        ({ s }) =>
+          s.issue ||
+          s.status === "dibayar" ||
+          s.status === "visa_jadi" ||
+          (s.status === "diproses" &&
+            s.submittedAt &&
+            visaEstimate(s.submittedAt) < todayKey),
+      )
+      .map(({ s, name }): ActionItem => ({
+        key: `sv${s.id}`,
+        href: `/admin/visa-student/${s.id}`,
+        label: s.issue
+          ? `Kendala visa student: ${s.issue}`
+          : s.status === "diproses"
+            ? "Visa student lewat dari perkiraan"
+            : `Visa student, ${studentVisaStatusMeta[s.status].label.toLowerCase()}`,
+        title: name,
+        big: s.issue
+          ? "Kendala"
+          : s.status === "dibayar"
+            ? "Masukkan"
+            : s.status === "visa_jadi"
+              ? "Kirim"
+              : "Cek",
+        note: s.code,
+        hot: !!s.issue,
+      })),
     ...openChanges.map(({ c, code, name }): ActionItem => ({
       key: `c${c.id}`,
       href: `/admin/tiket/${c.bookingId}`,
@@ -413,6 +462,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     otb_terbit: "Kirim OTB, tagih pelunasan",
     lunas: "Siapkan Mandub",
   };
+  const studentAction: Record<string, string> = {
+    konfirmasi: "Cek berkas",
+    berkas: "Tagih pembayaran",
+    dibayar: "Masukkan berkas",
+    diproses: "Tunggu visa jadi",
+    visa_jadi: "Kirim paspor",
+    dikirim: "Pastikan paspor sampai",
+  };
   const ticketStep: Record<string, number> = {
     hold: 1,
     dibayar: 2,
@@ -429,7 +486,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     next: string;
   };
   const tabs: {
-    id: "voa" | "request" | "tiket";
+    id: "voa" | "student" | "request" | "tiket";
     label: string;
     rows: Row[];
   }[] = [
@@ -444,6 +501,19 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
         step: `${VOA_PUBLIC_STEPS.indexOf(v.status) + 1}/${VOA_PUBLIC_STEPS.length}`,
         when: v.arrivalAt ? fmtDate(v.arrivalAt, TZ_CAIRO) : "—",
         next: voaAction[v.status] ?? "",
+      })),
+    },
+    {
+      id: "student",
+      label: "Visa student",
+      rows: students.map(({ s, name }) => ({
+        key: `sv${s.id}`,
+        href: `/admin/visa-student/${s.id}`,
+        path: `${s.code}, ${studentVisaStatusMeta[s.status].label.toLowerCase()}`,
+        title: name,
+        step: `${STUDENT_VISA_STEPS.indexOf(s.status) + 1}/${STUDENT_VISA_STEPS.length}`,
+        when: fmtDate(s.submittedAt ?? s.createdAt),
+        next: studentAction[s.status] ?? "",
       })),
     },
     {
@@ -704,7 +774,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
                     ? "/admin/request"
                     : tab.id === "voa"
                       ? "/admin/voa"
-                      : "/admin/tiket"
+                      : tab.id === "student"
+                        ? "/admin/visa-student"
+                        : "/admin/tiket"
                 }
                 className={textLink}
               >

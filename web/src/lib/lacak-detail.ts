@@ -24,6 +24,17 @@ async function findOrder(code: string) {
       : undefined;
     return { passengers: rows.map((r) => r.p), booking };
   }
+  if (ORDER_CODE.student.test(code)) {
+    const s = await db.query.studentVisas.findFirst({
+      where: eq(schema.studentVisas.code, code),
+    });
+    const p =
+      s &&
+      (await db.query.passengers.findFirst({
+        where: eq(schema.passengers.id, s.passengerId),
+      }));
+    return p ? { passengers: [p], booking: undefined } : null;
+  }
   if (!ORDER_CODE.tiket.test(code)) return null;
   const booking = await db.query.bookings.findFirst({
     where: eq(schema.bookings.code, code),

@@ -491,7 +491,7 @@ async function Customers() {
   const now = nowMs();
   const ym = wibYearMonth();
   const monthStart = wibMonthStart(ym.y, ym.m);
-  const [[total], [fresh], bySource, bookingAgg, voaAgg, latest] =
+  const [[total], [fresh], bySource, bookingAgg, voaAgg, studentAgg, latest] =
     await Promise.all([
       db.select({ n: count() }).from(schema.customers),
       db
@@ -522,6 +522,15 @@ async function Customers() {
         .where(ne(schema.voaOrders.status, "batal"))
         .groupBy(schema.voaOrders.customerId),
       db
+        .select({
+          id: schema.studentVisas.customerId,
+          n: count(),
+          last: max(schema.studentVisas.createdAt),
+        })
+        .from(schema.studentVisas)
+        .where(ne(schema.studentVisas.status, "batal"))
+        .groupBy(schema.studentVisas.customerId),
+      db
         .select()
         .from(schema.customers)
         .orderBy(desc(schema.customers.createdAt))
@@ -530,15 +539,21 @@ async function Customers() {
 
   const orders = new Map<
     number,
-    { n: number; tiket: number; voa: number; last: Date | null }
+    { n: number; tiket: number; voa: number; student: number; last: Date | null }
   >();
   const add = (
     id: number,
     n: number,
     last: Date | null,
-    kind: "tiket" | "voa",
+    kind: "tiket" | "voa" | "student",
   ) => {
-    const o = orders.get(id) ?? { n: 0, tiket: 0, voa: 0, last: null };
+    const o = orders.get(id) ?? {
+      n: 0,
+      tiket: 0,
+      voa: 0,
+      student: 0,
+      last: null,
+    };
     o.n += n;
     o[kind] += n;
     if (last && (!o.last || last > o.last)) o.last = last;
@@ -546,6 +561,7 @@ async function Customers() {
   };
   for (const r of bookingAgg) add(r.id, r.n, r.last, "tiket");
   for (const r of voaAgg) add(r.id, r.n, r.last, "voa");
+  for (const r of studentAgg) add(r.id, r.n, r.last, "student");
 
   const year = 365 * DAY;
   let active = 0;
@@ -632,7 +648,8 @@ async function Customers() {
                   {nameOf.get(id)?.name ?? `#${id}`}
                 </span>
                 <span className="block pl-5 text-xs text-gray-500">
-                  {o.tiket} tiket · {o.voa} VOA · terakhir{" "}
+                  {o.tiket} tiket · {o.voa} VOA
+                  {o.student > 0 && ` · ${o.student} visa student`} · terakhir{" "}
                   {o.last ? fmtDate(o.last) : "-"}
                 </span>
               </span>

@@ -8,7 +8,11 @@ import type { Settings } from "./settings";
 import { convert } from "./suppliers";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-export type PayTarget = { bookingId?: number; voaId?: number };
+export type PayTarget = {
+  bookingId?: number;
+  voaId?: number;
+  studentVisaId?: number;
+};
 export type PaymentKind = "dp" | "pelunasan" | "penuh" | "refund";
 
 export type NewPayment = {
@@ -30,6 +34,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
     .values({
       bookingId: target.bookingId ?? null,
       voaId: target.voaId ?? null,
+      studentVisaId: target.studentVisaId ?? null,
       kind: p.kind,
       method: p.method,
       currency: p.currency,
@@ -61,7 +66,26 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
       moved = " Status order jadi Lunas.";
     }
   }
+  if (target.studentVisaId && (p.kind === "penuh" || p.kind === "pelunasan")) {
+    // Only once the papers are checked; money that comes in earlier leaves the order at "Cek berkas".
+    const [s] = await tx
+      .update(schema.studentVisas)
+      .set({ status: "dibayar", paidAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(schema.studentVisas.id, target.studentVisaId), eq(schema.studentVisas.status, "berkas")))
+      .returning({ id: schema.studentVisas.id });
+    if (s) moved = " Status order jadi Sudah dibayar.";
+  }
   return { payment, moved };
+}
+
+/** Rows of `payments` or `payment_proofs` that belong to this order. */
+export function targetIs(
+  t: typeof schema.payments | typeof schema.paymentProofs,
+  target: PayTarget,
+) {
+  if (target.bookingId) return eq(t.bookingId, target.bookingId);
+  if (target.studentVisaId) return eq(t.studentVisaId, target.studentVisaId);
+  return eq(t.voaId, target.voaId!);
 }
 
 export type Balance = { currency: Currency; total: number | null; paid: number; due: number | null };
@@ -79,13 +103,16 @@ export async function orderBalance(target: PayTarget, settings: Settings): Promi
     const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, target.voaId) });
     currency = "USD";
     total = v?.totalUsd ?? null;
+  } else if (target.studentVisaId) {
+    const s = await db.query.studentVisas.findFirst({ where: eq(schema.studentVisas.id, target.studentVisaId) });
+    total = s?.priceIdr ?? null;
   }
   const rows = await db
     .select({ currency: schema.payments.currency, amount: sql<string>`sum(${schema.payments.amount})` })
     .from(schema.payments)
     .where(
       and(
-        target.bookingId ? eq(schema.payments.bookingId, target.bookingId) : eq(schema.payments.voaId, target.voaId!),
+        targetIs(schema.payments, target),
         ne(schema.payments.kind, "refund"),
       ),
     )
@@ -97,9 +124,9 @@ export async function orderBalance(target: PayTarget, settings: Settings): Promi
 /** Make sure an order has a pay-link token and return it. */
 export async function ensurePayToken(target: PayTarget): Promise<string> {
   const db = await getDb();
-  const table = target.bookingId ? schema.bookings : schema.voaOrders;
-  const idCol = target.bookingId ? schema.bookings.id : schema.voaOrders.id;
-  const rowId = (target.bookingId ?? target.voaId)!;
+  const table = target.bookingId ? schema.bookings : target.studentVisaId ? schema.studentVisas : schema.voaOrders;
+  const idCol = table.id;
+  const rowId = (target.bookingId ?? target.studentVisaId ?? target.voaId)!;
   const [row] = await db.select({ token: table.payToken }).from(table).where(eq(idCol, rowId));
   if (row?.token) return row.token;
   const token = newToken();

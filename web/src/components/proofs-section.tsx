@@ -2,7 +2,12 @@ import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { acceptProof, rejectProof } from "@/app/admin/kas/actions";
 import { fmtMoney } from "@/lib/money";
-import { ensurePayToken, orderBalance, type PayTarget } from "@/lib/payments";
+import {
+  ensurePayToken,
+  orderBalance,
+  targetIs,
+  type PayTarget,
+} from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
 import { appUrl, waLink } from "@/lib/wa";
@@ -36,11 +41,7 @@ export async function ProofsSection({
       })
       .from(schema.paymentProofs)
       .innerJoin(schema.files, eq(schema.files.id, schema.paymentProofs.fileId))
-      .where(
-        target.bookingId
-          ? eq(schema.paymentProofs.bookingId, target.bookingId)
-          : eq(schema.paymentProofs.voaId, target.voaId!),
-      )
+      .where(targetIs(schema.paymentProofs, target))
       .orderBy(desc(schema.paymentProofs.createdAt)),
     currentBalance ?? orderBalance(target, settings),
     ensurePayToken(target),

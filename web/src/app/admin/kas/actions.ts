@@ -11,14 +11,13 @@ import { parseAmount } from "@/lib/money";
 import {
   insertPayment,
   type NewPayment,
+  type PayTarget,
   type PaymentKind,
 } from "@/lib/payments";
 import { getSettings, saveSettings } from "@/lib/settings";
 
-type Target = { bookingId?: number; voaId?: number };
-
 export async function recordPayment(
-  target: Target,
+  target: PayTarget,
   back: string,
   formData: FormData,
 ) {
@@ -90,6 +89,7 @@ export async function acceptProof(
     const target = {
       bookingId: proof.bookingId ?? undefined,
       voaId: proof.voaId ?? undefined,
+      studentVisaId: proof.studentVisaId ?? undefined,
     };
     const result = await db.transaction(async (tx) => {
       // Claim the proof first so a double tap cannot record the payment twice.
@@ -268,7 +268,10 @@ export async function updateOfferSettings(formData: FormData) {
       };
       const offers = {
         voidTicketIdr: num("voidTicketIdr"),
+        studentVisaIdr: num("studentVisaIdr"),
       };
+      if (offers.studentVisaIdr === 0)
+        fail("Harga Visa Entry Student harus lebih dari 0.");
       const agent = {
         ticketOnewayIdr: num("ticketOnewayIdr"),
         ticketReturnIdr: num("ticketReturnIdr"),
@@ -300,6 +303,7 @@ export async function updateOfferSettings(formData: FormData) {
       );
       revalidatePath("/admin/lainnya");
       revalidatePath("/");
+      revalidatePath("/visa-student");
     },
     "Penawaran, komisi agen & testimoni disimpan.",
   );

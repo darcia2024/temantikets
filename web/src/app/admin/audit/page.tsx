@@ -10,6 +10,7 @@ const entityLabel: Record<string, string> = {
   booking: "Booking",
   booking_change: "Perubahan",
   voa: "VOA",
+  student_visa: "Visa student",
   customer: "Customer",
   passenger: "Penumpang",
   payment: "Pembayaran",
@@ -27,6 +28,8 @@ const hrefFor = (entity: string, id: number | null) =>
       ? `/admin/tiket/${id}`
       : entity === "voa"
         ? `/admin/voa/${id}`
+        : entity === "student_visa"
+          ? `/admin/visa-student/${id}`
         : entity === "customer"
           ? `/admin/customer/${id}`
           : entity === "supplier"

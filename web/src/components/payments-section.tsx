@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Currency } from "@/db/schema";
 import { deletePayment, recordPayment } from "@/app/admin/kas/actions";
 import { fmtMoney } from "@/lib/money";
+import { targetIs, type PayTarget } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
 import { appUrl, templates, waLink } from "@/lib/wa";
@@ -26,7 +27,7 @@ export async function PaymentsSection({
   defaultKind,
   suggested,
 }: {
-  target: { bookingId?: number; voaId?: number };
+  target: PayTarget;
   back: string;
   customer: { name: string; wa: string };
   label: string;
@@ -40,10 +41,7 @@ export async function PaymentsSection({
     .select()
     .from(schema.payments)
     .where(
-      target.bookingId
-        ? eq(schema.payments.bookingId, target.bookingId)
-        : eq(schema.payments.voaId, target.voaId!),
-    )
+targetIs(schema.payments, target)    )
     .orderBy(desc(schema.payments.receivedAt));
 
   return (

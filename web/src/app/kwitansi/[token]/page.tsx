@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Logo } from "@/components/logo";
 import { fmtMoney } from "@/lib/money";
+import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDateTime } from "@/lib/time";
 
 export const metadata = { title: "Kwitansi", robots: { index: false } };
@@ -33,9 +34,13 @@ export default async function KwitansiPage({
     ? await db.query.bookings.findFirst({
         where: eq(schema.bookings.id, p.bookingId),
       })
-    : await db.query.voaOrders.findFirst({
-        where: eq(schema.voaOrders.id, p.voaId!),
-      });
+    : p.studentVisaId
+      ? await db.query.studentVisas.findFirst({
+          where: eq(schema.studentVisas.id, p.studentVisaId),
+        })
+      : await db.query.voaOrders.findFirst({
+          where: eq(schema.voaOrders.id, p.voaId!),
+        });
   const customer = order
     ? await db.query.customers.findFirst({
         where: eq(schema.customers.id, order.customerId),
@@ -44,7 +49,9 @@ export default async function KwitansiPage({
   const desc =
     p.bookingId && order && "route" in order
       ? `Tiket ${order.route}${order.airline ? `, ${order.airline}` : ""}`
-      : "Visa on Arrival Mesir";
+      : p.studentVisaId
+        ? STUDENT_VISA_NAME
+        : "Visa on Arrival Mesir";
 
   return (
     <main className="mx-auto max-w-md px-4 py-8 print:py-0">

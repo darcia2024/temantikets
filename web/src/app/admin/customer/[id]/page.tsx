@@ -17,7 +17,11 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { idParam } from "@/lib/form";
 import { displayWa } from "@/lib/phone";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import {
+  bookingStatusMeta,
+  studentVisaStatusMeta,
+  voaStatusMeta,
+} from "@/lib/status";
 import { fmtDate, fmtDepart } from "@/lib/time";
 import { passportWarning, waLink } from "@/lib/wa";
 import { ensureReferralCode } from "@/lib/member";
@@ -48,6 +52,11 @@ export default async function CustomerPage({
     where: eq(schema.customers.id, id),
   });
   if (!c) notFound();
+  const studentVisas = await db
+    .select()
+    .from(schema.studentVisas)
+    .where(eq(schema.studentVisas.customerId, id))
+    .orderBy(desc(schema.studentVisas.createdAt));
   const [pax, bookings, voas, points, pointRows, referrer, referred, refCode] =
     await Promise.all([
       db
@@ -123,6 +132,12 @@ export default async function CustomerPage({
             className={btn.secondary}
           >
             + Order VOA
+          </Link>
+          <Link
+            href={`/admin/visa-student/baru?customer=${c.id}`}
+            className={btn.secondary}
+          >
+            + Visa student
           </Link>
         </div>
       </Card>
@@ -349,6 +364,31 @@ export default async function CustomerPage({
         </Card>
       )}
 
+      {studentVisas.length > 0 && (
+        <>
+          <SectionTitle>Riwayat Visa Entry Student</SectionTitle>
+          <Card className="divide-y divide-ink/15 p-0">
+            {studentVisas.map((s) => (
+              <Link
+                key={s.id}
+                href={`/admin/visa-student/${s.id}`}
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:text-brand-700"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">
+                    {pax.find((p) => p.id === s.passengerId)?.fullName}
+                  </p>
+                  <p className="text-sm text-gray-500">{s.code}</p>
+                </div>
+                <Badge tone={studentVisaStatusMeta[s.status].tone}>
+                  {studentVisaStatusMeta[s.status].label}
+                </Badge>
+              </Link>
+            ))}
+          </Card>
+        </>
+      )}
+
       <details className="mt-6 border-t border-ink/15 py-4">
         <summary className="cursor-pointer text-sm font-semibold text-gray-600">
           Ubah data customer
@@ -374,7 +414,7 @@ export default async function CustomerPage({
             <SubmitButton
               variant="danger"
               formAction={deleteCustomer.bind(null, c.id)}
-              confirm={`Hapus ${c.name} beserta data paspornya? Hanya bisa kalau belum punya booking/VOA.`}
+              confirm={`Hapus ${c.name} beserta data paspornya? Hanya bisa kalau belum punya order.`}
             >
               Hapus customer
             </SubmitButton>

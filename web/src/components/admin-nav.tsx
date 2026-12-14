@@ -28,6 +28,11 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
       },
       {
+        href: "/admin/visa-student",
+        label: "Visa student",
+        icon: "M2 9l10-5 10 5-10 5L2 9Zm4 2.2V16c2 2 10 2 12 0v-4.8M22 9v6",
+      },
+      {
         href: "/admin/pantau",
         label: "Pantau",
         icon: "M3 3v18h18M7 15l4-4 3 3 5-6",
@@ -225,6 +230,7 @@ export function DesktopBar({ logo }: { logo: ReactNode }) {
                 {[
                   { href: "/admin/tiket/baru", l: "Booking tiket" },
                   { href: "/admin/voa/baru", l: "Order VOA" },
+                  { href: "/admin/visa-student/baru", l: "Visa student" },
                   { href: "/admin/customer/baru", l: "Customer baru" },
                 ].map((a) => (
                   <Link
@@ -406,6 +412,12 @@ export function MobileBar({
                 l: "Order VOA",
                 s: "Visa on Arrival Mesir",
                 d: allItems[2].icon,
+              },
+              {
+                href: "/admin/visa-student/baru",
+                l: "Visa student",
+                s: "Visa Entry Student, diurus di Jakarta",
+                d: allItems[3].icon,
               },
               {
                 href: "/admin/customer/baru",

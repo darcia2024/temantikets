@@ -273,6 +273,7 @@ export async function deleteFile(fileId: number, back: string) {
           filename: schema.files.filename,
           bookingId: schema.files.bookingId,
           voaId: schema.files.voaId,
+          studentVisaId: schema.files.studentVisaId,
         });
       if (f) await audit("file", f.id, "delete", f, null);
       revalidatePath(back);

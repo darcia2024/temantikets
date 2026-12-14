@@ -3,7 +3,7 @@ import { getDb, schema } from "@/db";
 import { fail } from "./action";
 import { saveUploads } from "./files";
 
-export type OrderKind = "tiket" | "voa";
+export type OrderKind = "tiket" | "voa" | "student";
 
 /** Fixed messages, so member pages can show them by key (never free text from the URL). */
 export const TRACKING_ERRORS = {
@@ -33,6 +33,8 @@ export const AGENT_STEPS: Record<OrderKind, AgentStep[]> = {
     },
     { from: "dijemput", to: "selesai", label: "Sudah keluar bandara, selesai" },
   ],
+  // Handled by the owner only: passport papers and payment.
+  student: [],
 };
 
 export function agentStepsFor(kind: OrderKind, status: string): AgentStep[] {
@@ -67,6 +69,13 @@ async function loadOrder(
       columns: { id: true, status: true, customerId: true },
     });
     return b ?? null;
+  }
+  if (kind === "student") {
+    const s = await db.query.studentVisas.findFirst({
+      where: eq(schema.studentVisas.id, id),
+      columns: { id: true, status: true, customerId: true },
+    });
+    return s ?? null;
   }
   const v = await db.query.voaOrders.findFirst({
     where: eq(schema.voaOrders.id, id),
@@ -120,7 +129,11 @@ export async function addOrderUpdate(input: {
   if (!message && !hasPhoto) fail(TRACKING_ERRORS.tracking_kosong);
 
   const target =
-    input.kind === "tiket" ? { bookingId: order.id } : { voaId: order.id };
+    input.kind === "tiket"
+      ? { bookingId: order.id }
+      : input.kind === "student"
+        ? { studentVisaId: order.id }
+        : { voaId: order.id };
   const [fileId] = input.formData
     ? await saveUploads(
         input.formData,
@@ -224,7 +237,11 @@ export async function orderUpdates(
     .leftJoin(schema.files, eq(schema.files.id, u.fileId))
     .where(
       and(
-        kind === "tiket" ? eq(u.bookingId, orderId) : eq(u.voaId, orderId),
+        kind === "tiket"
+          ? eq(u.bookingId, orderId)
+          : kind === "student"
+            ? eq(u.studentVisaId, orderId)
+            : eq(u.voaId, orderId),
         opts.publicOnly ? eq(u.isPublic, true) : undefined,
       ),
     )

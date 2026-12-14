@@ -194,6 +194,7 @@ export async function topAgents(
 const ENTITY: Record<string, string> = {
   booking: "Tiket",
   voa: "VOA",
+  student_visa: "Visa student",
   customer: "Customer",
   payment: "Pembayaran",
   settings: "Pengaturan",
@@ -227,6 +228,8 @@ export async function recentActivity(limit = 8) {
         ? `/admin/tiket/${r.entityId}`
         : r.entity === "voa" && r.entityId
           ? `/admin/voa/${r.entityId}`
+          : r.entity === "student_visa" && r.entityId
+            ? `/admin/visa-student/${r.entityId}`
           : r.entity === "customer" && r.entityId
             ? `/admin/customer/${r.entityId}`
             : null;

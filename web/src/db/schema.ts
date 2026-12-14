@@ -54,6 +54,19 @@ export const VOA_STATUS = [
 ] as const;
 export type VoaStatus = (typeof VOA_STATUS)[number];
 
+// Visa Entry Student, processed in Jakarta (entry visa in the passport, before flying).
+export const STUDENT_VISA_STATUS = [
+  "konfirmasi",
+  "berkas",
+  "dibayar",
+  "diproses",
+  "visa_jadi",
+  "dikirim",
+  "selesai",
+  "batal",
+] as const;
+export type StudentVisaStatus = (typeof STUDENT_VISA_STATUS)[number];
+
 export const MANDUB_STATUS = [
   "belum",
   "menunggu_gate",
@@ -337,12 +350,65 @@ export const voaPassengers = pgTable(
   ],
 );
 
+// One applicant per order: each student has their own papers, passport and shipment.
+export const studentVisas = pgTable(
+  "student_visas",
+  {
+    id: id(),
+    code: text("code").notNull(),
+    customerId: fk("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    // The student. Passport data and photo live on the saved passenger.
+    passengerId: fk("passenger_id")
+      .notNull()
+      .references(() => passengers.id, { onDelete: "restrict" }),
+    status: text("status")
+      .$type<StudentVisaStatus>()
+      .notNull()
+      .default("konfirmasi"),
+    priceIdr: money("price_idr").notNull(),
+    // Papers we checked: passport, legalised tadaruj dirasi, passport-size photo.
+    docsPassport: boolean("docs_passport").notNull().default(false),
+    docsTadaruj: boolean("docs_tadaruj").notNull().default(false),
+    docsPhoto: boolean("docs_photo").notNull().default(false),
+    // Set while something blocks the visa. The text is for the owner; Lacak only says there is a problem.
+    issue: text("issue"),
+    campus: text("campus"),
+    recipientName: text("recipient_name"),
+    recipientWa: text("recipient_wa"),
+    shippingAddress: text("shipping_address"),
+    courier: text("courier"),
+    trackingNo: text("tracking_no"),
+    paidAt: ts("paid_at"),
+    submittedAt: ts("submitted_at"),
+    visaIssuedAt: ts("visa_issued_at"),
+    shippedAt: ts("shipped_at"),
+    cancelReason: text("cancel_reason"),
+    notes: text("notes"),
+    payToken: text("pay_token"),
+    createdAt: createdAt(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("student_visas_code_key").on(t.code),
+    uniqueIndex("student_visas_pay_token_key").on(t.payToken),
+    index("student_visas_customer_id_idx").on(t.customerId),
+    index("student_visas_passenger_id_idx").on(t.passengerId),
+    index("student_visas_status_idx").on(t.status),
+    check("student_visas_status_check", inList("status", STUDENT_VISA_STATUS)),
+    check("student_visas_price_check", sql`price_idr > 0`),
+  ],
+);
+
 export const FILE_KINDS = [
   "tiket",
   "otb",
   "bukti",
   "boarding",
   "paspor",
+  "tadaruj",
+  "pasfoto",
   "dokumen",
   "lainnya",
 ] as const;
@@ -359,6 +425,9 @@ export const files = pgTable(
       onDelete: "cascade",
     }),
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
+    studentVisaId: fk("student_visa_id").references(() => studentVisas.id, {
+      onDelete: "cascade",
+    }),
     // Passport photos belong to a saved passenger.
     passengerId: fk("passenger_id").references(() => passengers.id, {
       onDelete: "cascade",
@@ -377,6 +446,7 @@ export const files = pgTable(
     uniqueIndex("files_share_token_key").on(t.shareToken),
     index("files_booking_id_idx").on(t.bookingId),
     index("files_voa_id_idx").on(t.voaId),
+    index("files_student_visa_id_idx").on(t.studentVisaId),
     index("files_passenger_id_idx").on(t.passengerId),
     check("files_kind_check", inList("kind", FILE_KINDS)),
     check("files_size_check", sql`size <= 10485760`),
@@ -391,6 +461,9 @@ export const payments = pgTable(
       onDelete: "restrict",
     }),
     voaId: fk("voa_id").references(() => voaOrders.id, {
+      onDelete: "restrict",
+    }),
+    studentVisaId: fk("student_visa_id").references(() => studentVisas.id, {
       onDelete: "restrict",
     }),
     kind: text("kind").notNull().default("penuh"),
@@ -408,7 +481,11 @@ export const payments = pgTable(
     uniqueIndex("payments_receipt_token_key").on(t.receiptToken),
     index("payments_booking_id_idx").on(t.bookingId),
     index("payments_voa_id_idx").on(t.voaId),
-    check("payments_target_check", sql`num_nonnulls(booking_id, voa_id) = 1`),
+    index("payments_student_visa_id_idx").on(t.studentVisaId),
+    check(
+      "payments_target_check",
+      sql`num_nonnulls(booking_id, voa_id, student_visa_id) = 1`,
+    ),
     check(
       "payments_kind_check",
       inList("kind", ["dp", "pelunasan", "penuh", "refund"]),
@@ -433,6 +510,9 @@ export const paymentProofs = pgTable(
       onDelete: "cascade",
     }),
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
+    studentVisaId: fk("student_visa_id").references(() => studentVisas.id, {
+      onDelete: "cascade",
+    }),
     fileId: fk("file_id")
       .notNull()
       .references(() => files.id, { onDelete: "cascade" }),
@@ -452,12 +532,13 @@ export const paymentProofs = pgTable(
   (t) => [
     index("payment_proofs_booking_id_idx").on(t.bookingId),
     index("payment_proofs_voa_id_idx").on(t.voaId),
+    index("payment_proofs_student_visa_id_idx").on(t.studentVisaId),
     index("payment_proofs_file_id_idx").on(t.fileId),
     index("payment_proofs_payment_id_idx").on(t.paymentId),
     index("payment_proofs_status_idx").on(t.status),
     check(
       "payment_proofs_target_check",
-      sql`num_nonnulls(booking_id, voa_id) = 1`,
+      sql`num_nonnulls(booking_id, voa_id, student_visa_id) = 1`,
     ),
     check("payment_proofs_status_check", inList("status", PROOF_STATUS)),
     check("payment_proofs_source_check", inList("source", ["member", "link"])),
@@ -711,6 +792,9 @@ export const orderUpdates = pgTable(
       onDelete: "cascade",
     }),
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "cascade" }),
+    studentVisaId: fk("student_visa_id").references(() => studentVisas.id, {
+      onDelete: "cascade",
+    }),
     authorType: text("author_type").$type<UpdateAuthor>().notNull(),
     // The agent who wrote it (null for the owner).
     agentId: fk("agent_id").references(() => customers.id, {
@@ -727,13 +811,14 @@ export const orderUpdates = pgTable(
   (t) => [
     index("order_updates_booking_id_idx").on(t.bookingId, t.createdAt),
     index("order_updates_voa_id_idx").on(t.voaId, t.createdAt),
+    index("order_updates_student_visa_id_idx").on(t.studentVisaId, t.createdAt),
     index("order_updates_agent_id_idx").on(t.agentId),
     index("order_updates_file_id_idx").on(t.fileId),
     check("order_updates_author_check", inList("author_type", UPDATE_AUTHOR)),
     // Exactly one order.
     check(
       "order_updates_one_order_check",
-      sql`(booking_id is null) <> (voa_id is null)`,
+      sql`num_nonnulls(booking_id, voa_id, student_visa_id) = 1`,
     ),
     check(
       "order_updates_message_check",

@@ -7,7 +7,12 @@ import { newToken } from "./codes";
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic"];
 
-export type FileTarget = { bookingId?: number; voaId?: number; passengerId?: number };
+export type FileTarget = {
+  bookingId?: number;
+  voaId?: number;
+  studentVisaId?: number;
+  passengerId?: number;
+};
 
 /**
  * Every photo is stored as WebP, at most 2000 px, so it stays light to store and to send.
@@ -59,6 +64,7 @@ export async function saveUploads(
         kind,
         bookingId: target.bookingId ?? null,
         voaId: target.voaId ?? null,
+        studentVisaId: target.studentVisaId ?? null,
         passengerId: target.passengerId ?? null,
         uploadedBy: opts.uploadedBy ?? "owner",
         filename: file.filename,

@@ -14,8 +14,13 @@ import {
   type OrderKind,
 } from "@/lib/tracking";
 
+const adminHref = (kind: OrderKind, id: number) =>
+  `/admin/${kind === "student" ? "visa-student" : kind}/${id}`;
+const entityOf = { tiket: "booking", voa: "voa", student: "student_visa" };
+
 function parseKind(kind: string): OrderKind {
-  if (kind !== "tiket" && kind !== "voa") fail("Jenis order tidak valid.");
+  if (kind !== "tiket" && kind !== "voa" && kind !== "student")
+    fail("Jenis order tidak valid.");
   return kind;
 }
 
@@ -28,6 +33,13 @@ async function orderCode(kind: OrderKind, id: number): Promise<string | null> {
     });
     return b?.code ?? null;
   }
+  if (kind === "student") {
+    const s = await db.query.studentVisas.findFirst({
+      where: eq(schema.studentVisas.id, id),
+      columns: { code: true },
+    });
+    return s?.code ?? null;
+  }
   const v = await db.query.voaOrders.findFirst({
     where: eq(schema.voaOrders.id, id),
     columns: { code: true },
@@ -36,7 +48,7 @@ async function orderCode(kind: OrderKind, id: number): Promise<string | null> {
 }
 
 function revalidateOrder(kind: OrderKind, id: number, code: string | null) {
-  revalidatePath(kind === "tiket" ? `/admin/tiket/${id}` : `/admin/voa/${id}`);
+  revalidatePath(adminHref(kind, id));
   revalidatePath(`/akun/agen/order/${kind}/${id}`);
   revalidatePath("/akun");
   if (kind === "tiket") revalidatePath(`/akun/tiket/${id}`);
@@ -51,7 +63,7 @@ export async function postOwnerUpdate(
 ) {
   await requireOwner();
   const k = parseKind(kind);
-  const back = k === "tiket" ? `/admin/tiket/${id}` : `/admin/voa/${id}`;
+  const back = adminHref(k, id);
   await guard(
     back,
     async () => {
@@ -63,7 +75,7 @@ export async function postOwnerUpdate(
         isPublic: bool(formData, "isPublic"),
         formData,
       });
-      await audit(k === "tiket" ? "booking" : "voa", id, "tracking", null, {
+      await audit(entityOf[k], id, "tracking", null, {
         message: str(formData, "message"),
       });
       revalidateOrder(k, id, await orderCode(k, id));

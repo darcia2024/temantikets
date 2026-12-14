@@ -7,7 +7,14 @@ const input =
   "mt-1.5 block h-12 w-full rounded-xl bg-white px-4 text-base ring-1 ring-inset ring-ink/50 focus:ring-2 focus:ring-navy focus:outline-none";
 
 /** Full passenger and flight data, after matching one passenger's passport and birth date. */
-export function LacakPassengers({ code }: { code: string }) {
+export function LacakPassengers({
+  code,
+  flights = true,
+}: {
+  code: string;
+  /** False for orders without a flight (Visa Entry Student). */
+  flights?: boolean;
+}) {
   const [state, action, pending] = useActionState<UnlockState, FormData>(
     unlockDetail.bind(null, code),
     {},
@@ -16,8 +23,9 @@ export function LacakPassengers({ code }: { code: string }) {
   return (
     <form action={action} className="space-y-4 pt-5">
       <p className="max-w-xl leading-relaxed text-ink/75">
-        Untuk melihat data lengkap dan jadwal penerbangan, isi data salah satu
-        penumpang.
+        {flights
+          ? "Untuk melihat data lengkap dan jadwal penerbangan, isi data salah satu penumpang."
+          : "Untuk melihat data lengkap pemohon, isi nomor paspor dan tanggal lahirnya."}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">

@@ -54,6 +54,15 @@ export default async function ReportPage({
   const settings = await getSettings();
   const inMonth = (col: PgColumn) => and(gte(col, start), lt(col, end));
 
+  const students = await db
+    .select({ priceIdr: schema.studentVisas.priceIdr })
+    .from(schema.studentVisas)
+    .where(
+      and(
+        inMonth(schema.studentVisas.createdAt),
+        ne(schema.studentVisas.status, "batal"),
+      ),
+    );
   const [bookings, voas, payments, requests, lastActivity] = await Promise.all([
     db
       .select({
@@ -106,6 +115,7 @@ export default async function ReportPage({
         wa: schema.customers.wa,
         lastBooking: max(schema.bookings.createdAt),
         lastVoa: sql<Date | null>`max(${schema.voaOrders.createdAt})`,
+        lastStudent: sql<Date | null>`max(${schema.studentVisas.createdAt})`,
       })
       .from(schema.customers)
       .leftJoin(
@@ -115,6 +125,10 @@ export default async function ReportPage({
       .leftJoin(
         schema.voaOrders,
         sql`${schema.voaOrders.customerId} = ${schema.customers.id} and ${schema.voaOrders.status} <> 'batal'`,
+      )
+      .leftJoin(
+        schema.studentVisas,
+        sql`${schema.studentVisas.customerId} = ${schema.customers.id} and ${schema.studentVisas.status} <> 'batal'`,
       )
       .groupBy(schema.customers.id),
   ]);
@@ -156,7 +170,7 @@ export default async function ReportPage({
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
   const dormant = lastActivity
     .map((c) => {
-      const dates = [c.lastBooking, c.lastVoa]
+      const dates = [c.lastBooking, c.lastVoa, c.lastStudent]
         .filter(Boolean)
         .map((d) => new Date(d as unknown as string));
       const last = dates.length
@@ -212,6 +226,14 @@ export default async function ReportPage({
           label="Order VOA"
           value={`${voas.length} order`}
           sub={`${voaPax} org · ${fmtMoney(voaUsd, "USD")} ≈ ${fmtMoney(convert(voaUsd, "USD", "IDR", settings.rates), "IDR")}`}
+        />
+        <Stat
+          label="Visa Entry Student"
+          value={`${students.length} order`}
+          sub={fmtMoney(
+            students.reduce((s, v) => s + v.priceIdr, 0),
+            "IDR",
+          )}
         />
         <Stat
           label="Request → terjual"

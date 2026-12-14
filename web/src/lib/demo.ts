@@ -574,6 +574,21 @@ export async function clearDemo(): Promise<number> {
           bks.length ? inArray(bCol, bks) : undefined,
           vos.length ? inArray(vCol, vos) : undefined,
         );
+      const svs = (
+        await tx
+          .select({ id: schema.studentVisas.id })
+          .from(schema.studentVisas)
+          .where(inArray(schema.studentVisas.customerId, ids))
+      ).map((x) => x.id);
+      if (svs.length) {
+        // Files, proofs and updates go with the order; payments hold it back.
+        await tx
+          .delete(schema.payments)
+          .where(inArray(schema.payments.studentVisaId, svs));
+        await tx
+          .delete(schema.studentVisas)
+          .where(inArray(schema.studentVisas.id, svs));
+      }
       if (bks.length || vos.length) {
         await tx
           .delete(schema.paymentProofs)

@@ -28,6 +28,8 @@ export type AgentRules = {
 export type Offers = {
   /** Void ticket (for document requirements), in Rupiah */
   voidTicketIdr: number;
+  /** Visa Entry Student processed in Jakarta, shipping the passport back included */
+  studentVisaIdr: number;
 };
 
 export type Testimonial = { name: string; info: string; text: string };
@@ -61,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = 500 points = Rp50.000.
   points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 500, pointValueIdr: 100 },
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
-  offers: { voidTicketIdr: 200_000 },
+  offers: { voidTicketIdr: 200_000, studentVisaIdr: 1_300_000 },
   proof: { travelersBefore: 0, testimonials: [] },
 };
 

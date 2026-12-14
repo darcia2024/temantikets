@@ -7,6 +7,7 @@ import { audit, UserError } from "./action";
 import { saveUploads, type FileTarget } from "./files";
 import { str } from "./form";
 import { parseAmount } from "./money";
+import { targetIs, type PayTarget } from "./payments";
 import { pushToOwner } from "./push";
 
 /** Error with a fixed public message key (see public-flash.tsx). */
@@ -52,7 +53,9 @@ export async function saveCustomerUploads(
   }
 }
 
-type Order = { id: number; code: string; status: string; kind: "booking" | "voa" };
+type Order = { id: number; code: string; status: string; kind: "booking" | "voa" | "student" };
+
+const adminPath = { booking: "tiket", voa: "voa", student: "visa-student" };
 
 /** A customer (member area or pay link) sends a transfer receipt for the owner to check. */
 export async function submitProof(order: Order, formData: FormData, source: "member" | "link", actor: string): Promise<void> {
@@ -62,13 +65,17 @@ export async function submitProof(order: Order, formData: FormData, source: "mem
   const currency = (str(formData, "currency") ?? "IDR") as Currency;
   if (!CURRENCIES.includes(currency)) failPublic("nominal");
   const db = await getDb();
-  const target = order.kind === "booking" ? { bookingId: order.id } : { voaId: order.id };
-  const targetCol = order.kind === "booking" ? schema.paymentProofs.bookingId : schema.paymentProofs.voaId;
+  const target: PayTarget =
+    order.kind === "booking"
+      ? { bookingId: order.id }
+      : order.kind === "student"
+        ? { studentVisaId: order.id }
+        : { voaId: order.id };
   // Keeps an open link from being used to flood the database.
   const [pending] = await db
     .select({ n: count() })
     .from(schema.paymentProofs)
-    .where(and(eq(targetCol, order.id), eq(schema.paymentProofs.status, "menunggu")));
+    .where(and(targetIs(schema.paymentProofs, target), eq(schema.paymentProofs.status, "menunggu")));
   if (pending.n >= 3) failPublic("antre");
   const file = formData.get("bukti");
   if (!(file instanceof File) || file.size === 0) failPublic("bukti");
@@ -89,7 +96,7 @@ export async function submitProof(order: Order, formData: FormData, source: "mem
   await pushToOwner({
     title: "Bukti transfer masuk",
     body: `${order.code}: ${currency} ${amount!.toLocaleString("id-ID")}`,
-    url: order.kind === "booking" ? `/admin/tiket/${order.id}` : `/admin/voa/${order.id}`,
+    url: `/admin/${adminPath[order.kind]}/${order.id}`,
     tag: `proof-${proof.id}`,
   }).catch(() => 0);
 }

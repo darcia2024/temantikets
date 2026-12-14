@@ -8,13 +8,14 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
  * Order codes people can read out loud:
  *   TIKET-DES26-007-K7PM   tiket pesawat, Desember 2026, order ke-7 bulan itu
  *   VOA-DES26-003-R4XA     Visa on Arrival Mesir
+ *   STUDENT-DES26-002-H8QT Visa Entry Student
  *   REQ-DES26-012          request dari website
  * The random ending keeps the public Lacak page from being browsed by counting up.
  * Requests have no public page, so they do without it.
  * Codes without the ending and older random codes (TT-2611-9JRU, VOA-2611-6L54,
  * RQ-2611-4M53) stay valid.
  */
-export type CodeKind = "TIKET" | "VOA" | "REQ";
+export type CodeKind = "TIKET" | "VOA" | "STUDENT" | "REQ";
 
 const MONTHS = [
   "JAN",
@@ -46,6 +47,7 @@ export function codePrefix(kind: CodeKind, now = new Date()): string {
 const table = {
   TIKET: schema.bookings,
   VOA: schema.voaOrders,
+  STUDENT: schema.studentVisas,
   REQ: schema.ticketRequests,
 } as const;
 
@@ -92,6 +94,7 @@ export const ORDER_CODE = {
   tiket:
     /^(TIKET-[A-Z]{3}\d{2}-\d{3,}(?:D|-[A-Z0-9]{4})?|TT-\d{4}-[A-Z0-9]{4})$/,
   voa: /^(VOA-[A-Z]{3}\d{2}-\d{3,}(?:D|-[A-Z0-9]{4})?|VOA-\d{4}-[A-Z0-9]{4})$/,
+  student: /^STUDENT-[A-Z]{3}\d{2}-\d{3,}-[A-Z0-9]{4}$/,
   request: /^(REQ-[A-Z]{3}\d{2}-\d{3,}D?|RQ-\d{4}-[A-Z0-9]{4})$/,
 };
 

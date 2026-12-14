@@ -473,8 +473,8 @@ export function SearchBox({
               </button>
             </div>
             <p className="mt-4 text-sm text-ink/65">
-              Untuk yang sudah pesan Visa on Arrival Mesir atau tiketnya sudah
-              issued. Punya akun?{" "}
+              Untuk yang sudah pesan Visa on Arrival Mesir, Visa Entry Student,
+              atau tiketnya sudah issued. Punya akun?{" "}
               <a href="/akun" className="font-medium text-brand-700 underline">
                 Buka Akun saya
               </a>

@@ -8,6 +8,7 @@ import {
   fmtDepart,
   TZ_CAIRO,
 } from "@/lib/time";
+import { STUDENT_VISA_NAME, visaEstimate } from "@/lib/student-visa";
 import { waLink } from "@/lib/wa";
 import { FlightsToCairo } from "./flights";
 import { FlatCard, LacakFrame } from "./frame";
@@ -88,8 +89,60 @@ const STEP_INFO: Record<string, StepInfo> = {
   },
 };
 
+// Visa Entry Student shares some status names with the other services, so it has its own texts.
+const STUDENT_INFO: Record<string, StepInfo> = {
+  konfirmasi: {
+    turn: "Kirim berkasmu.",
+    now: "Order kamu sudah tercatat. Cukup kirim filenya lewat WhatsApp, nanti kami cek.",
+    cta: { label: "Kirim lewat WhatsApp", ask: "saya mau kirim berkas untuk" },
+  },
+  berkas: {
+    turn: "Saatnya bayar.",
+    now: "Berkas sudah lengkap dan kami cek.",
+    todo: "Selesaikan pembayaran supaya berkasnya bisa kami masukkan.",
+    cta: { label: "Bayar lewat WhatsApp", ask: "saya mau bayar order" },
+  },
+  dibayar: {
+    turn: "Giliran kami bekerja.",
+    now: "Pembayaran sudah diterima. Berkas kami masukkan di hari Senin sampai Kamis.",
+    todo: "Tidak perlu apa-apa dulu. Kami kabari lewat WhatsApp begitu berkasnya masuk.",
+  },
+  diproses: {
+    turn: "Visamu sedang diproses.",
+    now: "Berkas sudah masuk di Jakarta. Kalau berkasnya aman, biasanya jadi dalam kurang lebih 1 minggu.",
+    todo: "Tidak perlu apa-apa dulu. Kalau ada kendala, kami langsung kabari.",
+  },
+  visa_jadi: {
+    turn: "Paspormu siap dikirim.",
+    now: "Alhamdulillah, visamu sudah jadi.",
+    todo: "Pastikan alamat pengirimannya sudah benar.",
+    cta: { label: "Konfirmasi alamat", ask: "saya mau konfirmasi alamat untuk" },
+  },
+  dikirim: {
+    turn: "Paspor dalam perjalanan.",
+    now: "Paspor dan visamu sudah kami serahkan ke kurir.",
+    todo: "Cek posisi paketnya dengan nomor resi, lalu kabari kami kalau sudah sampai.",
+    cta: { label: "Paspor sudah sampai", ask: "paspor saya sudah sampai, order" },
+  },
+  selesai: {
+    turn: "Terima kasih!",
+    now: "Paspor dan visamu sudah sampai. Semoga lancar kuliahnya.",
+  },
+  batal: STEP_INFO.batal,
+};
+const ISSUE_INFO: StepInfo = {
+  turn: "Ada yang perlu dibereskan.",
+  now: "Ada kendala di pengurusan visamu. Detailnya kami kirim lewat WhatsApp.",
+  todo: "Balas pesan dari tim Temantiket supaya prosesnya bisa lanjut.",
+  cta: { label: "Chat tim Temantiket", ask: "saya mau tanya kendala order" },
+};
+
 /** Expected date for a step that has not happened yet, when we can tell. */
 function eta(r: LacakResult, key: string): string | null {
+  if (r.student)
+    return key === "visa_jadi" && r.student.submittedAt
+      ? `Perkiraan sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt)))}`
+      : null;
   if (r.kind !== "voa") return null;
   if (key === "otb_terbit" && r.dpAt) {
     const from = new Date(r.dpAt);
@@ -116,7 +169,9 @@ export default async function LacakPage({
         <FlatCard title="Cek lagi kodenya" className="max-w-2xl">
           <p className="leading-relaxed text-ink/75">
             Kode ada di pesan WhatsApp dari Temantiket, contohnya{" "}
-            <b className="font-semibold text-ink">VOA-DES26-003-R4XA</b> atau{" "}
+            <b className="font-semibold text-ink">VOA-DES26-003-R4XA</b>,{" "}
+            <b className="font-semibold text-ink">STUDENT-DES26-001-M4QT</b>,
+            atau{" "}
             <b className="font-semibold text-ink">TIKET-DES26-007-K7PM</b>. Tiket
             yang belum issued belum bisa dilacak.
           </p>
@@ -135,19 +190,44 @@ export default async function LacakPage({
   const doneCount = r.steps.filter((s) => s.done).length;
   // The last step ("selesai") is the current step once the order is done, so check the status too.
   const finished = doneCount === total || r.status === "selesai";
-  const info = STEP_INFO[r.status];
+  const info = r.student
+    ? r.student.issue
+      ? ISSUE_INFO
+      : STUDENT_INFO[r.status]
+    : STEP_INFO[r.status];
   const docs =
     r.status === "konfirmasi" && r.docs
       ? [
           { label: "Foto paspor, berlaku min. 6 bulan", ok: r.docs.passport },
           { label: "Tiket masuk & keluar Mesir", ok: r.docs.ticket },
         ]
-      : null;
+      : r.status === "konfirmasi" && r.student && !r.student.issue
+        ? r.student.papers
+        : null;
   const wa = (ask: string) =>
     waLink(OWNER_WA(), `Assalamualaikum Temantiket, ${ask} ${r.code}.`);
 
-  const detail =
-    r.kind === "tiket"
+  const detail = r.student
+    ? [
+        ...(r.student.submittedAt
+          ? [{ l: "Berkas masuk", v: fmtDate(new Date(r.student.submittedAt)) }]
+          : []),
+        ...(r.status === "diproses" && r.student.submittedAt
+          ? [
+              {
+                l: "Perkiraan jadi",
+                v: `Sekitar ${fmtDate(visaEstimate(new Date(r.student.submittedAt)))}`,
+              },
+            ]
+          : []),
+        ...(r.student.trackingNo
+          ? [
+              { l: "Kurir", v: r.student.courier ?? "-" },
+              { l: "Nomor resi", v: r.student.trackingNo },
+            ]
+          : []),
+      ]
+    : r.kind === "tiket"
       ? [
           { l: "Rute", v: r.route?.replace("-", " → ") ?? "-" },
           { l: "Maskapai", v: r.airline ?? "-" },
@@ -171,7 +251,11 @@ export default async function LacakPage({
         ];
   const summary = [
     ...(r.holder ? [{ l: "Atas nama", v: r.holder }] : []),
-    ...(r.pax > 0 ? [{ l: "Penumpang", v: `${r.pax} orang` }] : []),
+    ...(r.student
+      ? r.people.map((v) => ({ l: "Pemohon", v }))
+      : r.pax > 0
+        ? [{ l: "Penumpang", v: `${r.pax} orang` }]
+        : []),
     ...detail,
   ];
 
@@ -179,7 +263,11 @@ export default async function LacakPage({
     <LacakFrame
       kicker={
         <>
-          {r.kind === "tiket" ? "Tiket pesawat" : "Visa on Arrival Mesir"}
+          {r.kind === "tiket"
+            ? "Tiket pesawat"
+            : r.student
+              ? STUDENT_VISA_NAME
+              : "Visa on Arrival Mesir"}
           <span className="mx-2 hidden text-white/60 sm:inline" aria-hidden>
             /
           </span>
@@ -280,7 +368,11 @@ export default async function LacakPage({
                 href="/akun"
                 className={`${button} bg-brand-300 text-navy hover:bg-brand-200`}
               >
-                {r.kind === "tiket" ? "Lihat e-ticket" : "Lihat tagihan & OTB"}
+                {r.kind === "tiket"
+                  ? "Lihat e-ticket"
+                  : r.student
+                    ? "Lihat di akun saya"
+                    : "Lihat tagihan & OTB"}
               </Link>
               <a
                 href={wa("saya mau tanya order")}
@@ -377,14 +469,14 @@ export default async function LacakPage({
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                 <span>
                   <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
-                    Penumpang & penerbangan
+                    {r.student ? "Data pemohon" : "Penumpang & penerbangan"}
                   </span>
                   {r.people.map((name, i) => (
                     <span
                       key={`${name}-${i}`}
                       className="mt-1 block text-ink/80"
                     >
-                      {i + 1}. {name}
+                      {r.student ? name : `${i + 1}. ${name}`}
                     </span>
                   ))}
                 </span>
@@ -392,7 +484,7 @@ export default async function LacakPage({
                   <Icon name="chevron" />
                 </span>
               </summary>
-              <LacakPassengers code={r.code} />
+              <LacakPassengers code={r.code} flights={!r.student} />
             </details>
           )}
         </div>

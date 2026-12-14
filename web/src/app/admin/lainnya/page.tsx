@@ -255,6 +255,14 @@ export default async function MorePage({
                 defaultValue={settings.offers.voidTicketIdr}
               />
             </Field>
+            <Field label="Visa Entry Student (Rp, sudah ongkir)">
+              <Input
+                name="studentVisaIdr"
+                inputMode="numeric"
+                required
+                defaultValue={settings.offers.studentVisaIdr}
+              />
+            </Field>
             <Field label="Komisi agen: tiket sekali jalan (Rp/penumpang)">
               <Input
                 name="ticketOnewayIdr"

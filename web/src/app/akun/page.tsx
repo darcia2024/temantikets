@@ -11,7 +11,12 @@ import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
-import { bookingStatusMeta, voaStatusMeta } from "@/lib/status";
+import {
+  bookingStatusMeta,
+  studentVisaStatusMeta,
+  voaStatusMeta,
+} from "@/lib/status";
+import { STUDENT_VISA_DOCS } from "@/lib/student-visa";
 import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
 import { appUrl } from "@/lib/wa";
@@ -22,6 +27,7 @@ export const metadata = { title: "Akun saya" };
 
 const DONE_BOOKING = ["selesai", "batal"];
 const DONE_VOA = ["selesai", "batal"];
+const DONE_STUDENT = ["selesai", "batal"];
 
 type FileRow = {
   kind: string;
@@ -114,6 +120,30 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       .orderBy(desc(schema.voaOrders.createdAt)),
     pointBalance(me.id),
   ]);
+  const students = await db
+    .select({ s: schema.studentVisas, name: schema.passengers.fullName })
+    .from(schema.studentVisas)
+    .innerJoin(
+      schema.passengers,
+      eq(schema.passengers.id, schema.studentVisas.passengerId),
+    )
+    .where(eq(schema.studentVisas.customerId, me.id))
+    .orderBy(desc(schema.studentVisas.createdAt));
+  const activeStudents = await Promise.all(
+    students
+      .filter(({ s }) => !DONE_STUDENT.includes(s.status))
+      .map(async ({ s, name }) => {
+        const bal = await orderBalance({ studentVisaId: s.id }, settings);
+        const unpaid = s.status === "berkas" && bal.due != null && bal.due > 0;
+        return {
+          s,
+          name,
+          bal,
+          token: unpaid ? await ensurePayToken({ studentVisaId: s.id }) : null,
+          news: await orderUpdates("student", s.id, { publicOnly: true }),
+        };
+      }),
+  );
   const bookingIds = bookings.map((b) => b.id);
   const voaIds = voas.map((v) => v.id);
   const fileCols = {
@@ -158,6 +188,14 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         code: v.code,
         title: `VOA · ${v.pax} orang`,
         label: voaStatusMeta[v.status].label,
+      })),
+    ...students
+      .filter(({ s }) => DONE_STUDENT.includes(s.status))
+      .map(({ s, name }) => ({
+        key: `s${s.id}`,
+        code: s.code,
+        title: `Visa Entry Student, ${name}`,
+        label: studentVisaStatusMeta[s.status].label,
       })),
   ];
 
@@ -415,6 +453,72 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             );
           })}
         </div>
+      )}
+
+      {activeStudents.length > 0 && (
+        <>
+          <SectionHeading>Visa Entry Student</SectionHeading>
+          <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
+            {activeStudents.map(({ s, name, bal, token, news }) => (
+              <Panel key={s.id}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold leading-tight sm:text-lg">{name}</p>
+                    <p className="text-sm text-ink/75">{s.code}</p>
+                  </div>
+                  <Badge tone={studentVisaStatusMeta[s.status].tone}>
+                    {studentVisaStatusMeta[s.status].public}
+                  </Badge>
+                </div>
+                {s.issue && (
+                  <p className="mt-2 text-sm font-semibold text-red-700">
+                    Ada kendala. Cek pesan WhatsApp dari tim Temantiket.
+                  </p>
+                )}
+                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm sm:mt-4">
+                  {STUDENT_VISA_DOCS.map((d) => (
+                    <li
+                      key={d.field}
+                      className={`flex items-center gap-2 ${s[d.field] ? "" : "text-ink/65"}`}
+                    >
+                      <span
+                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${s[d.field] ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
+                      >
+                        {s[d.field] && <Check size={10} />}
+                      </span>
+                      {d.label} {s[d.field] ? "diterima" : "belum"}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-sm text-ink/80">
+                  Total {fmtMoney(bal.total, "IDR")} ·{" "}
+                  {bal.due === 0 ? "Lunas" : `sisa ${fmtMoney(bal.due, "IDR")}`}
+                </p>
+                {s.trackingNo && (
+                  <p className="mt-1 text-sm">
+                    Paspor dikirim lewat {s.courier}, resi{" "}
+                    <span className="font-semibold">{s.trackingNo}</span>
+                  </p>
+                )}
+                <News items={news} />
+                {token && (
+                  <PayLinks
+                    token={token}
+                    due={bal.due}
+                    currency="IDR"
+                    parentWa={me.waParent}
+                  />
+                )}
+                <Link
+                  href={`/lacak/${s.code}`}
+                  className="mt-3 inline-block text-sm font-semibold text-brand-600 underline"
+                >
+                  Lihat status lengkap
+                </Link>
+              </Panel>
+            ))}
+          </div>
+        </>
       )}
 
       {history.length > 0 && (

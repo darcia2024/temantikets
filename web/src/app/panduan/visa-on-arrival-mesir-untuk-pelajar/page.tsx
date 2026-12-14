@@ -85,6 +85,11 @@ const sections = ({ voaTiers }: Settings): GuideSection[] => [
             wajib. Kalau kamu baru mau mulai kuliah, tanyakan dulu ke kami.
           </li>
         </ul>
+        <p>
+          Sudah punya tadaruj dirasi yang dilegalisir? Visamu juga bisa diurus
+          di Jakarta sebelum berangkat lewat{" "}
+          <Link href="/visa-student">Visa Entry Student</Link>.
+        </p>
       </>
     ),
   },

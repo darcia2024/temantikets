@@ -45,6 +45,11 @@ const sections = (wa: string): LegalSection[] => [
             dan pendampingan Mandub saat kamu tiba di Kairo.
           </li>
           <li>
+            <strong>Visa Entry Student.</strong> Kami memasukkan berkasmu di
+            Jakarta, memantau prosesnya, lalu mengirim paspor ke alamat yang
+            kamu berikan. Waktu kurang lebih 1 minggu adalah perkiraan.
+          </li>
+          <li>
             <strong>Tiket void.</strong> Tiket diterbitkan atas namamu lalu
             dibatalkan. Tiket ini hanya untuk kebutuhan dokumen dan tidak bisa
             dipakai terbang.
@@ -70,7 +75,7 @@ const sections = (wa: string): LegalSection[] => [
         <ul>
           <li>Paspor harus berlaku minimal 6 bulan.</li>
           <li>
-            Pengajuan visa paling lambat H-{VISA_NOTICE_DAYS} sebelum tiba di
+            Pengajuan Visa on Arrival paling lambat H-{VISA_NOTICE_DAYS} sebelum tiba di
             Mesir (hari kalender, waktu Kairo), dengan dokumen lengkap.
           </li>
           <li>
@@ -93,13 +98,17 @@ const sections = (wa: string): LegalSection[] => [
             kirim. Lewat dari itu, kursi bisa lepas dan harganya bisa berubah.
           </li>
           <li>
-            Visa dibayar dalam Rupiah dengan DP 50%. Sisanya dilunasi setelah OK
+            Visa on Arrival dibayar dalam Rupiah dengan DP 50%. Sisanya dilunasi setelah OK
             to Board terbit.
           </li>
           <li>
-            Tarif visa kami all in: sudah mencakup biaya visa, OK to Board, dan
+            Tarif Visa on Arrival kami all in: sudah mencakup biaya visa, OK to Board, dan
             pendampingan Mandub. Semua pembayaran ke Temantiket, tidak ada
             biaya visa yang perlu kamu bayar lagi di Bandara Kairo.
+          </li>
+          <li>
+            Visa Entry Student dibayar penuh setelah berkas lengkap dan sebelum
+            berkas dimasukkan. Harganya sudah termasuk ongkos kirim paspor.
           </li>
           <li>
             Tiket pesawat dibayar dengan transfer Rupiah, atau tunai Pound Mesir
