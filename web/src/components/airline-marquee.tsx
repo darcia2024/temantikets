@@ -50,7 +50,7 @@ export function AirlineMarquee({ className = "" }: { className?: string }) {
                       alt={copy === 0 ? name : ""}
                       width={240}
                       height={80}
-                      loading="lazy"
+                      // Not lazy: tiles sliding in from outside the strip showed up blank.
                       className="h-10 w-auto max-w-full object-contain"
                     />
                   </li>

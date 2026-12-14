@@ -9,6 +9,7 @@ import { SearchBox } from "@/components/search-box";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { TabCard } from "@/components/tab-card";
+import { VOA_STEPS, VoaProcess } from "@/components/voa-process";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import {
@@ -155,13 +156,6 @@ const ticketSteps = [
     title: "Bayar, lalu tiket terbit",
     body: "Transfer Rupiah atau tunai Pound Mesir di Kairo. E-ticket PDF dikirim ke WhatsApp dan tersimpan di akunmu.",
   },
-];
-
-const voaSteps = [
-  { when: "Paling lambat H-5", title: "Ajukan visa, kirim dokumen & DP 50%" },
-  { when: "3-4 hari kerja", title: "OK to Board terbit" },
-  { when: "Sebelum berangkat", title: "Pelunasan" },
-  { when: "Tiba di Kairo", title: "Dijemput Mandub di gate" },
 ];
 
 const faqs = [
@@ -721,23 +715,11 @@ export default async function Home() {
                   kedatangan, mendampingi proses imigrasi, dan menemanimu sampai keluar.
                 </p>
               </div>
-              <div className="mt-8 flex flex-wrap gap-2">
-                {[
-                  "OK to Board",
-                  "DP 50%",
-                  "Mandub di gate",
-                  "Lacak online",
-                ].map((t, i) => (
-                  <span
-                    key={t}
-                    className={`rounded-full px-4 py-2 text-sm ${i === 0 ? "bg-white font-medium text-ink" : "bg-white/10 text-white/90 ring-1 ring-white/15"}`}
-                  >
-                    {t}
-                  </span>
-                ))}
+              <div className="mt-8">
+                <VoaProcess />
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white p-4 text-ink sm:flex-row sm:items-center sm:gap-5 sm:px-5">
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-white p-4 text-ink sm:flex-row sm:items-center sm:gap-5 sm:px-5">
                 <p className="text-sm font-semibold sm:shrink-0">
                   Semua maskapai:
                 </p>
@@ -791,15 +773,15 @@ export default async function Home() {
                     </span>
                   </div>
                   <ol className="mt-6 space-y-0">
-                    {voaSteps.map((s, i) => {
-                      const done = i < 2;
-                      const current = i === 2;
+                    {VOA_STEPS.map((s, i) => {
+                      const done = i < 3;
+                      const current = i === 3;
                       return (
                         <li
                           key={s.title}
                           className="relative flex gap-4 pb-5 last:pb-0"
                         >
-                          {i < voaSteps.length - 1 && (
+                          {i < VOA_STEPS.length - 1 && (
                             <span
                               className={`absolute left-[13px] top-7 h-[calc(100%-20px)] w-0.5 ${done ? "bg-emerald-400" : "bg-ink/10"}`}
                             />
