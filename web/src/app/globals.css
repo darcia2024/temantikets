@@ -326,7 +326,7 @@ html {
 }
 .public-app .field {
   min-height: 3.25rem;
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   --tw-ring-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
 }
 @media (width < 40rem) {
@@ -510,4 +510,12 @@ textarea {
     linear-gradient(currentColor 0 0) 0 0 / 14px 14px no-repeat,
     linear-gradient(currentColor 0 0) 14px 14px / 14px 14px no-repeat,
     linear-gradient(currentColor 0 0) 0 28px / 14px 14px no-repeat;
+}
+
+/* Customer pages: an empty list is a plain line of text, not a dashed box (admin keeps the box). */
+.public-app .empty-note {
+  border: 0;
+  border-radius: 0;
+  padding: 0.75rem 0 0;
+  text-align: left;
 }

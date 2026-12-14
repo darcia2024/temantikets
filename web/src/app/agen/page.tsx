@@ -118,19 +118,21 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
       ]}
       photo="skyline"
     >
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-        {perks.map((p, i) => (
-          <div
+      <ul className="divide-y divide-ink/15 border-b border-ink/15 sm:grid sm:grid-cols-3 sm:gap-10 sm:divide-y-0 sm:pb-10">
+        {perks.map((p) => (
+          <li
             key={p.l}
-            className={`rounded-2xl p-3 text-navy sm:rounded-3xl sm:p-7 ${["bg-brand-300", "bg-brand-200", "bg-brand-100"][i]}`}
+            className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 sm:block sm:py-0"
           >
-            <p className="text-[1.0625rem] font-bold tracking-[-0.03em] sm:text-3xl sm:tracking-[-0.022em]">{p.v}</p>
-            <p className="mt-0.5 text-xs leading-snug sm:mt-1 sm:text-sm">{p.l}</p>
-          </div>
+            <p className="order-last whitespace-nowrap text-lg font-bold tracking-[-0.022em] sm:text-4xl">
+              {p.v}
+            </p>
+            <p className="text-sm text-ink/75 sm:mt-1 sm:text-base">{p.l}</p>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <div className="mt-2 grid gap-2 sm:mt-5 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-7 grid grid-cols-1 gap-6 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-20">
         <div>
           <PublicFlash sp={sp} />
           <Panel
@@ -185,13 +187,13 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
               <SubmitButton className="w-full">Daftar jadi agen</SubmitButton>
             </form>
           </Panel>
-          <p className="my-2 flex items-start gap-2 px-2 sm:mb-0 sm:mt-4 sm:px-1 text-xs leading-relaxed text-ink/65">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-ink/65">
             <Icon name="shield" size={16} />
             Komisi dibayar Temantiket, bukan dari customer. Komisi tiket yang
             direfund ditarik kembali.
           </p>
         </div>
-        <aside className="space-y-2 sm:space-y-5">
+        <aside className="max-lg:border-t max-lg:border-ink/15 max-lg:pt-5">
           <Panel title="Cara kerjanya">
             <Steps
               items={[

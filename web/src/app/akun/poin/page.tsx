@@ -44,7 +44,7 @@ export default async function PoinPage() {
       <h1 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
         Poin
       </h1>
-      <Panel className="mt-2 text-center text-navy sm:mt-4">
+      <Panel className="mt-1 border-t-0 pt-0 text-navy sm:mt-3 sm:pt-0">
         <p className="text-sm text-ink/75">Poin kamu</p>
         <p className="text-4xl font-bold leading-tight tracking-[-0.022em] sm:text-6xl">
           {balance.toLocaleString("id-ID")}
@@ -59,14 +59,14 @@ export default async function PoinPage() {
       </Panel>
 
       <SectionHeading>Ajak teman</SectionHeading>
-      <Panel className="space-y-3">
+      <Panel className="space-y-3 pt-4 sm:pt-6">
         <p className="text-sm text-ink/80">
           Teman yang pesan pakai kodemu: kamu dapat{" "}
           <span className="font-semibold">{rules.referralBonus} poin</span> (
           {fmtMoney(rules.referralBonus * rules.pointValueIdr, "IDR")}) setelah
           order pertamanya jadi.
         </p>
-        <div className="rounded-2xl bg-brand-100 p-3 text-center sm:p-4">
+        <div>
           <p className="text-xs text-ink/65">Kode ajakan kamu</p>
           <p className="text-2xl font-bold tracking-wide tabular-nums text-brand-700">
             {code}
@@ -76,7 +76,7 @@ export default async function PoinPage() {
           href={share}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${btn.wa} w-full`}
+          className={`${btn.wa} w-full sm:w-auto`}
         >
           Bagikan lewat WhatsApp
         </a>
@@ -86,7 +86,7 @@ export default async function PoinPage() {
       </Panel>
 
       <SectionHeading>Cara dapat poin</SectionHeading>
-      <Panel className="space-y-1 text-sm text-ink/80">
+      <Panel className="space-y-1 pt-4 text-sm text-ink/80 sm:pt-6">
         <p>
           • Tiket pesawat: poin dihitung dari nilai pesanan, masuk saat tiket
           issued.
@@ -105,11 +105,11 @@ export default async function PoinPage() {
           Belum ada poin. Poin masuk otomatis setelah order selesai diproses.
         </Empty>
       ) : (
-        <Panel className="divide-y divide-ink/10 p-0">
+        <Panel className="divide-y divide-ink/15 border-b p-0">
           {history.map((h) => (
             <div
               key={h.id}
-              className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
+              className="flex items-center justify-between gap-3 py-3 text-sm sm:py-4"
             >
               <div>
                 <p className="font-medium">

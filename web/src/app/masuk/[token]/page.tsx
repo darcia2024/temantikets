@@ -61,7 +61,7 @@ export default async function MasukPage({
           ].map((x) => (
             <li
               key={x.t}
-              className="flex items-center gap-3 rounded-2xl bg-canvas p-3 text-sm"
+              className="flex items-center gap-3 py-1 text-sm"
             >
               <span className="text-brand-700">
                 <Icon name={x.icon} />

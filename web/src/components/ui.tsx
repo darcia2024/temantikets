@@ -210,7 +210,7 @@ export function Textarea(props: ComponentProps<"textarea">) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-3xl border border-dashed border-ink/15 p-4 text-center sm:p-6 text-sm text-ink/65">
+    <p className="empty-note rounded-3xl border border-dashed border-ink/15 p-4 text-center sm:p-6 text-sm text-ink/65">
       {children}
     </p>
   );

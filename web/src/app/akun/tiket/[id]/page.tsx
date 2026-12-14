@@ -43,7 +43,7 @@ function Leg({ s, airline }: { s: FlightSegment; airline: string | null }) {
   );
   const nextDay = s.arrive.slice(0, 10) !== s.depart.slice(0, 10);
   return (
-    <div className="rounded-3xl bg-white p-4 sm:px-7 sm:py-5">
+    <div className="py-3 sm:py-4">
       <div className="flex items-center justify-between gap-2 text-xs text-ink/65">
         <span className="font-medium text-ink/80">
           {s.airline || airline || "Penerbangan"} · {s.flightNo}
@@ -149,7 +149,7 @@ export default async function ItineraryPage({
       </div>
 
       {/* Ticket header, boarding-pass style */}
-      <div className="overflow-hidden rounded-3xl bg-white">
+      <div className="overflow-hidden rounded-xl bg-white ring-1 ring-ink/20">
         <div className="bg-ocean p-4 text-white sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -188,8 +188,8 @@ export default async function ItineraryPage({
         </div>
         {/* Perforation */}
         <div className="relative h-0 border-t-2 border-dashed border-ink/10">
-          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
-          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
+          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-white ring-1 ring-ink/20" />
+          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-white ring-1 ring-ink/20" />
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 p-4 sm:grid-cols-4 sm:gap-4 sm:p-7">
           {[
@@ -245,7 +245,7 @@ export default async function ItineraryPage({
                   </span>
                 )}
               </div>
-              <div className="space-y-2">
+              <div className="border-y border-ink/15">
                 {trip.map((s, i) => {
                   const next = trip[i + 1];
                   const layover = next
@@ -258,9 +258,9 @@ export default async function ItineraryPage({
                     <div key={i}>
                       <Leg s={s} airline={b.airline} />
                       {next && (
-                        <div className="my-2 flex items-center gap-2 px-4 text-xs text-amber-800">
+                        <div className="flex items-center gap-2 text-xs text-amber-800">
                           <span className="h-px flex-1 border-t border-dashed border-amber-300" />
-                          <span className="rounded-full bg-amber-50 px-3 py-1 font-medium ring-1 ring-amber-200">
+                          <span className="font-medium">
                             Transit di {airportCity(s.to)}
                             {layover ? ` · ${layover}` : ""}
                             {next.from !== s.to
@@ -281,11 +281,11 @@ export default async function ItineraryPage({
 
       {/* Passengers */}
       <SectionHeading>Penumpang</SectionHeading>
-      <Panel className="divide-y divide-ink/10 p-0">
+      <Panel className="divide-y divide-ink/15 border-b p-0">
         {(pax.length ? pax : [{ fullName: me.name }]).map((p, i) => (
           <div
             key={i}
-            className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
+            className="flex items-center justify-between gap-3 py-3 text-sm sm:py-4"
           >
             <div className="min-w-0">
               <p className="truncate font-medium uppercase">{p.fullName}</p>
@@ -300,7 +300,7 @@ export default async function ItineraryPage({
       </Panel>
 
       {/* Documents and tips */}
-      <div className="mt-2 grid gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3">
+      <div className="mt-7 grid gap-5 sm:mt-10 sm:grid-cols-2 sm:gap-14 [&>section]:border-t-0 [&>section]:py-0">
         <Panel>
           <p className="flex items-center gap-2 font-semibold">
             <Icon name="doc" size={18} />
@@ -341,7 +341,7 @@ export default async function ItineraryPage({
           </ul>
         </Panel>
       </div>
-      <p className="mt-4 text-center text-xs text-ink/60">
+      <p className="mt-6 text-xs text-ink/65">
         Jam penerbangan dalam waktu lokal bandara masing-masing. Perubahan
         jadwal dari maskapai akan kami kabarkan lewat WhatsApp.
       </p>

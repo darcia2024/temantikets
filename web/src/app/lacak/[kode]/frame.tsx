@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { waLink } from "@/lib/wa";
 
-/** Order page frame: flat colour band with a very heavy headline, flat cards below it. */
+/** Order page frame: full-width colour band with the status, then plain content on white. */
 export function LacakFrame({
   kicker,
   title,
@@ -19,9 +19,9 @@ export function LacakFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-canvas text-base text-ink">
-      <div className="p-2 sm:p-3">
-        <header className="rounded-[28px] bg-ocean text-white">
+    <div className="min-h-dvh bg-white text-base text-ink">
+      <div>
+        <header className="bg-ocean text-white">
           <SiteNav
             logo={<Logo tone="white" size={28} />}
             waHref={waLink(
@@ -40,7 +40,7 @@ export function LacakFrame({
           </div>
         </header>
       </div>
-      <main className="mx-auto max-w-6xl px-2 sm:mt-3 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-24 sm:pt-10">
         {children}
       </main>
       <SiteFooter />
@@ -48,7 +48,7 @@ export function LacakFrame({
   );
 }
 
-/** Flat white card: no shadow, no outline. The page background does the separating. */
+/** A block with a rule above it, no box. */
 export function FlatCard({
   title,
   children,
@@ -59,7 +59,7 @@ export function FlatCard({
   className?: string;
 }) {
   return (
-    <section className={`rounded-3xl bg-white p-4 sm:p-7 ${className}`}>
+    <section className={`border-t border-ink/15 pt-5 sm:pt-7 ${className}`}>
       {title && (
         <h2 className="mb-3 text-lg font-bold tracking-[-0.022em] sm:mb-5 sm:text-2xl sm:tracking-[-0.03em]">{title}</h2>
       )}

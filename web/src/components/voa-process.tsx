@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-/** The visa process, in order. The tracking mockup on the landing page reuses titles and timing. */
-export const VOA_STEPS = [
+/** The visa process, in order. */
+const VOA_STEPS = [
   {
     title: "Kirim dokumen",
     when: "Paling lambat H-5",
@@ -34,95 +34,71 @@ export const VOA_STEPS = [
   },
 ];
 
-/** `voidTicket`: shown when the void ticket service is on (price set in admin settings). */
+/**
+ * Sits directly on the blue visa band: numbers and rules, no cards.
+ * `voidTicket`: shown when the void ticket service is on (price set in admin settings).
+ */
 export function VoaProcess({
   voidTicket,
 }: {
   voidTicket?: { price: string; href: string };
 }) {
   return (
-    <div className="rounded-3xl bg-white p-4 text-ink sm:p-8">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="text-lg font-bold tracking-[-0.015em] sm:text-xl">
-          Cara urus visanya, 5 langkah
-        </h3>
-        <p className="text-sm text-ink/65">
-          Pengajuan paling lambat H-5 sebelum tiba di Mesir (waktu Kairo).
-        </p>
-      </div>
-      {/* Phone/tablet: a vertical timeline. Desktop: five columns, read left to right. */}
-      <ol className="mt-4 sm:mt-7 lg:grid lg:grid-cols-5 lg:gap-4">
+    <div className="mt-10 sm:mt-20">
+      <h3 className="font-semibold sm:text-xl">Cara urus visanya</h3>
+      {/* Phone: ruled list. Desktop: five columns, read left to right. */}
+      <ol className="mt-2 divide-y divide-white/25 border-t border-white/25 sm:mt-4 lg:grid lg:grid-cols-5 lg:gap-6 lg:divide-y-0 lg:border-t-0">
         {VOA_STEPS.map((s, i) => (
           <li
             key={s.title}
-            className="relative flex gap-3 pb-4 last:pb-0 sm:gap-4 sm:pb-7 lg:flex-col lg:gap-3 lg:pb-0"
+            className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3.5 sm:grid-cols-[3rem_minmax(0,1fr)] sm:py-5 lg:block lg:border-t lg:border-white/40"
           >
-            {i < VOA_STEPS.length - 1 && (
-              <span
-                aria-hidden
-                className="absolute bottom-1 left-[13px] top-8 sm:left-[17px] sm:top-10 w-0.5 bg-ink/10 lg:bottom-auto lg:left-11 lg:right-[-0.75rem] lg:top-[17px] lg:h-0.5 lg:w-auto"
-              />
-            )}
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy sm:h-9 sm:w-9 text-sm font-bold text-white">
+            <span className="font-bold text-brand-300 lg:text-3xl lg:tracking-[-0.03em]">
               {i + 1}
             </span>
-            <div className="min-w-0 lg:flex lg:flex-1 lg:flex-col">
-              {/* Phone: title and timing on one line, then one short text per side. */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 sm:block sm:pt-0">
-                <p className="font-semibold leading-snug">{s.title}</p>
-                <p className="self-start sm:mt-1.5">
-                  <span className="inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-900">
-                    {s.when}
-                  </span>
+            <div className="lg:mt-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 lg:block">
+                <p className="font-semibold leading-snug lg:text-lg">
+                  {s.title}
                 </p>
+                <p className="text-sm text-brand-200">{s.when}</p>
               </div>
-              <dl className="mt-1 space-y-1 text-sm sm:mt-3 sm:space-y-3 lg:flex lg:flex-1 lg:flex-col">
-                <div className="lg:flex-1">
-                  <dt className="sr-only text-xs font-semibold text-ink/55 sm:not-sr-only">
-                    Kamu
-                  </dt>
-                  <dd className="text-ink/85">{s.you}</dd>
-                </div>
-                <div className="sm:rounded-2xl sm:bg-canvas sm:p-3 lg:min-h-28">
-                  <dt className="inline text-sm font-semibold text-brand-700 sm:block sm:text-xs">
-                    Temantiket<span className="sm:hidden">: </span>
-                  </dt>
-                  <dd className="inline text-ink/65 sm:block sm:text-ink/85">
-                    {s.us}
-                  </dd>
-                </div>
-              </dl>
+              <p className="mt-1 text-sm text-white/90 lg:mt-3">{s.you}</p>
+              <p className="mt-1 text-sm text-white/75 lg:mt-3">
+                <span className="font-semibold text-white">Temantiket:</span>{" "}
+                {s.us}
+              </p>
             </div>
           </li>
         ))}
       </ol>
-      {voidTicket && (
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-brand-100 p-4 sm:mt-6 sm:gap-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-          <div className="max-w-2xl">
-            <p className="font-semibold">Belum punya tiket keluar Mesir?</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink/80">
-              Bisa pakai tiket void, dan kami yang buatkan. Tiket diterbitkan
-              atas namamu sebagai bukti tiket keluar, lalu dibatalkan, jadi
-              tidak bisa dipakai terbang. Harganya {voidTicket.price}.
-            </p>
-          </div>
-          <a
-            href={voidTicket.href}
-            className="inline-flex min-h-11 shrink-0 sm:min-h-12 items-center justify-center rounded-full bg-navy px-6 text-center font-semibold text-white transition duration-200 hover:bg-brand-900 active:scale-[0.97]"
+      <div className="grid gap-4 border-t border-white/25 pt-4 text-sm sm:pt-6 sm:text-base lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+        {voidTicket && (
+          <p className="max-w-2xl text-white/90">
+            <span className="font-semibold text-white">
+              Belum punya tiket keluar Mesir?
+            </span>{" "}
+            Bisa pakai tiket void, kami yang buatkan seharga {voidTicket.price}.
+            Tiketnya terbit atas namamu sebagai bukti tiket keluar, lalu
+            dibatalkan, jadi tidak bisa dipakai terbang.{" "}
+            <a
+              href={voidTicket.href}
+              className="font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4"
+            >
+              Pesan tiket void
+            </a>
+          </p>
+        )}
+        <p className="text-white/90">
+          Sudah punya kode order?{" "}
+          <Link
+            href="/lacak"
+            className="font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4"
           >
-            Pesan tiket void
-          </a>
-        </div>
-      )}
-      <p className="mt-4 text-sm text-ink/65 sm:mt-6">
-        Sudah punya kode order?{" "}
-        <Link
-          href="/lacak"
-          className="font-semibold text-brand-700 underline underline-offset-4"
-        >
-          Lacak statusnya
-        </Link>
-      </p>
+            Lacak statusnya
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

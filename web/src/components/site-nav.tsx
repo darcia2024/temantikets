@@ -63,14 +63,14 @@ export function SiteNav({
 
       <nav
         aria-label="Menu utama"
-        className="hidden items-center gap-0.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10 backdrop-blur lg:flex"
+        className="hidden items-center gap-7 lg:flex"
       >
         {LINKS.map((l) => (
           <Link
             key={l.href}
             href={l.href}
             aria-current={active(l.href) ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${active(l.href) ? "bg-white text-ink" : "text-white/90 hover:bg-white/10 hover:text-white"}`}
+            className={`whitespace-nowrap py-2 text-sm font-medium text-white decoration-2 underline-offset-8 hover:underline ${active(l.href) ? "underline" : ""}`}
           >
             {l.label}
           </Link>
@@ -81,26 +81,23 @@ export function SiteNav({
         <Link
           href="/akun"
           aria-label="Akun saya"
-          className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10 sm:px-4"
+          className="flex h-10 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-white transition hover:bg-white/10 sm:px-4"
         >
           <Svg d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
           <span className="hidden sm:inline">Akun saya</span>
         </Link>
         <Link
           href="/request"
-          className="hidden h-10 items-center gap-2 rounded-full bg-white pl-4 pr-1.5 text-sm font-medium text-ink transition hover:bg-brand-50 sm:flex"
+          className="hidden h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink transition hover:bg-brand-50 sm:flex"
         >
           Pesan tiket
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-white">
-            <Svg d="M5 12h14m-5-5 5 5-5 5" size={14} />
-          </span>
         </Link>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? "Tutup menu" : "Buka menu"}
-          className="grid h-10 w-10 place-items-center rounded-full text-white ring-1 ring-white/25 transition hover:bg-white/10 lg:hidden"
+          className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-white transition hover:bg-white/10 lg:hidden"
         >
           <Svg d={open ? "m6 6 12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} />
         </button>

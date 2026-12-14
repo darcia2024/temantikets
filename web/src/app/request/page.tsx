@@ -94,13 +94,13 @@ export default async function RequestPage({
       {sp.error && (
         <p
           role="alert"
-          className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-100"
+          className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-100"
         >
           Cek lagi nama, nomor WA, rute, dan tanggal.
         </p>
       )}
-      <div className="grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <form action={submitRequest} className="space-y-2 sm:space-y-5">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-20">
+        <form action={submitRequest} className="[&>input+section]:border-t-0 [&>input+section]:pt-0">
           <input
             type="text"
             name="website"
@@ -156,7 +156,7 @@ export default async function RequestPage({
                   ].map((r) => (
                     <label
                       key={r.v}
-                      className="cursor-pointer rounded-2xl px-3 py-2.5 ring-1 sm:px-4 sm:py-4 ring-ink/30 transition has-[:checked]:bg-brand-100 has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
+                      className="cursor-pointer rounded-xl px-3 py-2.5 ring-1 sm:px-4 sm:py-3.5 ring-ink/30 transition has-[:checked]:bg-brand-100 has-[:checked]:ring-2 has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -235,7 +235,7 @@ export default async function RequestPage({
                   ].map((p) => (
                     <label
                       key={p.v}
-                      className="grid min-h-11 cursor-pointer place-items-center rounded-2xl px-2 py-1.5 sm:min-h-12 sm:px-3 sm:py-2 text-center text-sm ring-1 ring-ink/30 transition has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
+                      className="grid min-h-11 cursor-pointer place-items-center rounded-xl px-2 py-1.5 sm:min-h-12 sm:px-3 sm:py-2 text-center text-sm ring-1 ring-ink/30 transition has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white has-[:checked]:ring-navy has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy"
                     >
                       <input
                         type="radio"
@@ -249,7 +249,7 @@ export default async function RequestPage({
                   ))}
                 </div>
               </fieldset>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-brand-100 p-3 sm:p-4">
+              <label className="flex cursor-pointer items-start gap-3 border-y border-ink/15 py-3 sm:py-4">
                 <input
                   type="checkbox"
                   name="wantsVoa"
@@ -285,7 +285,7 @@ export default async function RequestPage({
             </div>
           </Panel>
 
-          <div className="flex flex-col gap-3 rounded-3xl bg-white p-4 sm:flex-row sm:py-5 sm:px-7 sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-sm text-ink/65">
               <Icon name="shield" size={18} />
               Data hanya dipakai untuk mencarikan tiketmu.
@@ -296,7 +296,7 @@ export default async function RequestPage({
           </div>
         </form>
 
-        <aside className="space-y-2 sm:space-y-5 lg:sticky lg:top-6 lg:self-start">
+        <aside className="max-lg:border-t max-lg:border-ink/15 max-lg:pt-5 lg:sticky lg:top-6 lg:self-start">
           <Panel title="Setelah kamu kirim">
             <Steps
               items={[
@@ -324,7 +324,7 @@ export default async function RequestPage({
             body="Kirim rute dan tanggalmu, kami balas secepatnya."
             waText="Assalamualaikum Temantiket, saya mau tanya tiket CGK - CAI."
           />
-          <p className="px-1 text-center text-sm text-ink/70">
+          <p className="mt-3 text-sm text-ink/70">
             Sudah punya order?{" "}
             <Link href="/lacak" className="underline">
               Lacak di sini

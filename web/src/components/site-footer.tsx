@@ -58,10 +58,10 @@ export function SiteFooter({
   const waHref = waLink(wa, "Assalamualaikum Temantiket, saya mau tanya.");
   return (
     <div
-      className={`p-2 pt-8 sm:p-3 sm:pt-16 ${tabBar ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(0.5rem+env(safe-area-inset-bottom))]"}`}
+      className={`bg-navy text-white ${tabBar ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0" : "pb-[env(safe-area-inset-bottom)]"}`}
     >
-      <footer className="relative isolate overflow-hidden rounded-[28px] bg-navy text-white">
-        <div className={`mx-auto ${maxWidth} px-4 pt-6 sm:px-8 sm:pt-14`}>
+      <footer>
+        <div className={`mx-auto ${maxWidth} px-4 pt-8 sm:px-6 sm:pt-16`}>
           <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
             <div>
               <Logo tone="white" size={30} />
@@ -134,12 +134,6 @@ export function SiteFooter({
             )}
           </div>
         </div>
-        <p
-          aria-hidden
-          className="pointer-events-none -mb-[3vw] select-none whitespace-nowrap text-center text-[19vw] font-semibold leading-[0.85] tracking-tighter text-white/[0.07] lg:-mb-6 lg:text-[210px]"
-        >
-          temantiket
-        </p>
       </footer>
     </div>
   );

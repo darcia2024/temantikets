@@ -207,9 +207,9 @@ export default async function LacakPage({
       }
     >
       {/* DOM order is the phone order: what to do, order facts, then the rest. */}
-      <div className="grid gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-20 lg:grid-rows-[auto_1fr]">
         {info && (
-          <section className="rounded-3xl bg-brand-300 p-4 text-navy sm:p-8">
+          <section className="rounded-xl bg-brand-200 p-4 text-navy sm:p-8">
             <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">
               {info.turn}
             </h2>
@@ -226,7 +226,7 @@ export default async function LacakPage({
                 {docs.map((d) => (
                   <li
                     key={d.label}
-                    className="flex items-center gap-3 rounded-2xl bg-white/55 px-3 py-2 sm:px-4 sm:py-3"
+                    className="flex items-center gap-3 border-t border-navy/20 pt-2"
                   >
                     <span
                       className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.ok ? "bg-navy text-white" : "ring-2 ring-inset ring-navy/50"}`}
@@ -258,7 +258,7 @@ export default async function LacakPage({
 
         <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <FlatCard title="Ringkasan" className="lg:sticky lg:top-4">
-            <dl className="divide-y divide-ink/10 border-y border-ink/10">
+            <dl className="divide-y divide-ink/10">
               {summary.map((d) => (
                 <div
                   key={d.l}
@@ -277,7 +277,7 @@ export default async function LacakPage({
             <div className="mt-3 grid gap-2 sm:mt-5">
               <Link
                 href="/akun"
-                className={`${button} bg-brand-100 text-navy hover:bg-brand-200`}
+                className={`${button} bg-brand-300 text-navy hover:bg-brand-200`}
               >
                 {r.kind === "tiket" ? "Lihat e-ticket" : "Lihat tagihan & OTB"}
               </Link>
@@ -285,7 +285,7 @@ export default async function LacakPage({
                 href={wa("saya mau tanya order")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${button} text-navy ring-1 ring-inset ring-navy hover:bg-canvas`}
+                className={`py-2 text-center font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4`}
               >
                 Tanya lewat WhatsApp
               </a>
@@ -293,7 +293,7 @@ export default async function LacakPage({
           </FlatCard>
         </aside>
 
-        <div className="min-w-0 space-y-2 sm:space-y-4">
+        <div className="min-w-0 space-y-7 sm:space-y-10">
           {/* Tracking notes from Temantiket or the customer's agent */}
           {r.updates.length > 0 && (
             <FlatCard title="Kabar terbaru">
@@ -365,7 +365,7 @@ export default async function LacakPage({
           )}
 
           {r.people.length > 0 && (
-            <details className="group rounded-3xl bg-white p-4 sm:p-7">
+            <details className="group border-y border-ink/15 py-4 sm:py-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                 <span>
                   <span className="block text-lg font-bold tracking-[-0.022em] sm:text-2xl sm:tracking-[-0.03em]">
@@ -375,7 +375,7 @@ export default async function LacakPage({
                     {r.people.join(", ")}
                   </span>
                 </span>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-navy transition-transform group-open:rotate-180">
+                <span className="shrink-0 text-brand-700 transition-transform group-open:rotate-180">
                   <Icon name="chevron" />
                 </span>
               </summary>

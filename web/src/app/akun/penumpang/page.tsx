@@ -53,7 +53,7 @@ export default async function PenumpangPage({
       {pax.length === 0 ? (
         <Empty>Belum ada penumpang tersimpan. Tambahkan di bawah.</Empty>
       ) : (
-        <div className="space-y-2 sm:space-y-3">
+        <div className="border-t border-ink/15 [&>section]:py-4! sm:[&>section]:py-6!">
           {pax.map((p) => {
             const warn = passportWarning(p.passportExpiry, null);
             const mine = photos.filter((f) => f.passengerId === p.id);

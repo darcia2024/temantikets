@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Icon, Panel, Steps } from "@/components/public-shell";
+import { Panel, Steps } from "@/components/public-shell";
 import { PublicFlash } from "@/components/public-flash";
 import { WaButton } from "@/components/ui";
 import { getMember } from "@/lib/member";
@@ -16,7 +16,7 @@ export default async function AkunMasuk({
   return (
     <>
       <PublicFlash sp={sp} />
-      <div className="grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:gap-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Panel
           title="Cara masuk"
           sub="Tanpa password, lewat link dari WhatsApp."
@@ -48,32 +48,26 @@ export default async function AkunMasuk({
             </WaButton>
           </div>
         </Panel>
-        <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-1">
+        <ul className="divide-y divide-ink/15 border-t border-ink/15 lg:border-t-0">
           {[
             {
-              icon: "doc" as const,
               t: "E-ticket & OK to Board",
               b: "Selalu ada saat dibutuhkan di bandara.",
             },
             {
-              icon: "wallet" as const,
               t: "Tagihan & link bayar",
               b: "Bisa diteruskan ke orang tua.",
             },
             {
-              icon: "gift" as const,
               t: "Poin & ajak teman",
               b: "Potongan untuk pesanan berikutnya.",
             },
           ].map((x) => (
             <li
               key={x.t}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-3xl bg-white p-4 sm:block sm:p-5"
+              className="py-3.5 lg:first:pt-0"
             >
-              <span className="row-span-2 grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                <Icon name={x.icon} />
-              </span>
-              <p className="text-base font-bold leading-tight sm:mt-3 sm:text-lg">{x.t}</p>
+              <p className="font-semibold leading-tight sm:text-lg">{x.t}</p>
               <p className="mt-0.5 text-sm text-ink/65 sm:mt-1">{x.b}</p>
             </li>
           ))}

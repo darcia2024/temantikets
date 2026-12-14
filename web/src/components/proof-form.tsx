@@ -15,7 +15,7 @@ export function BankInfo({ accounts }: { accounts: string }) {
   return (
     <div>
       <p className="text-sm font-medium">Transfer ke</p>
-      <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-brand-50 p-3 font-sans text-sm text-ink ring-1 ring-brand-100">
+      <pre className="mt-1 whitespace-pre-wrap border-l-4 border-brand-300 pl-3 font-sans text-base font-semibold text-ink">
         {accounts.trim()}
       </pre>
       <p className="mt-1 text-xs text-ink/65">

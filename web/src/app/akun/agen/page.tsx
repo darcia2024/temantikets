@@ -11,7 +11,7 @@ import {
   notInArray,
 } from "drizzle-orm";
 import { CopyButton } from "@/components/copy-button";
-import { Icon, Panel } from "@/components/public-shell";
+import { Panel } from "@/components/public-shell";
 import { btn } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import {
@@ -54,7 +54,7 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white px-3.5 py-3 sm:rounded-3xl sm:p-5">
+    <div>
       <p className="text-xs text-ink/70 sm:text-sm">{label}</p>
       <p className="text-lg font-bold sm:mt-1.5 sm:text-2xl tracking-[-0.022em] tabular-nums">
         {value}
@@ -65,12 +65,12 @@ function Stat({
 }
 
 const ROW =
-  "flex items-center px-4 py-2.5 sm:rounded-3xl sm:bg-white sm:py-3";
+  "flex items-center py-2.5 sm:py-3.5";
 
-/** Rows as one card with lines on phones, separate cards from tablet up. Past 5 rows, the rest opens on tap. */
+/** Ruled rows. Past 5, the rest opens on tap. */
 function RowList({ children }: { children: ReactNode[] }) {
   const list =
-    "divide-y divide-ink/10 overflow-hidden rounded-3xl bg-white sm:space-y-2 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:bg-transparent";
+    "divide-y divide-ink/15 border-y border-ink/15";
   const rest = children.slice(5);
   return (
     <>
@@ -256,19 +256,10 @@ export default async function AgenAkunPage() {
     },
   ];
 
-  const initialsOf = (name: string) =>
-    name
-      .replace(/\(.*?\)/g, "")
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("");
-
   return (
-    <div className="grid gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]">
+    <div className="grid gap-9 sm:gap-12 lg:grid-cols-[minmax(0,1fr)_330px]">
       {/* ============ kolom utama ============ */}
-      <div className="min-w-0 space-y-5 sm:space-y-6">
+      <div className="min-w-0 space-y-9 sm:space-y-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
@@ -289,10 +280,10 @@ export default async function AgenAkunPage() {
 
         {/* Saldo + angka penting */}
         <div className="space-y-2 sm:space-y-3 [&>*]:min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-300 p-4 sm:items-end sm:gap-4 text-brand-900 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3 text-ink">
             <div>
               <p className="text-sm font-medium">Saldo komisi</p>
-              <p className="text-2xl font-bold tracking-[-0.022em] tabular-nums sm:mt-2 sm:text-4xl">
+              <p className="text-3xl font-bold tracking-[-0.022em] tabular-nums sm:mt-1 sm:text-5xl">
                 {fmtCommission(balance.IDR, "IDR")}
               </p>
               {balance.USD !== 0 && (
@@ -300,18 +291,18 @@ export default async function AgenAkunPage() {
                   + {fmtCommission(balance.USD, "USD")}
                 </p>
               )}
-              <p className="text-xs text-brand-900/80 sm:mt-1">belum dicairkan</p>
+              <p className="text-xs text-ink/70 sm:mt-1">belum dicairkan</p>
             </div>
             <a
               href={cair}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-brand-900 transition hover:bg-brand-50 active:scale-[0.98]"
+              className="inline-flex h-11 items-center rounded-full bg-brand-300 px-5 text-sm font-semibold text-navy transition hover:bg-brand-200 active:scale-[0.98]"
             >
               Minta pencairan
             </a>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-ink/15 py-4 sm:mt-8 sm:grid-cols-3 sm:py-6">
             <Stat
               label="Komisi bulan ini"
               value={fmtCommission(month.IDR, "IDR")}
@@ -347,7 +338,7 @@ export default async function AgenAkunPage() {
             </div>
             <Link
               href="/akun/poin"
-              className="shrink-0 rounded-2xl bg-brand-100 px-3 py-1.5 text-right sm:px-4 sm:py-2 transition hover:bg-brand-200"
+              className="shrink-0 text-right"
             >
               <span className="block text-xs text-ink/70">Poin kamu</span>
               <span className="block text-lg font-bold leading-tight tracking-[-0.022em] text-brand-900 sm:text-xl">
@@ -360,25 +351,25 @@ export default async function AgenAkunPage() {
             </Link>
           </div>
           {missions.length === 0 ? (
-            <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+            <p className="border-t border-ink/15 pt-3 text-sm text-ink/70">
               Belum ada misi aktif. Nanti misi baru muncul di sini.
             </p>
           ) : (
-            <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+            <ul className="divide-y divide-ink/15 border-y border-ink/15">
               {missions.map((m) => {
                 const at = m.doneBy.get(me.id);
                 const expired = !at && missionExpired(m.endsOn);
                 return (
                   <li
                     key={m.id}
-                    className={`flex flex-col rounded-2xl p-3.5 sm:rounded-3xl sm:p-4 ${at ? "bg-brand-200 text-brand-900" : expired ? "bg-white opacity-60" : "bg-white"}`}
+                    className={`py-3 sm:py-4 ${expired ? "opacity-60" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold leading-snug">{m.title}</p>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${at ? "bg-white text-brand-900" : "bg-brand-100 text-brand-900"}`}
+                        className={`shrink-0 font-bold tabular-nums text-brand-700`}
                       >
-                        +{m.points.toLocaleString("id-ID")}
+                        +{m.points.toLocaleString("id-ID")} poin
                       </span>
                     </div>
                     {m.description && (
@@ -389,7 +380,7 @@ export default async function AgenAkunPage() {
                       </p>
                     )}
                     <p
-                      className={`mt-auto pt-1.5 text-xs font-medium sm:pt-3 sm:text-sm ${at ? "text-brand-900" : "text-ink/65"}`}
+                      className={`mt-0.5 text-xs font-medium sm:text-sm ${at ? "text-brand-900" : "text-ink/65"}`}
                     >
                       {at
                         ? `✓ Selesai · poin masuk ${fmtDate(at)}`
@@ -407,7 +398,7 @@ export default async function AgenAkunPage() {
         </section>
 
         {/* Customer + riwayat */}
-        <div className="grid gap-5 sm:gap-6 [&>*]:min-w-0">
+        <div className="grid gap-9 sm:gap-14 [&>*]:min-w-0">
           <section>
             <h2 className="mb-2 text-lg font-bold sm:mb-3 sm:text-xl tracking-[-0.022em]">
               Customer kamu
@@ -416,7 +407,7 @@ export default async function AgenAkunPage() {
               </sup>
             </h2>
             {myCustomers.length === 0 ? (
-              <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+              <p className="border-t border-ink/15 pt-3 text-sm text-ink/70">
                 Belum ada. Bagikan link agenmu ke grup WA atau kenalan.
               </p>
             ) : (
@@ -429,9 +420,6 @@ export default async function AgenAkunPage() {
                       key={c.id}
                       className={`${ROW} gap-3`}
                     >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
-                        {initialsOf(c.name)}
-                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">
                           {c.name}
@@ -443,7 +431,7 @@ export default async function AgenAkunPage() {
                         </span>
                       </span>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${n ? "bg-brand-200 text-brand-900" : "bg-brand-50 text-ink/65"}`}
+                        className={`shrink-0 text-sm ${n ? "font-semibold" : "text-ink/65"}`}
                       >
                         {n ? `${n} order` : "Belum order"}
                       </span>
@@ -458,7 +446,7 @@ export default async function AgenAkunPage() {
               Riwayat komisi
             </h2>
             {history.length === 0 ? (
-              <p className="rounded-3xl bg-white p-5 text-sm text-ink/70">
+              <p className="border-t border-ink/15 pt-3 text-sm text-ink/70">
                 Belum ada komisi. Komisi masuk otomatis setelah order customermu
                 diproses.
               </p>
@@ -492,8 +480,8 @@ export default async function AgenAkunPage() {
       </div>
 
       {/* ============ panel kanan ============ */}
-      <aside className="min-w-0 space-y-2 sm:space-y-4 lg:border-l lg:border-brand-100 lg:pl-6">
-        <div className="rounded-3xl bg-brand-100 p-4 sm:p-5">
+      <aside className="min-w-0 space-y-7 lg:border-l lg:border-ink/15 lg:pl-10">
+        <div>
           <p className="text-sm font-medium text-brand-900">Kode agenmu</p>
           <p className="text-2xl font-bold tracking-wide sm:mt-1 sm:text-3xl tabular-nums text-brand-900">
             {code}
@@ -516,7 +504,7 @@ export default async function AgenAkunPage() {
           </p>
         </div>
 
-        <div className="rounded-3xl bg-white p-4 sm:p-5">
+        <div className="border-t border-ink/15 pt-5">
           <p className="font-semibold">Komisi 6 bulan terakhir</p>
           <p className="text-xs text-ink/65">
             dalam Rupiah
@@ -552,7 +540,7 @@ export default async function AgenAkunPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl bg-white p-4 sm:p-5">
+        <div className="border-t border-ink/15 pt-5">
           <p className="font-semibold">Teks promosi siap kirim</p>
           <ul className="mt-2 space-y-3 sm:mt-3 sm:space-y-4">
             {templates.map((t) => (
@@ -577,9 +565,8 @@ export default async function AgenAkunPage() {
           </ul>
         </div>
 
-        <div className="rounded-3xl bg-white p-4 text-sm text-ink/75 sm:p-5">
+        <div className="border-t border-ink/15 pt-5 text-sm text-ink/75">
           <p className="mb-2 flex items-center gap-2 font-semibold text-ink">
-            <Icon name="gift" size={18} />
             Komisi per order
           </p>
           <ul className="space-y-1">

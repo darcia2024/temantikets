@@ -88,7 +88,7 @@ function PayLinks({
 function News({ items }: { items: OrderUpdateView[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="mt-3 rounded-2xl bg-canvas p-3 sm:mt-4 sm:p-4">
+    <div className="mt-3 sm:mt-4">
       <p className="mb-2 text-sm font-medium text-ink/65 sm:mb-3">Kabar terbaru</p>
       <OrderTimeline updates={items.slice(0, 3)} />
     </div>
@@ -202,7 +202,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   return (
     <>
       <PublicFlash sp={sp} />
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="flex gap-8 sm:gap-14">
         {[
           { l: "Tiket aktif", v: activeBookings.length, href: "#tiket" },
           { l: "VOA aktif", v: activeVoas.length, href: "#voa" },
@@ -211,9 +211,11 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           <Link
             key={s.l}
             href={s.href}
-            className="rounded-2xl bg-white px-3.5 py-2.5 transition-colors hover:bg-brand-100 sm:rounded-3xl sm:p-5"
+            className="group"
           >
-            <p className="text-xs text-ink/65">{s.l}</p>
+            <p className="text-sm text-ink/70 underline-offset-4 group-hover:underline">
+              {s.l}
+            </p>
             <p className="text-xl font-bold tracking-[-0.022em] sm:mt-1 sm:text-3xl">
               {s.v}
             </p>
@@ -234,7 +236,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           </Link>
         </Empty>
       ) : (
-        <div className="space-y-2 sm:space-y-3">
+        <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
           {activeBookings.map((b, i) => {
             const { bal, token } = bookingPay[i];
             const tickets = bookingFiles.filter(
@@ -301,7 +303,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       {activeVoas.length === 0 ? (
         <Empty>Belum ada order VOA aktif.</Empty>
       ) : (
-        <div className="space-y-2 sm:space-y-3">
+        <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
           {activeVoas.map((v, i) => {
             const { bal, token } = voaPay[i];
             const mine = voaFiles.filter((f) => f.voaId === v.id);
@@ -335,7 +337,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   ].map((d) => (
                     <li
                       key={d.t}
-                      className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:p-2.5 ${d.ok ? "bg-emerald-50 text-emerald-800" : "bg-canvas text-ink/65"}`}
+                      className={`flex items-center gap-2 ${d.ok ? "" : "text-ink/65"}`}
                     >
                       <span
                         className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
@@ -366,7 +368,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                   />
                 )}
 
-                <details className="mt-3 rounded-2xl bg-brand-100 p-3 sm:mt-4 sm:p-4">
+                <details className="mt-3 sm:mt-4">
                   <summary className="cursor-pointer text-sm font-semibold text-brand-700">
                     Kirim dokumen / foto hari H
                   </summary>
@@ -418,11 +420,11 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       {history.length > 0 && (
         <>
           <SectionHeading>Riwayat</SectionHeading>
-          <Panel className="divide-y divide-ink/10 p-0">
+          <Panel className="divide-y divide-ink/15 border-b p-0">
             {history.map((h) => (
               <div
                 key={h.key}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-7 sm:py-4"
+                className="flex items-center justify-between gap-3 py-3 text-sm sm:py-4"
               >
                 <div>
                   <p className="font-medium">{h.title}</p>

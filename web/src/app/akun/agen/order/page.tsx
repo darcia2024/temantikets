@@ -25,7 +25,7 @@ type Row = {
 
 function OrderList({ items }: { items: Row[] }) {
   return (
-    <ul className="divide-y divide-ink/5">
+    <ul className="divide-y divide-ink/15 border-b border-ink/15">
       {items.map((r) => (
         <li key={`${r.kind}-${r.id}`}>
           <Link
@@ -49,11 +49,11 @@ function OrderList({ items }: { items: Row[] }) {
             </span>
             <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
               {r.canStep && (
-                <span className="rounded-full bg-sky-brand/15 px-2 py-0.5 text-xs font-medium text-brand-700">
+                <span className="text-xs text-ink/65">
                   bisa ditandai
                 </span>
               )}
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-100">
+              <span className="text-sm font-semibold text-brand-700">
                 {r.statusLabel}
               </span>
             </span>
@@ -178,7 +178,7 @@ export default async function AgentOrdersPage() {
       </div>
       <section>
         <SectionHeading>Berjalan ({active.length})</SectionHeading>
-        <Panel>
+        <Panel className="p-0">
           {active.length ? (
             <OrderList items={active} />
           ) : (
@@ -189,7 +189,7 @@ export default async function AgentOrdersPage() {
       {done.length > 0 && (
         <section>
           <SectionHeading>Selesai ({done.length})</SectionHeading>
-          <Panel>
+          <Panel className="p-0">
             <OrderList items={done} />
           </Panel>
         </section>

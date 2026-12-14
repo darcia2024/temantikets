@@ -27,7 +27,7 @@ export async function unlockDetail(
     detail: (
       <div className="space-y-3">
         {order.passengers.map((p) => (
-          <dl key={p.id} className="rounded-2xl bg-brand-50 p-4 text-sm">
+          <dl key={p.id} className="border-t border-ink/15 pt-3 text-sm">
             <p className="font-semibold text-ink">{p.fullName}</p>
             {[
               ["No. paspor", p.passportNo ?? "-"],

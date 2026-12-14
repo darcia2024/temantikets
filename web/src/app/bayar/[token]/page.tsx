@@ -108,10 +108,10 @@ export default async function PayPage({
       photo={null}
     >
       <PublicFlash sp={sp} />
-      <div className="grid gap-2 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-2 sm:space-y-5">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-20">
+        <div>
           <Panel>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
               <div>
                 <p className="text-xs text-ink/60">
                   {paidOff ? "Status pembayaran" : "Sisa tagihan"}
@@ -149,7 +149,7 @@ export default async function PayPage({
                     { l: "Kode order", v: code },
                   ]
               ).map((d) => (
-                <div key={d.l} className="rounded-2xl bg-canvas px-3 py-2 sm:p-3">
+                <div key={d.l}>
                   <dt className="text-xs text-ink/60">{d.l}</dt>
                   <dd className="mt-0.5 text-sm font-medium">{d.v}</dd>
                 </div>
@@ -158,7 +158,7 @@ export default async function PayPage({
             {o.kind === "booking" &&
               o.b.status === "hold" &&
               o.b.timeLimitAt && (
-                <p className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-100">
+                <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-amber-900">
                   <Icon name="clock" size={18} />
                   Bayar sebelum {fmtDateTime(o.b.timeLimitAt)} supaya kursi
                   tidak lepas.
@@ -168,7 +168,7 @@ export default async function PayPage({
               !paidOff &&
               ["konfirmasi", "dokumen"].includes(o.v.status) &&
               balance.total != null && (
-                <p className="mt-4 rounded-2xl bg-brand-50 p-3 text-sm text-ink/80 ring-1 ring-brand-100">
+                <p className="mt-4 text-sm text-ink/80">
                   DP 50%:{" "}
                   <span className="font-semibold">
                     {fmtMoney(balance.total / 2, "USD")}
@@ -218,7 +218,7 @@ export default async function PayPage({
           )}
         </div>
 
-        <aside className="space-y-2 sm:space-y-5">
+        <aside className="space-y-5 max-lg:border-t max-lg:border-ink/15 max-lg:pt-5">
           {!cancelled && !paidOff && (
             <Panel
               title="Bayar sekarang"

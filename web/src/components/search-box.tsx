@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
-import { airlineLogo, VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
+import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
 import { earliestVisaArrival, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 type Tab = "tiket" | "voa" | "lacak";
 
@@ -50,7 +50,7 @@ function Box({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-2xl border border-ink/30 bg-white px-3 py-2 transition sm:px-4 sm:py-3 focus-within:border-navy focus-within:ring-1 focus-within:ring-navy ${className}`}
+      className={`min-w-0 bg-white px-3 py-2 transition focus-within:bg-brand-50 sm:px-4 sm:py-3 ${className}`}
     >
       <span className="block text-xs text-ink/65">{label}</span>
       {children}
@@ -189,12 +189,12 @@ export function SearchBox({
     "inline-flex items-center justify-center gap-2 rounded-full bg-brand-300 px-7 py-3 font-semibold sm:py-3.5 text-navy transition-colors hover:bg-brand-200 lg:self-center";
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-white text-left text-ink">
+    <div className="overflow-hidden rounded-2xl bg-white text-left text-ink">
       {/* Tabs */}
       <div
         role="tablist"
         aria-label="Pilih layanan"
-        className="flex gap-1 overflow-x-auto px-3 pt-3 [scrollbar-width:none] sm:px-6 sm:pt-6"
+        className="flex gap-5 overflow-x-auto border-b border-ink/15 px-4 pt-1 [scrollbar-width:none] sm:gap-8 sm:px-6 sm:pt-2"
       >
         {tabs.map((t) => (
           <button
@@ -203,8 +203,10 @@ export function SearchBox({
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`flex min-h-10 shrink-0 sm:min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-5 sm:text-base ${
-              tab === t.id ? "bg-navy text-white" : "text-ink/75 hover:bg-canvas hover:text-ink"
+            className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] text-sm font-semibold transition-colors sm:min-h-14 sm:text-base ${
+              tab === t.id
+                ? "border-brand-500 text-ink"
+                : "border-transparent text-ink/65 hover:text-ink"
             }`}
           >
             <span className="hidden sm:block">
@@ -244,7 +246,7 @@ export function SearchBox({
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
             }}
           >
-            <div className="mb-2 flex gap-1 sm:mb-4 sm:gap-2" role="radiogroup">
+            <div className="mb-2 flex gap-5 sm:mb-4" role="radiogroup">
               {[
                 { v: false, l: "Sekali jalan" },
                 { v: true, l: "Pulang-pergi" },
@@ -255,73 +257,76 @@ export function SearchBox({
                   role="radio"
                   aria-checked={roundTrip === o.v}
                   onClick={() => setRoundTrip(o.v)}
-                  className={`rounded-full px-4 py-1.5 text-sm transition ${
+                  className={`flex min-h-9 items-center gap-2 text-sm transition before:h-4 before:w-4 before:rounded-full before:bg-white ${
                     roundTrip === o.v
-                      ? "bg-brand-100 font-semibold text-navy"
-                      : "text-ink/75 hover:bg-ink/[0.03]"
+                      ? "font-semibold text-navy before:ring-[5px] before:ring-inset before:ring-navy"
+                      : "text-ink/75 before:ring-1 before:ring-inset before:ring-ink/40 hover:text-ink"
                   }`}
                 >
                   {o.l}
                 </button>
               ))}
             </div>
-            <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)_auto]">
-              <div className="relative grid grid-cols-2 gap-2 sm:gap-3">
-                {[from, to].map((code, i) => (
-                  <Box key={i} label={i === 0 ? "Dari" : "Ke"} className={i === 1 ? "pl-6 sm:pl-7" : ""}>
-                    <span className="mt-0.5 block truncate font-semibold">
-                      {CITY[code].city}
-                    </span>
-                    <span className="block truncate text-xs text-ink/65">
-                      {CITY[code].airport}
-                    </span>
-                  </Box>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setFrom(to)}
-                  aria-label="Tukar asal dan tujuan"
-                  className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-navy text-white ring-4 ring-white transition hover:rotate-180"
-                >
-                  <Svg d={ICON.swap} size={16} />
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:contents">
-                <Box label="Berangkat">
-                  <input
-                    type="date"
-                    name="departDate"
-                    min={today}
-                    required
-                    className={dateInput}
-                    aria-label="Tanggal berangkat"
-                  />
-                </Box>
-                <Box
-                  label="Pulang"
-                  className={roundTrip ? "" : "bg-ink/[0.02]"}
-                >
-                  {roundTrip ? (
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid gap-px overflow-hidden rounded-xl border border-ink/30 bg-ink/20 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(150px,1.1fr)]">
+                <div className="relative grid grid-cols-2 gap-px">
+                  {[from, to].map((code, i) => (
+                    <Box
+                      key={i}
+                      label={i === 0 ? "Dari" : "Ke"}
+                      className={i === 1 ? "pl-6 sm:pl-7" : ""}
+                    >
+                      <span className="mt-0.5 block truncate font-semibold">
+                        {CITY[code].city}
+                      </span>
+                      <span className="block truncate text-xs text-ink/65">
+                        {CITY[code].airport}
+                      </span>
+                    </Box>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setFrom(to)}
+                    aria-label="Tukar asal dan tujuan"
+                    className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-navy text-white ring-4 ring-white transition hover:rotate-180"
+                  >
+                    <Svg d={ICON.swap} size={16} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-px lg:contents">
+                  <Box label="Berangkat">
                     <input
                       type="date"
-                      name="returnDate"
+                      name="departDate"
                       min={today}
                       required
                       className={dateInput}
-                      aria-label="Tanggal pulang"
+                      aria-label="Tanggal berangkat"
                     />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setRoundTrip(true)}
-                      className="mt-0.5 block text-left text-sm text-ink/60 hover:text-brand-700"
-                    >
-                      + Tambah
-                    </button>
-                  )}
-                </Box>
+                  </Box>
+                  <Box label="Pulang">
+                    {roundTrip ? (
+                      <input
+                        type="date"
+                        name="returnDate"
+                        min={today}
+                        required
+                        className={dateInput}
+                        aria-label="Tanggal pulang"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setRoundTrip(true)}
+                        className="mt-0.5 block text-left text-sm text-ink/60 hover:text-brand-700"
+                      >
+                        + Tambah
+                      </button>
+                    )}
+                  </Box>
+                </div>
+                <Pax value={pax} onChange={setPax} />
               </div>
-              <Pax value={pax} onChange={setPax} />
               <button type="submit" className={submit}>
                 <Svg d={ICON.search} />
                 Cari tiket
@@ -339,7 +344,7 @@ export function SearchBox({
                   <span>
                     Sekalian Visa Munakhabat Mesir
                     {bundleDiscountUsd > 0 && (
-                      <span className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                      <span className="ml-1.5 whitespace-nowrap font-semibold text-brand-700">
                         hemat ${bundleDiscountUsd}/orang
                       </span>
                     )}
@@ -362,69 +367,83 @@ export function SearchBox({
 
         {tab === "voa" && (
           <div>
-            <div className="grid gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_auto]">
-              <Box label="Maskapai">
-                <input
-                  type="text"
-                  list="visa-airline-suggestions"
-                  placeholder="Semua maskapai"
-                  value={voaAirline}
-                  onChange={(e) => setVoaAirline(e.target.value)}
-                  aria-label="Maskapai penerbangan ke Kairo"
-                  className={`${dateInput} cursor-pointer`}
-                />
-                <datalist id="visa-airline-suggestions">
-                  {VOA_AIRLINES.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </datalist>
-              </Box>
-              <Box label="Tiba di Kairo (perkiraan)">
-                <input
-                  type="date"
-                  min={minVisaArrival}
-                  value={arrive}
-                  onChange={(e) => { setArrive(e.target.value); setVisaDateError(false); }}
-                  aria-invalid={visaDateError}
-                  aria-describedby="visa-submission-rule"
-                  className={dateInput}
-                  aria-label="Tanggal tiba di Kairo"
-                />
-              </Box>
-              <Pax value={voaPax} onChange={setVoaPax} label="Jumlah orang" />
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-100 px-4 py-2.5">
-                <div>
-                  <span className="block text-xs text-ink/65">
-                    {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
-                    {bundle && rate != null && " · hemat"}
-                  </span>
-                  <span className="block text-xl font-bold text-brand-700">
-                    {bundle && rate != null && tier?.rateUsd != null && (
-                      <span className="mr-1.5 text-sm font-medium text-ink/60 line-through">
-                        ${tier.rateUsd}
-                      </span>
-                    )}
-                    {rate != null ? `$${rate}` : "Nego"}
-                    {rate != null && (
-                      <span className="text-sm font-medium text-ink/65">
-                        {" "}
-                        / orang
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {rate != null && voaPax > 1 && (
-                  <span className="text-right text-xs text-ink/65">
-                    Total
-                    <span className="block text-base font-semibold text-ink">
-                      ${rate * voaPax}
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid gap-px overflow-hidden rounded-xl border border-ink/30 bg-ink/20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)]">
+                <Box label="Maskapai">
+                  <input
+                    type="text"
+                    list="visa-airline-suggestions"
+                    placeholder="Semua maskapai"
+                    value={voaAirline}
+                    onChange={(e) => setVoaAirline(e.target.value)}
+                    aria-label="Maskapai penerbangan ke Kairo"
+                    className={`${dateInput} cursor-pointer`}
+                  />
+                  <datalist id="visa-airline-suggestions">
+                    {VOA_AIRLINES.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </datalist>
+                </Box>
+                <Box label="Tiba di Kairo (perkiraan)">
+                  <input
+                    type="date"
+                    min={minVisaArrival}
+                    value={arrive}
+                    onChange={(e) => {
+                      setArrive(e.target.value);
+                      setVisaDateError(false);
+                    }}
+                    aria-invalid={visaDateError}
+                    aria-describedby="visa-submission-rule"
+                    className={dateInput}
+                    aria-label="Tanggal tiba di Kairo"
+                  />
+                </Box>
+                <Pax value={voaPax} onChange={setVoaPax} label="Jumlah orang" />
+                <div className="flex items-center justify-between gap-3 bg-brand-100 px-3 py-2 sm:px-4">
+                  <div>
+                    <span className="block text-xs text-ink/65">
+                      {tier ? `Paket ${tier.label.toLowerCase()}` : "Tarif"}
+                      {bundle && rate != null && " · hemat"}
                     </span>
-                  </span>
-                )}
+                    <span className="block text-xl font-bold text-brand-700">
+                      {bundle && rate != null && tier?.rateUsd != null && (
+                        <span className="mr-1.5 text-sm font-medium text-ink/60 line-through">
+                          ${tier.rateUsd}
+                        </span>
+                      )}
+                      {rate != null ? `$${rate}` : "Nego"}
+                      {rate != null && (
+                        <span className="text-sm font-medium text-ink/65">
+                          {" "}
+                          / orang
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {rate != null && voaPax > 1 && (
+                    <span className="text-right text-xs text-ink/65">
+                      Total
+                      <span className="block text-base font-semibold text-ink">
+                        ${rate * voaPax}
+                      </span>
+                    </span>
+                  )}
+                </div>
               </div>
-              <a href={voaHref} className={submit} onClick={(e) => { if (arrive && arrive < earliestVisaArrival()) { e.preventDefault(); setVisaDateError(true); } }}>
+              <a
+                href={voaHref}
+                className={submit}
+                onClick={(e) => {
+                  if (arrive && arrive < earliestVisaArrival()) {
+                    e.preventDefault();
+                    setVisaDateError(true);
+                  }
+                }}
+              >
                 Pesan via WhatsApp
               </a>
             </div>
@@ -439,7 +458,7 @@ export function SearchBox({
                   />
                   <span>
                     Tiket juga beli di Temantiket
-                    <span className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                    <span className="ml-1.5 whitespace-nowrap font-semibold text-brand-700">
                       paket hemat −${bundleDiscountUsd}/orang
                     </span>
                   </span>
@@ -448,48 +467,34 @@ export function SearchBox({
                 <span />
               )}
               <p className="hidden text-sm text-ink/65 sm:block">
-                Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%, pendampingan Mandub di Kairo.
+                Pengajuan paling lambat H-5 sebelum tiba di Mesir. DP 50%,
+                pendampingan Mandub di Kairo.
               </p>
             </div>
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink/80">
-              <span className="mt-0.5 shrink-0 text-brand-700">
-                <Svg
-                  d="M12 8v4m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"
-                  size={16}
-                />
-              </span>
+            <p className="mt-3 text-sm text-ink/80">
               <span>
                 Visa Munakhabat dapat diproses untuk{" "}
                 <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
                 Belum punya tiket? Centang paket hemat, kami carikan sekalian.
-                <span className="mt-2 flex flex-wrap gap-1.5">
-                  {VOA_AIRLINES.map((a) => (
-                    <span
-                      key={a}
-                      className="grid h-8 w-[76px] place-items-center rounded-lg bg-white px-1.5 ring-1 ring-ink/10"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
-                      <img
-                        src={airlineLogo(a)}
-                        alt={a}
-                        width={240}
-                        height={80}
-                        loading="lazy"
-                        className="h-6 w-auto max-w-full object-contain"
-                      />
-                    </span>
-                  ))}
-                </span>
               </span>
             </p>
-            <p id="visa-submission-rule" role={visaDateError ? "alert" : undefined} className={`mt-3 text-sm ${visaDateError ? "font-semibold text-red-700" : "text-ink/70"}`}>{VISA_SUBMISSION_RULE}</p>
+            <p
+              id="visa-submission-rule"
+              role={visaDateError ? "alert" : undefined}
+              className={`mt-3 text-sm ${visaDateError ? "font-semibold text-red-700" : "text-ink/70"}`}
+            >
+              {VISA_SUBMISSION_RULE}
+            </p>
           </div>
         )}
 
         {tab === "lacak" && (
           <form action={lacak}>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <Box label="Kode order dari WhatsApp">
+              <Box
+                label="Kode order dari WhatsApp"
+                className="rounded-xl border border-ink/30"
+              >
                 <input
                   name="kode"
                   required

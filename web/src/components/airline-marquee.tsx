@@ -42,7 +42,7 @@ export function AirlineMarquee({ className = "" }: { className?: string }) {
                 {row.map(([name, iata]) => (
                   <li
                     key={iata}
-                    className="grid h-11 w-24 shrink-0 sm:h-14 sm:w-32 place-items-center rounded-xl bg-white px-2 sm:px-3 ring-1 ring-inset ring-ink/10"
+                    className="grid h-9 w-24 shrink-0 place-items-center px-1 sm:h-12 sm:w-36 sm:px-3"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- external logo service */}
                     <img

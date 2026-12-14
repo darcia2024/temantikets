@@ -10,7 +10,8 @@ export const OWNER_WA = () => process.env.OWNER_WA || "6281311506025";
 
 /**
  * Frame for every customer-facing page, matching the landing page: brand-blue
- * header with a travel photo fading into it, flat cards overlapping it, footer.
+ * full-width header with a travel photo fading into it, then plain content on
+ * white, separated by rules and space rather than cards.
  */
 export function PublicShell({
   eyebrow,
@@ -27,7 +28,7 @@ export function PublicShell({
 }: {
   /** Leave room for the bottom tab bar (member pages only). */
   tabBar?: boolean;
-  /** Wrap the content in a raised light panel (for pages whose first element is text, not a card). */
+  /** Member pages: short header on phones (greeting only, no photo). */
   sheet?: boolean;
   eyebrow?: ReactNode;
   top: ReactNode;
@@ -44,14 +45,14 @@ export function PublicShell({
 }) {
   const p = photo ? photos[photo] : null;
   return (
-    <div className="public-app min-h-dvh bg-canvas text-base text-ink">
-      <div className="p-2 sm:p-3">
-        <header className="relative isolate overflow-hidden rounded-[28px] bg-ocean text-white">
+    <div className="public-app min-h-dvh bg-white text-base text-ink">
+      <div>
+        <header className="relative isolate overflow-hidden bg-ocean text-white">
           {p && (
             // Same fade as the landing page: below the text on phones, to the right on desktop.
             // Member pages (sheet) keep the phone header short, so no photo there.
             <div
-              className={`absolute inset-x-0 bottom-0 -z-10 h-36 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
+              className={`absolute inset-x-0 bottom-0 -z-10 h-32 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
             >
               <Image
                 src={p.src}
@@ -72,7 +73,7 @@ export function PublicShell({
             )}
           />
           <div
-            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 sm:pb-32 sm:pt-12 ${sheet ? "flex items-center justify-between gap-3 pb-5 sm:block" : p ? "pb-32" : "pb-20"}`}
+            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 sm:pb-16 sm:pt-10 ${sheet ? "flex items-center justify-between gap-3 pb-5 sm:block" : p ? "pb-24" : "pb-7"}`}
           >
             <h1 className="max-w-2xl text-balance text-2xl font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl lg:text-[2.75rem]">
               {top}
@@ -114,13 +115,9 @@ export function PublicShell({
       </div>
 
       <main
-        className={`relative z-10 mx-auto ${width === "md" ? "max-w-xl" : "max-w-6xl"} sm:-mt-24 sm:px-6 ${sheet ? "px-2" : "-mt-20 px-2"}`}
+        className={`mx-auto ${width === "md" ? "max-w-xl" : "max-w-6xl"} px-4 pb-12 pt-6 sm:px-6 sm:pb-24 sm:pt-12`}
       >
-        {sheet ? (
-          <div className="rounded-[28px] bg-canvas px-1 py-2 sm:p-6">{children}</div>
-        ) : (
-          children
-        )}
+        {children}
       </main>
 
       <SiteFooter
@@ -153,7 +150,7 @@ export function Check({ size = 12 }: { size?: number }) {
   );
 }
 
-/** Flat white card: no shadow, no outline. The page background does the separating. */
+/** A block of the page: a rule above it, no box. The first block after a header or heading needs no rule. */
 export function Panel({
   title,
   sub,
@@ -165,10 +162,10 @@ export function Panel({
   children: ReactNode;
   className?: string;
 }) {
-  // Lists pass their own padding (p-0), so the two never fight.
-  const pad = /(^|\s)p-\d/.test(className) ? "" : "p-4 sm:p-7";
+  // Lists pass p-0: their rows bring their own spacing.
+  const pad = /(^|\s)p-\d/.test(className) ? "" : "py-5 first:pt-0 sm:py-8";
   return (
-    <section className={`rounded-3xl bg-white ${pad} ${className}`}>
+    <section className={`border-t border-ink/15 first:border-t-0 ${pad} ${className}`}>
       {title && (
         <div className="mb-3 sm:mb-5">
           <h2 className="text-lg font-bold leading-tight tracking-[-0.022em] sm:text-2xl">
@@ -185,7 +182,7 @@ export function Panel({
 /** Section headline between cards. */
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 mt-5 text-lg sm:mb-3 sm:mt-9 font-bold tracking-[-0.022em] sm:text-2xl">
+    <h2 className="mb-2.5 mt-8 text-lg sm:mb-4 sm:mt-14 font-bold tracking-[-0.022em] sm:text-2xl">
       {children}
     </h2>
   );
@@ -226,13 +223,14 @@ export function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
+      className="shrink-0"
     >
       <path d={ICONS[name]} />
     </svg>
   );
 }
 
-/** Numbered vertical steps with a connecting line, like the landing page timeline. */
+/** Numbered steps, same plain numbers as the landing page. */
 export function Steps({
   items,
   light,
@@ -243,22 +241,13 @@ export function Steps({
   return (
     <ol>
       {items.map((s, i) => (
-        <li key={s.title} className="relative flex gap-3 pb-3 last:pb-0 sm:gap-4 sm:pb-5">
-          {i < items.length - 1 && (
-            <span
-              className={`absolute left-[13px] top-8 h-[calc(100%-32px)] w-px sm:left-[15px] sm:top-9 sm:h-[calc(100%-36px)] ${light ? "bg-white/20" : "bg-ink/10"}`}
-            />
-          )}
+        <li key={s.title} className="flex gap-2 pb-3 last:pb-0 sm:pb-5">
           <span
-            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold sm:h-8 sm:w-8 ${
-              light
-                ? "bg-white/15 text-white ring-1 ring-white/25"
-                : "bg-navy text-white"
-            }`}
+            className={`w-4 shrink-0 font-bold leading-snug ${light ? "text-brand-300" : "text-brand-700"}`}
           >
             {i + 1}
           </span>
-          <span className="pt-1">
+          <span>
             <span className="block font-semibold leading-snug">{s.title}</span>
             {s.body && (
               <span
@@ -274,7 +263,7 @@ export function Steps({
   );
 }
 
-/** Blue help card with a WhatsApp button. */
+/** Help note with a WhatsApp link. */
 export function HelpCard({
   title,
   body,
@@ -285,16 +274,16 @@ export function HelpCard({
   waText: string;
 }) {
   return (
-    <div className="rounded-3xl bg-ocean p-4 text-white sm:p-7">
+    <div className="border-t border-ink/15 pt-5 sm:pt-8">
       <p className="text-lg font-bold leading-tight sm:text-xl tracking-[-0.022em]">
         {title}
       </p>
-      <p className="mt-1 text-sm leading-relaxed text-white/90 sm:mt-2">{body}</p>
+      <p className="mt-0.5 text-sm text-ink/75 sm:mt-1">{body}</p>
       <a
         href={waLink(OWNER_WA(), waText)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-3 inline-flex min-h-11 items-center sm:mt-5 sm:min-h-12 rounded-full bg-brand-300 px-6 font-semibold text-navy transition-colors hover:bg-brand-200"
+        className="mt-1 inline-block py-1 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 hover:decoration-brand-700"
       >
         Chat WhatsApp
       </a>
