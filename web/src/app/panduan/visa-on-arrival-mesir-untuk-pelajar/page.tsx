@@ -3,7 +3,11 @@ import Link from "next/link";
 import { GuidePage, type GuideSection } from "@/components/guide-page";
 import { guideMetadata, guidePath } from "@/lib/guides";
 import { DEFAULT_SETTINGS, getSettings, type Settings } from "@/lib/settings";
-import { VISA_NOTICE_DAYS } from "@/lib/visa-policy";
+import {
+  VISA_FEE_DETAIL,
+  VISA_FEE_NOTE,
+  VISA_NOTICE_DAYS,
+} from "@/lib/visa-policy";
 
 const SLUG = "visa-on-arrival-mesir-untuk-pelajar";
 
@@ -142,7 +146,11 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
     title: "Berapa biayanya?",
     body: (
       <>
-        <p>Tarif Temantiket 2027, sudah termasuk pendampingan Mandub:</p>
+        <p>
+          Ada dua biaya yang terpisah.{" "}
+          <strong>Pertama, jasa Temantiket:</strong> OK to Board dan
+          pendampingan Mandub, dengan tarif 2027:
+        </p>
         <dl className="divide-y divide-ink/15 border-y border-ink/15">
           {voaTiers.map((t) => (
             <div
@@ -157,9 +165,14 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
           ))}
         </dl>
         <p>
-          Pembayarannya dalam Rupiah.
+          <strong>Kedua, biaya visanya sendiri.</strong> Ini tidak termasuk
+          tarif kami dan kamu bayar sendiri di Bandara Kairo. {VISA_FEE_DETAIL}{" "}
+          Nominalnya bisa berubah, jadi siapkan uang tunai dolar yang cukup.
+        </p>
+        <p>
+          Jasa kami dibayar dalam Rupiah.
           {offers.bundleVoaDiscountUsd > 0 &&
-            ` Kalau tiket pesawatnya juga dibeli di Temantiket, tarif visa dipotong US$${offers.bundleVoaDiscountUsd} per orang.`}{" "}
+            ` Kalau tiket pesawatnya juga dibeli di Temantiket, tarif jasanya dipotong US$${offers.bundleVoaDiscountUsd} per orang.`}{" "}
           Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal, jadi
           baca dulu <Link href="/syarat#refund">aturan refund</Link>.
         </p>
@@ -177,6 +190,7 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
             Siapkan paspor dan OK to Board di tas yang mudah dijangkau, bukan di
             bagasi.
           </li>
+          <li>Siapkan uang tunai dolar untuk membayar visa.</li>
           <li>Temui Mandub sebelum masuk antrean imigrasi.</li>
           <li>Periksa lagi paspormu sebelum meninggalkan area imigrasi.</li>
         </ul>
@@ -229,8 +243,8 @@ export default async function VoaStudentGuide() {
         <>
           <strong>Tidak mau repot?</strong> Temantiket mengurus OK to Board dan
           menjemputmu di Bandara Kairo
-          {cheapest != null && <>, mulai US${cheapest} per orang</>}. Kamu cukup
-          kirim dokumen.
+          {cheapest != null && <>, mulai US${cheapest} per orang</>}.{" "}
+          {VISA_FEE_NOTE}
         </>
       }
       sections={sections(settings)}

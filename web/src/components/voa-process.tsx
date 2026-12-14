@@ -31,7 +31,7 @@ const VOA_STEPS = [
     ours: true,
     title: "Kami jemput di bandara Kairo",
     when: "Begitu kamu turun dari pesawat",
-    body: "Mandub, petugas kami di bandara, menunggu sebelum antrean imigrasi. Jangan antre dulu, temui dia. Kamu ditemani sampai keluar bandara.",
+    body: "Mandub, petugas kami di bandara, menunggu sebelum antrean imigrasi. Jangan antre dulu, temui dia. Kamu ditemani sampai keluar bandara. Siapkan uang tunai dolar untuk membayar visa.",
   },
 ];
 

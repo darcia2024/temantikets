@@ -18,6 +18,7 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { guidePath } from "@/lib/guides";
+import { VISA_FEE_DETAIL, VISA_FEE_NOTE } from "@/lib/visa-policy";
 import { photos } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
@@ -152,6 +153,10 @@ const faqs: { q: string; a: string; more?: { href: string; label: string } }[] =
   {
     q: "Maskapai apa saja yang bisa pakai Visa on Arrival Mesir?",
     a: "Visa on Arrival dengan pendampingan Mandub bisa diproses untuk semua maskapai. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).",
+  },
+  {
+    q: "Apakah tarif VOA sudah termasuk biaya visa?",
+    a: `Belum. Tarif kami untuk OK to Board dan pendampingan Mandub. Biaya visanya kamu bayar sendiri di Bandara Kairo. ${VISA_FEE_DETAIL}`,
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
@@ -421,7 +426,7 @@ export default async function Home() {
               },
               {
                 title: "Rombongan & kekeluargaan",
-                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif Visa on Arrival US$230 per orang tanpa minimum rombongan tambahan.",
+                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif jasa visa US$230 per orang, belum termasuk biaya visa di bandara.",
                 href: "#voa",
                 cta: "Lihat tarif VOA",
                 img: byFile("rombongan-1"),
@@ -468,7 +473,9 @@ export default async function Home() {
 
             <div className="mt-7 sm:mt-12 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-20">
               <div>
-                <h3 className="font-semibold sm:text-xl">Tarif visa 2027</h3>
+                <h3 className="font-semibold sm:text-xl">
+                  Tarif jasa Temantiket 2027
+                </h3>
                 <ul className="mt-2 divide-y divide-white/25 border-y border-white/25 sm:mt-4">
                   {tiers.map((t) => (
                     <li
@@ -503,6 +510,9 @@ export default async function Home() {
                   pengajuan paling lambat{" "}
                   <span className="whitespace-nowrap">H-5</span> sebelum tiba di
                   Mesir (5 hari kalender, waktu Kairo).
+                </p>
+                <p className="mt-2 text-sm font-semibold sm:text-base">
+                  {VISA_FEE_NOTE}
                 </p>
                 <div className="mt-4 sm:mt-6">
                   <PillButton href={waVoa}>Pesan VOA via WhatsApp</PillButton>
@@ -582,7 +592,7 @@ export default async function Home() {
               {
                 name: "Visa on Arrival Mesir",
                 price: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : "Nego",
-                body: "OK to Board kami urus, dijemput di bandara Kairo.",
+                body: "OK to Board dan penjemputan. Biaya visa dibayar di bandara.",
                 href: "#voa",
               },
               ...(offers.bundleVoaDiscountUsd > 0

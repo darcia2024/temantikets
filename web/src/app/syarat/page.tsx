@@ -97,6 +97,11 @@ const sections = (wa: string): LegalSection[] => [
             to Board terbit.
           </li>
           <li>
+            Tarif visa kami mencakup OK to Board dan pendampingan Mandub. Biaya
+            visa yang ditarik otoritas Mesir tidak termasuk dan kamu bayar
+            sendiri di Bandara Kairo.
+          </li>
+          <li>
             Tiket pesawat dibayar dengan transfer Rupiah, atau tunai Pound Mesir
             di Kairo.
           </li>

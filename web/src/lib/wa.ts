@@ -67,7 +67,8 @@ type VoaMsg = {
 export const voaTemplates = {
   konfirmasi: (name: string, v: VoaMsg) =>
     `Assalamualaikum ${name}, order Visa on Arrival Mesir Anda sudah kami catat.\n\n` +
-    `Kode order: ${v.code}\nJumlah: ${v.pax} orang\nEstimasi biaya: ${fmtMoney(v.totalUsd, "USD")}\n\n` +
+    `Kode order: ${v.code}\nJumlah: ${v.pax} orang\nEstimasi biaya: ${fmtMoney(v.totalUsd, "USD")}\n` +
+    `Biaya ini untuk OK to Board dan pendampingan Mandub. Biaya visa belum termasuk dan dibayar sendiri di Bandara Kairo.\n\n` +
     `Mohon kirim foto paspor (masa berlaku min. 6 bulan) dan tiket masuk & keluar Mesir. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo). Semua maskapai dapat diproses.\n` +
     `Status order bisa dicek di: ${appUrl(`/lacak/${v.code}`)}` +
     sign,
@@ -88,6 +89,7 @@ export const voaTemplates = {
   hariH: (name: string, v: VoaMsg) =>
     `Assalamualaikum ${name}, selamat jalan! Setelah dapat boarding pass, kirim ke chat ini:\n` +
     `1. Foto boarding pass\n2. Foto rombongan\n3. Foto koper\n\n` +
+    `Jangan lupa siapkan uang tunai dolar untuk biaya visa di Bandara Kairo.\n` +
     `Mandub kami akan menjemput di gate kedatangan Kairo (${v.flightNo ?? "-"}, ${fmtDateTime(v.arrivalAt, TZ_CAIRO)}).` +
     sign,
 };
