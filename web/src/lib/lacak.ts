@@ -1,17 +1,17 @@
 import { count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { BookingStatus } from "@/db/schema";
-import { ORDER_CODE } from "./codes";
+import { isGuessableCode, ORDER_CODE } from "./codes";
 import { mandubStatusMeta, VOA_PUBLIC_STEPS, voaStatusMeta } from "./status";
 import { orderUpdates, type OrderKind } from "./tracking";
 
 export type LacakResult = {
   kind: "voa" | "tiket";
   code: string;
-  /** Full name (owner's choice). Codes are sequential, so anyone can look names up: never add phone or passport data here. */
+  /** Full name, or "Fitri L. J." when the code is guessable (see publicName). Never add phone or passport data here. */
   holder: string;
   pax: number;
-  /** Full passenger names. */
+  /** Passenger names, same rule as `holder`. */
   people: string[];
   status: string;
   statusLabel: string;
@@ -55,7 +55,24 @@ const TICKET_LABEL: Partial<Record<BookingStatus, string>> = {
   perubahan: "Sedang diproses perubahan jadwal / refund",
 };
 
-async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
+/**
+ * Full name for orders with a random code. Orders from before that have counting
+ * codes that can be guessed, so they show the first name plus initials.
+ */
+function publicName(name: string, code: string): string {
+  if (!isGuessableCode(code)) return name.trim();
+  // Words like "-" or "(contoh)" are labels, not part of the name.
+  const [first = "", ...rest] = name
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w));
+  return [first, ...rest.map((w) => `${w[0].toUpperCase()}.`)].join(" ");
+}
+
+async function peopleOf(
+  kind: OrderKind,
+  id: number,
+  code: string,
+): Promise<string[]> {
   const db = await getDb();
   const link = kind === "voa" ? schema.voaPassengers : schema.bookingPassengers;
   const orderId =
@@ -67,16 +84,16 @@ async function peopleOf(kind: OrderKind, id: number): Promise<string[]> {
     .from(link)
     .innerJoin(schema.passengers, eq(schema.passengers.id, link.passengerId))
     .where(eq(orderId, id));
-  return rows.map((r) => r.name.trim());
+  return rows.map((r) => publicName(r.name, code));
 }
 
-async function holderOf(customerId: number): Promise<string> {
+async function holderOf(customerId: number, code: string): Promise<string> {
   const db = await getDb();
   const c = await db.query.customers.findFirst({
     where: eq(schema.customers.id, customerId),
     columns: { name: true },
   });
-  return c?.name.trim() ?? "";
+  return c ? publicName(c.name, code) : "";
 }
 
 /** Public order status. Names only: no phone numbers or passport data. */
@@ -93,9 +110,9 @@ export async function lacakOrder(rawCode: string): Promise<LacakResult | null> {
   return {
     kind: "voa",
     code: v.code,
-    holder: await holderOf(v.customerId),
+    holder: await holderOf(v.customerId, v.code),
     pax: v.pax,
-    people: await peopleOf("voa", v.id),
+    people: await peopleOf("voa", v.id, v.code),
     status: v.status,
     statusLabel: voaStatusMeta[v.status].public,
     cancelled: v.status === "batal",
@@ -137,9 +154,9 @@ async function lacakTicket(code: string): Promise<LacakResult | null> {
   return {
     kind: "tiket",
     code: b.code,
-    holder: await holderOf(b.customerId),
+    holder: await holderOf(b.customerId, b.code),
     pax: n,
-    people: await peopleOf("tiket", b.id),
+    people: await peopleOf("tiket", b.id, b.code),
     status: b.status,
     statusLabel: label,
     cancelled: false,

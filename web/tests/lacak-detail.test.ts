@@ -31,7 +31,8 @@ describe("lacak passenger details", () => {
       .values({ voaId: v.id, passengerId: p.id });
 
     const pub = await lacakOrder("VOA-DES26-801");
-    expect(pub).toMatchObject({ holder: "Siti Nur Aini", people: ["Siti Nur Aini"] });
+    // Counting code: anyone can guess it, so names are shortened.
+    expect(pub).toMatchObject({ holder: "Siti N. A.", people: ["Siti N. A."] });
     expect(JSON.stringify(pub)).not.toContain("X1234567");
     expect(JSON.stringify(pub)).not.toContain("1990-02-03");
     expect(JSON.stringify(pub)).not.toContain("6281200008001");
@@ -44,5 +45,16 @@ describe("lacak passenger details", () => {
     ).toBeNull();
     const ok = await unlockLacak("voa-des26-801", "x 1234567", "1990-02-03");
     expect(ok?.passengers.map((x) => x.fullName)).toEqual(["Siti Nur Aini"]);
+
+    // Random ending: full names, still no passport or phone data.
+    await db.update(schema.voaOrders).set({ code: "VOA-DES26-801-K7PM" });
+    const full = await lacakOrder("voa-des26-801-k7pm");
+    expect(full).toMatchObject({
+      holder: "Siti Nur Aini",
+      people: ["Siti Nur Aini"],
+    });
+    expect(JSON.stringify(full)).not.toMatch(
+      /X1234567|1990-02-03|6281200008001/,
+    );
   });
 });
