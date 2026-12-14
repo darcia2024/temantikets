@@ -1,26 +1,31 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PublicFlash } from "@/components/public-flash";
-import { Check, Panel, SectionHeading } from "@/components/public-shell";
+import { Check, OWNER_WA, SectionHeading } from "@/components/public-shell";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, btn, Empty } from "@/components/ui";
+import { Badge, btn, Empty, Tabs } from "@/components/ui";
+import type { Currency } from "@/db/schema";
+import { isOwed, orderLines, type OrderLine } from "@/lib/ledger";
 import { requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
-import { ensurePayToken, orderBalance } from "@/lib/payments";
+import { ensurePayToken } from "@/lib/payments";
 import { pointBalance } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import {
   bookingStatusMeta,
+  STUDENT_VISA_STEPS,
   studentVisaStatusMeta,
+  VOA_PUBLIC_STEPS,
   voaStatusMeta,
 } from "@/lib/status";
 import { STUDENT_VISA_DOCS } from "@/lib/student-visa";
-import { fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
+import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
 import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
-import { appUrl } from "@/lib/wa";
+import { appUrl, waLink } from "@/lib/wa";
 import { OrderTimeline } from "@/components/order-timeline";
+import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
 
 export const metadata = { title: "Akun saya" };
@@ -75,20 +80,41 @@ function PayLinks({
   // wa.me without a number lets the customer pick a contact (e.g. a parent).
   const share = `https://wa.me/${parentWa ?? ""}?text=${encodeURIComponent(msg)}`;
   return (
-    <div className="mt-2 grid gap-2 sm:mt-3 sm:flex sm:flex-wrap">
-      <Link href={`/bayar/${token}`} className={`${btn.primary}`}>
+    <>
+      <Link href={`/bayar/${token}`} className={btn.primary}>
         Bayar / kirim bukti
       </Link>
-      <a
-        href={share}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${btn.secondary}`}
-      >
+      <a href={share} target="_blank" rel="noopener noreferrer" className={btn.secondary}>
         Kirim link ke orang tua
       </a>
-    </div>
+    </>
   );
+}
+
+const TABS = [
+  { id: "berjalan", label: "Berjalan" },
+  { id: "pembayaran", label: "Pembayaran" },
+  { id: "riwayat", label: "Riwayat" },
+] as const;
+
+const methodLabel: Record<string, string> = {
+  transfer: "Transfer",
+  tunai: "Tunai",
+  gateway: "Pembayaran online",
+  poin: "Poin member",
+};
+
+const lineKey = (l: Pick<OrderLine, "kind" | "id">) => `${l.kind}:${l.id}`;
+const lineTarget = (l: OrderLine) =>
+  l.kind === "tiket" ? { bookingId: l.id } : l.kind === "voa" ? { voaId: l.id } : { studentVisaId: l.id };
+const lineName = (l: OrderLine) =>
+  l.kind === "tiket" ? l.detail : l.kind === "voa" ? `VOA · ${l.detail}` : `Visa Entry Student, ${l.detail}`;
+
+/** "Rp2.000.000 + US$370": debts stay in the currency they are billed in. */
+function sumByCurrency(lines: OrderLine[]) {
+  const m = new Map<Currency, number>();
+  for (const l of lines) m.set(l.currency, (m.get(l.currency) ?? 0) + (l.due ?? 0));
+  return m.size ? [...m].map(([cur, v]) => fmtMoney(v, cur)).join(" + ") : fmtMoney(0, "IDR");
 }
 
 /** Latest 3 public tracking notes on an order card. */
@@ -102,12 +128,105 @@ function News({ items }: { items: OrderUpdateView[] }) {
   );
 }
 
+const TICKET_PROGRESS = [
+  { key: "hold", label: "Dipesan" },
+  { key: "dibayar", label: "Dibayar" },
+  { key: "issued", label: "Issued" },
+  { key: "berangkat", label: "Berangkat" },
+  { key: "selesai", label: "Selesai" },
+];
+const VOA_LABEL: Record<string, string> = {
+  konfirmasi: "Dipesan",
+  dokumen: "Dokumen",
+  dp: "DP masuk",
+  otb_terbit: "OTB terbit",
+  lunas: "Lunas",
+  dijemput: "Dijemput",
+  selesai: "Selesai",
+};
+const STUDENT_LABEL: Record<string, string> = {
+  konfirmasi: "Dipesan",
+  berkas: "Berkas",
+  dibayar: "Dibayar",
+  diproses: "Diproses",
+  visa_jadi: "Visa jadi",
+  dikirim: "Dikirim",
+  selesai: "Selesai",
+};
+const VOA_PROGRESS = VOA_PUBLIC_STEPS.map((k) => ({ key: k, label: VOA_LABEL[k] }));
+const STUDENT_PROGRESS = STUDENT_VISA_STEPS.map((k) => ({ key: k, label: STUDENT_LABEL[k] }));
+
+/** Where the order stands: a segmented bar, with every step named from tablet up. */
+function Progress({ steps, current }: { steps: { key: string; label: string }[]; current: string }) {
+  const at = Math.max(0, steps.findIndex((x) => x.key === current));
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-semibold sm:sr-only">
+        Langkah {at + 1} dari {steps.length}: {steps[at].label}
+      </p>
+      <ol className="mt-1.5 flex gap-1 sm:mt-0">
+        {steps.map((x, i) => (
+          <li key={x.key} aria-current={i === at ? "step" : undefined} className="min-w-0 flex-1">
+            <span className={`block h-1.5 rounded-full ${i < at ? "bg-ocean" : i === at ? "bg-brand-400" : "bg-ink/10"}`} />
+            <span className={`mt-1.5 hidden text-xs sm:block ${i === at ? "font-bold" : i < at ? "text-ink/80" : "text-ink/50"}`}>
+              {x.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function OrderBlock({ kind, title, meta, badge, children }: { kind: string; title: ReactNode; meta: ReactNode; badge: ReactNode; children: ReactNode }) {
+  return (
+    <article className="py-6 first:pt-5 sm:py-8">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-brand-700">{kind}</p>
+          <h3 className="text-xl font-bold leading-tight tracking-[-0.022em] sm:text-2xl">{title}</h3>
+          <p className="mt-0.5 text-sm text-ink/70">{meta}</p>
+        </div>
+        <div className="shrink-0">{badge}</div>
+      </div>
+      {children}
+    </article>
+  );
+}
+
+/** Billed, paid and what is left, from the same figures as the owner's order book. */
+function Money({ line, extra }: { line: OrderLine; extra?: { label: string; value: string } }) {
+  const items = [
+    ...(extra ? [extra] : []),
+    ...(line.total == null
+      ? []
+      : [
+          { label: "Total", value: fmtMoney(line.total, line.currency) },
+          { label: "Sudah dibayar", value: fmtMoney(line.paid, line.currency) },
+          { label: "Sisa", value: line.due ? fmtMoney(line.due, line.currency) : "Lunas" },
+        ]),
+  ];
+  return (
+    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+      {items.map((x) => (
+        <div key={x.label}>
+          <dt className="text-xs text-ink/65">{x.label}</dt>
+          <dd className="font-semibold tabular-nums">{x.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const ACTIONS = "mt-4 grid gap-2 sm:flex sm:flex-wrap";
+
 export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   const me = await requireMember();
   const sp = await searchParams;
   const db = await getDb();
   const settings = await getSettings();
-  const [bookings, voas, points] = await Promise.all([
+  const tab = TABS.find((t) => t.id === sp.tab)?.id ?? "berjalan";
+  const [bookings, voas, points, lines] = await Promise.all([
     db
       .select()
       .from(schema.bookings)
@@ -119,6 +238,8 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       .where(eq(schema.voaOrders.customerId, me.id))
       .orderBy(desc(schema.voaOrders.createdAt)),
     pointBalance(me.id),
+    // Same figures as the owner's order book.
+    orderLines(settings, { customerId: me.id }),
   ]);
   const students = await db
     .select({ s: schema.studentVisas, name: schema.passengers.fullName })
@@ -129,20 +250,20 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
     )
     .where(eq(schema.studentVisas.customerId, me.id))
     .orderBy(desc(schema.studentVisas.createdAt));
+
+  const lineOf = new Map(lines.map((l) => [lineKey(l), l]));
+  const owed = lines.filter(isOwed);
+  // A VOA still at "konfirmasi" has no agreed price yet, so no pay link for it.
+  const payable = owed.filter((l) => !(l.kind === "voa" && l.status === "konfirmasi"));
+  // Pay links are created on first view of an unpaid order.
+  const tokenOf = new Map(
+    await Promise.all(payable.map(async (l) => [lineKey(l), await ensurePayToken(lineTarget(l))] as const)),
+  );
+
   const activeStudents = await Promise.all(
     students
       .filter(({ s }) => !DONE_STUDENT.includes(s.status))
-      .map(async ({ s, name }) => {
-        const bal = await orderBalance({ studentVisaId: s.id }, settings);
-        const unpaid = s.status === "berkas" && bal.due != null && bal.due > 0;
-        return {
-          s,
-          name,
-          bal,
-          token: unpaid ? await ensurePayToken({ studentVisaId: s.id }) : null,
-          news: await orderUpdates("student", s.id, { publicOnly: true }),
-        };
-      }),
+      .map(async ({ s, name }) => ({ s, name, news: await orderUpdates("student", s.id, { publicOnly: true }) })),
   );
   const bookingIds = bookings.map((b) => b.id);
   const voaIds = voas.map((v) => v.id);
@@ -180,6 +301,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         code: b.code,
         title: `${b.route} · ${b.airline ?? "-"}`,
         label: bookingStatusMeta[b.status].label,
+        href: `/akun/tiket/${b.id}`,
       })),
     ...voas
       .filter((v) => DONE_VOA.includes(v.status))
@@ -188,6 +310,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         code: v.code,
         title: `VOA · ${v.pax} orang`,
         label: voaStatusMeta[v.status].label,
+        href: `/lacak/${v.code}`,
       })),
     ...students
       .filter(({ s }) => DONE_STUDENT.includes(s.status))
@@ -196,36 +319,26 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         code: s.code,
         title: `Visa Entry Student, ${name}`,
         label: studentVisaStatusMeta[s.status].label,
+        href: `/lacak/${s.code}`,
       })),
   ];
 
-  // Pay links are created on first view of an unpaid order.
-  const bookingPay = await Promise.all(
-    activeBookings.map(async (b) => {
-      const bal = await orderBalance({ bookingId: b.id }, settings);
-      const unpaid =
-        ["hold", "dibayar"].includes(b.status) &&
-        bal.due != null &&
-        bal.due > 0;
-      return {
-        bal,
-        token: unpaid ? await ensurePayToken({ bookingId: b.id }) : null,
-      };
-    }),
-  );
-  const voaPay = await Promise.all(
-    activeVoas.map(async (v) => {
-      const bal = await orderBalance({ voaId: v.id }, settings);
-      const unpaid =
-        ["dokumen", "dp", "otb_terbit"].includes(v.status) &&
-        bal.due != null &&
-        bal.due > 0;
-      return {
-        bal,
-        token: unpaid ? await ensurePayToken({ voaId: v.id }) : null,
-      };
-    }),
-  );
+  const payments =
+    tab === "pembayaran" && lines.length
+      ? await db
+          .select()
+          .from(schema.payments)
+          .where(
+            or(
+              inArray(schema.payments.bookingId, [0, ...bookingIds]),
+              inArray(schema.payments.voaId, [0, ...voaIds]),
+              inArray(schema.payments.studentVisaId, [0, ...students.map(({ s }) => s.id)]),
+            ),
+          )
+          .orderBy(desc(schema.payments.receivedAt))
+      : [];
+  const codeOfPayment = (p: (typeof payments)[number]) =>
+    lineOf.get(p.bookingId ? `tiket:${p.bookingId}` : p.voaId ? `voa:${p.voaId}` : `student:${p.studentVisaId}`)?.code ?? "";
 
   // Latest tracking notes from Temantiket or the customer's agent (public ones only).
   const [bookingNews, voaNews] = await Promise.all([
@@ -238,308 +351,274 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       activeVoas.map((v) => orderUpdates("voa", v.id, { publicOnly: true })),
     ),
   ]);
+  const active = activeBookings.length + activeVoas.length + activeStudents.length;
+
   return (
     <>
       <PublicFlash sp={sp} />
-      <div className="flex gap-8 sm:gap-14">
-        {[
-          { l: "Tiket aktif", v: activeBookings.length, href: "#tiket" },
-          { l: "VOA aktif", v: activeVoas.length, href: "#voa" },
-          { l: "Poin", v: points.toLocaleString("id-ID"), href: "/akun/poin" },
-        ].map((s) => (
-          <Link
-            key={s.l}
-            href={s.href}
-            className="group"
-          >
-            <p className="text-sm text-ink/70 underline-offset-4 group-hover:underline">
-              {s.l}
+      {/* Phone: the bill first, then the orders. Desktop: orders left, bill on the right. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-14">
+        <aside className="lg:col-start-2 lg:row-start-1 lg:space-y-6">
+          <section className="rounded-xl bg-brand-200 p-4 text-navy sm:p-6">
+            <h2 className="text-sm font-semibold">{owed.length ? "Belum dibayar" : "Tagihan"}</h2>
+            <p className="text-2xl font-bold tracking-[-0.022em] tabular-nums sm:text-3xl">
+              {owed.length ? sumByCurrency(owed) : "Semua lunas"}
             </p>
-            <p className="text-xl font-bold tracking-[-0.022em] sm:mt-1 sm:text-3xl">
-              {s.v}
-            </p>
-          </Link>
-        ))}
-      </div>
-
-      <div id="tiket" className="scroll-mt-4" />
-      <SectionHeading>Tiket pesawat</SectionHeading>
-      {activeBookings.length === 0 ? (
-        <Empty>
-          Belum ada tiket aktif.{" "}
-          <Link
-            href="/request"
-            className="font-semibold text-brand-600 underline"
-          >
-            Request tiket
-          </Link>
-        </Empty>
-      ) : (
-        <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
-          {activeBookings.map((b, i) => {
-            const { bal, token } = bookingPay[i];
-            const tickets = bookingFiles.filter(
-              (f) => f.bookingId === b.id && f.kind === "tiket",
-            );
-            return (
-              <Panel key={b.id}>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold leading-tight sm:text-lg">
-                      {b.route.replace("-", " → ")} · {b.airline ?? "-"}
-                    </p>
-                    <p className="text-sm text-ink/75">
-                      {b.code} · {fmtDepart(b)}
-                    </p>
-                  </div>
-                  <Badge tone={bookingStatusMeta[b.status].tone}>
-                    {bookingStatusMeta[b.status].label}
-                  </Badge>
-                </div>
-                {b.pnr && (
-                  <p className="mt-2 text-sm">
-                    Kode booking (PNR):{" "}
-                    <span className="tabular-nums font-semibold">{b.pnr}</span>
-                  </p>
-                )}
-                {b.status === "hold" && b.timeLimitAt && (
-                  <p className="mt-1 text-sm font-medium text-amber-800">
-                    Bayar sebelum {fmtDateTime(b.timeLimitAt)}
-                  </p>
-                )}
-                {bal.total != null && (
-                  <p className="mt-1 text-sm text-ink/80">
-                    Total {fmtMoney(bal.total, bal.currency)} ·{" "}
-                    {bal.due === 0
-                      ? "Lunas"
-                      : `sisa ${fmtMoney(bal.due, bal.currency)}`}
-                  </p>
-                )}
-                <Files files={tickets} label="E-ticket" />
-                <News items={bookingNews[i]} />
-                <Link
-                  href={`/akun/tiket/${b.id}`}
-                  className={`${btn.secondary} mt-3 w-full sm:mt-4 sm:w-auto`}
-                >
-                  Lihat itinerary lengkap →
-                </Link>
-                {token && (
-                  <PayLinks
-                    token={token}
-                    due={bal.due}
-                    currency={bal.currency}
-                    parentWa={me.waParent}
-                  />
-                )}
-              </Panel>
-            );
-          })}
-        </div>
-      )}
-
-      <div id="voa" className="scroll-mt-4" />
-      <SectionHeading>Visa on Arrival Mesir</SectionHeading>
-      {activeVoas.length === 0 ? (
-        <Empty>Belum ada order VOA aktif.</Empty>
-      ) : (
-        <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
-          {activeVoas.map((v, i) => {
-            const { bal, token } = voaPay[i];
-            const mine = voaFiles.filter((f) => f.voaId === v.id);
-            const otb = mine.filter((f) => f.kind === "otb");
-            const sent = mine.filter(
-              (f) => f.kind === "dokumen" || f.kind === "boarding",
-            );
-            return (
-              <Panel key={v.id}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold leading-tight sm:text-lg">{v.code}</p>
-                    <p className="text-sm text-ink/75">
-                      {v.pax} orang
-                      {v.arrivalAt
-                        ? ` · tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} (Kairo)`
-                        : ""}
-                    </p>
-                  </div>
-                  <Badge tone={voaStatusMeta[v.status].tone}>
-                    {voaStatusMeta[v.status].public}
-                  </Badge>
-                </div>
-                <ul className="mt-3 grid gap-1.5 text-sm sm:mt-4 sm:grid-cols-2 sm:gap-2">
-                  {[
-                    { ok: v.docsPassport, t: "Paspor diterima" },
-                    {
-                      ok: v.docsTicket,
-                      t: "Tiket masuk & keluar Mesir diterima",
-                    },
-                  ].map((d) => (
-                    <li
-                      key={d.t}
-                      className={`flex items-center gap-2 ${d.ok ? "" : "text-ink/65"}`}
-                    >
-                      <span
-                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
-                      >
-                        {d.ok && <Check size={10} />}
-                      </span>
-                      {d.t}
+            {owed.length > 0 && (
+              <ul className="mt-3 divide-y divide-navy/20 border-t border-navy/20">
+                {owed.map((l) => {
+                  const token = tokenOf.get(lineKey(l));
+                  return (
+                    <li key={lineKey(l)} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{lineName(l)}</p>
+                        <p className="truncate text-xs">{l.code}</p>
+                        {!token && <p className="text-xs font-medium">Menunggu konfirmasi</p>}
+                      </div>
+                      <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">{fmtMoney(l.due, l.currency)}</span>
+                      {token && (
+                        <Link
+                          href={`/bayar/${token}`}
+                          className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white hover:bg-brand-900"
+                        >
+                          Bayar
+                        </Link>
+                      )}
                     </li>
-                  ))}
-                </ul>
-                {bal.total != null && (
-                  <p className="mt-2 text-sm text-ink/80">
-                    Total {fmtMoney(bal.total, "USD")} ·{" "}
-                    {bal.due === 0
-                      ? "Lunas"
-                      : `sisa ${fmtMoney(bal.due, "USD")}`}
-                  </p>
-                )}
-                <Files files={otb} label="OK to Board" />
-                <Files files={sent} label="File yang sudah kamu kirim" />
-                <News items={voaNews[i]} />
-                {token && (
-                  <PayLinks
-                    token={token}
-                    due={bal.due}
-                    currency="USD"
-                    parentWa={me.waParent}
-                  />
-                )}
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-                <details className="mt-3 sm:mt-4">
-                  <summary className="cursor-pointer text-sm font-semibold text-brand-700">
-                    Kirim dokumen / foto hari H
-                  </summary>
-                  <form
-                    action={uploadVoaDocs.bind(null, v.id)}
-                    className="mt-3 space-y-2"
-                  >
-                    <select
-                      name="kind"
-                      defaultValue={
-                        ["lunas", "dijemput"].includes(v.status)
-                          ? "boarding"
-                          : "dokumen"
-                      }
-                      className="field block w-full bg-white px-4 ring-1"
-                    >
-                      <option value="dokumen">Paspor / tiket pesawat</option>
-                      <option value="boarding">
-                        Foto hari H (boarding pass, rombongan, koper)
-                      </option>
-                    </select>
-                    <PhotoInput
-                      name="files"
-                      accept="application/pdf,image/*"
-                      multiple
-                      required
-                    />
-                    <SubmitButton variant="secondary" className="w-full">
-                      Kirim
-                    </SubmitButton>
-                    <p className="text-xs text-ink/65">
-                      Maksimal 5 file. Foto dikecilkan otomatis, PDF maksimal 4 MB.
-                    </p>
-                  </form>
-                </details>
-                <Link
-                  href={`/lacak/${v.code}`}
-                  className="mt-3 inline-block text-sm font-semibold text-brand-600 underline"
-                >
-                  Lihat status lengkap
-                </Link>
-              </Panel>
-            );
-          })}
-        </div>
-      )}
-
-      {activeStudents.length > 0 && (
-        <>
-          <SectionHeading>Visa Entry Student</SectionHeading>
-          <div className="border-t border-ink/15 [&>section]:pt-4! sm:[&>section]:pt-6!">
-            {activeStudents.map(({ s, name, bal, token, news }) => (
-              <Panel key={s.id}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold leading-tight sm:text-lg">{name}</p>
-                    <p className="text-sm text-ink/75">{s.code}</p>
-                  </div>
-                  <Badge tone={studentVisaStatusMeta[s.status].tone}>
-                    {studentVisaStatusMeta[s.status].public}
-                  </Badge>
-                </div>
-                {s.issue && (
-                  <p className="mt-2 text-sm font-semibold text-red-700">
-                    Ada kendala. Cek pesan WhatsApp dari tim Temantiket.
-                  </p>
-                )}
-                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm sm:mt-4">
-                  {STUDENT_VISA_DOCS.map((d) => (
-                    <li
-                      key={d.field}
-                      className={`flex items-center gap-2 ${s[d.field] ? "" : "text-ink/65"}`}
-                    >
-                      <span
-                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${s[d.field] ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}
-                      >
-                        {s[d.field] && <Check size={10} />}
-                      </span>
-                      {d.label} {s[d.field] ? "diterima" : "belum"}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-sm text-ink/80">
-                  Total {fmtMoney(bal.total, "IDR")} ·{" "}
-                  {bal.due === 0 ? "Lunas" : `sisa ${fmtMoney(bal.due, "IDR")}`}
-                </p>
-                {s.trackingNo && (
-                  <p className="mt-1 text-sm">
-                    Paspor dikirim lewat {s.courier}, resi{" "}
-                    <span className="font-semibold">{s.trackingNo}</span>
-                  </p>
-                )}
-                <News items={news} />
-                {token && (
-                  <PayLinks
-                    token={token}
-                    due={bal.due}
-                    currency="IDR"
-                    parentWa={me.waParent}
-                  />
-                )}
-                <Link
-                  href={`/lacak/${s.code}`}
-                  className="mt-3 inline-block text-sm font-semibold text-brand-600 underline"
-                >
-                  Lihat status lengkap
-                </Link>
-              </Panel>
-            ))}
+          <div className="hidden divide-y divide-ink/15 border-y border-ink/15 lg:block">
+            <Link href="/akun/poin" className="flex items-baseline justify-between gap-3 py-3">
+              <span className="text-sm text-ink/70">Poin kamu</span>
+              <span className="text-right">
+                <span className="block text-lg font-bold tabular-nums">{points.toLocaleString("id-ID")}</span>
+                <span className="block text-xs text-ink/65">setara {fmtMoney(points * settings.points.pointValueIdr, "IDR")}</span>
+              </span>
+            </Link>
+            <Link href="/request" className="block py-3 text-sm font-semibold text-brand-700">
+              Pesan tiket baru
+            </Link>
+            <a
+              href={waLink(OWNER_WA(), "Assalamualaikum Temantiket, saya mau tanya soal order saya.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-3 text-sm font-semibold text-brand-700"
+            >
+              Tanya lewat WhatsApp
+            </a>
           </div>
-        </>
-      )}
+        </aside>
 
-      {history.length > 0 && (
-        <>
-          <SectionHeading>Riwayat</SectionHeading>
-          <Panel className="divide-y divide-ink/15 border-b p-0">
-            {history.map((h) => (
-              <div
-                key={h.key}
-                className="flex items-center justify-between gap-3 py-3 text-sm sm:py-4"
-              >
-                <div>
-                  <p className="font-medium">{h.title}</p>
-                  <p className="text-xs text-ink/65">{h.code}</p>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <Tabs
+            label="Bagian order"
+            items={TABS.map((t) => ({
+              href: t.id === "berjalan" ? "/akun" : `/akun?tab=${t.id}`,
+              label: t.id === "berjalan" ? `${t.label} (${active})` : t.id === "riwayat" ? `${t.label} (${history.length})` : t.label,
+              active: t.id === tab,
+            }))}
+          />
+
+          {tab === "berjalan" && (
+            <div className="divide-y divide-ink/15">
+              {active === 0 && (
+                <div className="py-6">
+                  <p className="text-ink/75">Belum ada order berjalan.</p>
+                  <Link href="/request" className={`${btn.primary} mt-3`}>
+                    Pesan tiket
+                  </Link>
                 </div>
-                <span className="text-xs text-ink/75">{h.label}</span>
+              )}
+
+              {activeBookings.map((b) => {
+                const line = lineOf.get(`tiket:${b.id}`)!;
+                const token = tokenOf.get(`tiket:${b.id}`);
+                const tickets = bookingFiles.filter((f) => f.bookingId === b.id && f.kind === "tiket");
+                return (
+                  <OrderBlock
+                    key={b.id}
+                    kind="Tiket pesawat"
+                    title={b.route.replace("-", " → ")}
+                    meta={`${b.airline ?? "Maskapai menyusul"} · ${fmtDepart(b)} · ${b.code}`}
+                    badge={<Badge tone={bookingStatusMeta[b.status].tone}>{bookingStatusMeta[b.status].label}</Badge>}
+                  >
+                    <Progress steps={TICKET_PROGRESS} current={b.status === "perubahan" ? "issued" : b.status} />
+                    {b.status === "hold" && b.timeLimitAt && (
+                      <p className="mt-3 text-sm font-semibold text-amber-800">Bayar sebelum {fmtDateTime(b.timeLimitAt)}</p>
+                    )}
+                    <Money line={line} extra={b.pnr ? { label: "Kode booking (PNR)", value: b.pnr } : undefined} />
+                    <Files files={tickets} label="E-ticket" />
+                    <News items={bookingNews[activeBookings.indexOf(b)]} />
+                    <div className={ACTIONS}>
+                      {token && <PayLinks token={token} due={line.due} currency={line.currency} parentWa={me.waParent} />}
+                      <Link href={`/akun/tiket/${b.id}`} className={btn.secondary}>
+                        Lihat itinerary
+                      </Link>
+                    </div>
+                  </OrderBlock>
+                );
+              })}
+
+              {activeVoas.map((v, i) => {
+                const line = lineOf.get(`voa:${v.id}`)!;
+                const token = tokenOf.get(`voa:${v.id}`);
+                const mine = voaFiles.filter((f) => f.voaId === v.id);
+                const otb = mine.filter((f) => f.kind === "otb");
+                const sent = mine.filter((f) => f.kind === "dokumen" || f.kind === "boarding");
+                return (
+                  <OrderBlock
+                    key={v.id}
+                    kind="Visa on Arrival Mesir"
+                    title={`${v.pax} orang`}
+                    meta={`${v.arrivalAt ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} · ` : ""}${v.code}`}
+                    badge={<Badge tone={voaStatusMeta[v.status].tone}>{voaStatusMeta[v.status].public}</Badge>}
+                  >
+                    <Progress steps={VOA_PROGRESS} current={v.status} />
+                    <Money line={line} />
+                    <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+                      {[
+                        { ok: v.docsPassport, t: "Paspor" },
+                        { ok: v.docsTicket, t: "Tiket masuk & keluar Mesir" },
+                      ].map((d) => (
+                        <li key={d.t} className={`flex items-center gap-2 ${d.ok ? "" : "text-ink/65"}`}>
+                          <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${d.ok ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}>
+                            {d.ok && <Check size={10} />}
+                          </span>
+                          {d.t} {d.ok ? "diterima" : "belum"}
+                        </li>
+                      ))}
+                    </ul>
+                    <Files files={otb} label="OK to Board" />
+                    <Files files={sent} label="File yang sudah kamu kirim" />
+                    <News items={voaNews[i]} />
+                    <div className={ACTIONS}>
+                      {token && <PayLinks token={token} due={line.due} currency={line.currency} parentWa={me.waParent} />}
+                      <Link href={`/lacak/${v.code}`} className={btn.secondary}>
+                        Status lengkap
+                      </Link>
+                    </div>
+                    <details className="mt-3">
+                      <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-700">
+                        Kirim dokumen / foto hari H
+                      </summary>
+                      <form action={uploadVoaDocs.bind(null, v.id)} className="mt-2 max-w-md space-y-2">
+                        <select
+                          name="kind"
+                          defaultValue={["lunas", "dijemput"].includes(v.status) ? "boarding" : "dokumen"}
+                          className="field block w-full bg-white px-4 ring-1"
+                        >
+                          <option value="dokumen">Paspor / tiket pesawat</option>
+                          <option value="boarding">Foto hari H (boarding pass, rombongan, koper)</option>
+                        </select>
+                        <PhotoInput name="files" accept="application/pdf,image/*" multiple required />
+                        <SubmitButton variant="secondary" className="w-full">
+                          Kirim
+                        </SubmitButton>
+                        <p className="text-xs text-ink/65">Maksimal 5 file. Foto dikecilkan otomatis, PDF maksimal 4 MB.</p>
+                      </form>
+                    </details>
+                  </OrderBlock>
+                );
+              })}
+
+              {activeStudents.map(({ s, name, news }) => {
+                const line = lineOf.get(`student:${s.id}`)!;
+                const token = tokenOf.get(`student:${s.id}`);
+                return (
+                  <OrderBlock
+                    key={s.id}
+                    kind="Visa Entry Student"
+                    title={name}
+                    meta={s.code}
+                    badge={<Badge tone={studentVisaStatusMeta[s.status].tone}>{studentVisaStatusMeta[s.status].public}</Badge>}
+                  >
+                    <Progress steps={STUDENT_PROGRESS} current={s.status} />
+                    {s.issue && (
+                      <p className="mt-3 text-sm font-semibold text-red-700">Ada kendala. Cek pesan WhatsApp dari tim Temantiket.</p>
+                    )}
+                    <Money line={line} />
+                    <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+                      {STUDENT_VISA_DOCS.map((d) => (
+                        <li key={d.field} className={`flex items-center gap-2 ${s[d.field] ? "" : "text-ink/65"}`}>
+                          <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${s[d.field] ? "bg-emerald-500 text-white" : "ring-1 ring-ink/20"}`}>
+                            {s[d.field] && <Check size={10} />}
+                          </span>
+                          {d.label} {s[d.field] ? "diterima" : "belum"}
+                        </li>
+                      ))}
+                    </ul>
+                    {s.trackingNo && (
+                      <p className="mt-3 text-sm">
+                        Paspor dikirim lewat {s.courier}, resi <span className="font-semibold">{s.trackingNo}</span>
+                      </p>
+                    )}
+                    <News items={news} />
+                    <div className={ACTIONS}>
+                      {token && <PayLinks token={token} due={line.due} currency={line.currency} parentWa={me.waParent} />}
+                      <Link href={`/lacak/${s.code}`} className={btn.secondary}>
+                        Status lengkap
+                      </Link>
+                    </div>
+                  </OrderBlock>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === "pembayaran" && (
+            <>
+              <SectionHeading>Riwayat pembayaran</SectionHeading>
+              {payments.length === 0 ? (
+                <Empty>Belum ada pembayaran tercatat.</Empty>
+              ) : (
+                <ul className="divide-y divide-ink/15 border-y border-ink/15">
+                  {payments.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-semibold tabular-nums">
+                          {p.kind === "refund" ? "Refund " : ""}
+                          {fmtMoney(p.amount, p.currency)}
+                        </p>
+                        <p className="text-xs text-ink/65">
+                          {codeOfPayment(p)} · {methodLabel[p.method] ?? p.method} · {fmtDate(p.receivedAt)}
+                        </p>
+                      </div>
+                      <Link href={`/kwitansi/${p.receiptToken}`} className="shrink-0 py-2 font-semibold text-brand-700 underline">
+                        Kwitansi
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+
+          {tab === "riwayat" &&
+            (history.length === 0 ? (
+              <div className="mt-4">
+                <Empty>Belum ada order yang selesai.</Empty>
               </div>
+            ) : (
+              <ul className="divide-y divide-ink/15 border-b border-ink/15">
+                {history.map((h) => (
+                  <li key={h.key}>
+                    <Link href={h.href} className="flex items-center justify-between gap-3 py-3 text-sm hover:bg-ink/[0.02] sm:py-4">
+                      <span>
+                        <span className="block font-medium">{h.title}</span>
+                        <span className="block text-xs text-ink/65">{h.code}</span>
+                      </span>
+                      <span className="text-xs text-ink/75">{h.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             ))}
-          </Panel>
-        </>
-      )}
+        </div>
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { PassengerFields } from "@/app/admin/customer/passenger-fields";
 import { PublicFlash } from "@/components/public-flash";
-import { Panel, SectionHeading } from "@/components/public-shell";
+import { Panel } from "@/components/public-shell";
 import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Empty } from "@/components/ui";
@@ -120,13 +120,15 @@ export default async function PenumpangPage({
         </div>
       )}
 
-      <SectionHeading>Tambah penumpang</SectionHeading>
-      <Panel>
-        <form action={savePassenger.bind(null, null)} className="space-y-3">
+      <details className="mt-6 border-t border-ink/15 pt-4" open={pax.length === 0}>
+        <summary className="min-h-11 cursor-pointer text-lg font-bold tracking-[-0.022em]">
+          Tambah penumpang
+        </summary>
+        <form action={savePassenger.bind(null, null)} className="mt-3 space-y-3">
           <PassengerFields />
           <SubmitButton className="w-full">Simpan penumpang</SubmitButton>
         </form>
-      </Panel>
+      </details>
     </>
   );
 }

@@ -35,12 +35,11 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
   return (
     <PublicShell
       top={`Halo, ${member.name.split(/\s+/)[0]}.`}
-      bottom="Semua ordermu di sini."
-      photo="felucca"
+      photo={null}
       sheet
       tabBar
       headerExtra={
-        <div className="flex shrink-0 items-center gap-2 sm:mt-7 sm:flex-wrap">
+        <div className="flex shrink-0 items-center gap-2">
           <AkunTabs tabs={allTabs} />
           <form action={logout}>
             <button className="min-h-10 rounded-full bg-navy/35 px-4 sm:min-h-11 sm:px-5 text-sm font-semibold text-white transition-colors hover:bg-navy/60">

@@ -24,7 +24,7 @@ import { fmtMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { passportWarning, waLink } from "@/lib/wa";
 import { ensureReferralCode } from "@/lib/member";
-import { pointBalance, pointHistory, pointKindLabel } from "@/lib/points";
+import { pointBalance, pointHistory, pointKindLabel, pointNote } from "@/lib/points";
 import {
   addPassenger,
   adjustPoints,
@@ -174,7 +174,7 @@ export default async function CustomerPage({
               <li key={r.id} className="flex justify-between py-1.5">
                 <span>
                   {pointKindLabel[r.kind] ?? r.kind}{" "}
-                  {r.note && <span className="text-gray-500">· {r.note}</span>}
+                  {r.note && <span className="text-gray-500">· {pointNote(r.note)}</span>}
                 </span>
                 <span
                   className={r.points > 0 ? "text-emerald-700" : "text-red-700"}

@@ -4,7 +4,7 @@ import { Panel, SectionHeading } from "@/components/public-shell";
 import { btn, Empty } from "@/components/ui";
 import { ensureReferralCode, requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
-import { pointBalance, pointHistory, pointKindLabel } from "@/lib/points";
+import { pointBalance, pointHistory, pointKindLabel, pointNote } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { fmtDate } from "@/lib/time";
 import { appUrl } from "@/lib/wa";
@@ -116,7 +116,7 @@ export default async function PoinPage() {
                   {pointKindLabel[h.kind] ?? h.kind}
                 </p>
                 <p className="text-xs text-ink/65">
-                  {h.note ?? ""} · {fmtDate(h.createdAt)}
+                  {pointNote(h.note)} · {fmtDate(h.createdAt)}
                 </p>
               </div>
               <span

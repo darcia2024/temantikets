@@ -28,7 +28,7 @@ export function PublicShell({
 }: {
   /** Leave room for the bottom tab bar (member pages only). */
   tabBar?: boolean;
-  /** Member pages: short header on phones (greeting only, no photo). */
+  /** Member pages: compact header (greeting and tabs only), so orders show without scrolling. */
   sheet?: boolean;
   eyebrow?: ReactNode;
   top: ReactNode;
@@ -52,7 +52,7 @@ export function PublicShell({
             // Same fade as the landing page: below the text on phones, to the right on desktop.
             // Member pages (sheet) keep the phone header short, so no photo there.
             <div
-              className={`absolute inset-x-0 bottom-0 -z-10 h-32 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)] ${sheet ? "hidden sm:block" : ""}`}
+              className="absolute inset-x-0 bottom-0 -z-10 h-32 [mask-image:linear-gradient(to_bottom,transparent,black_60%)] sm:left-auto sm:top-0 sm:h-auto sm:w-[60%] sm:[clip-path:inset(0_0_0_2px)] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(to_right,transparent_3%,black_60%),linear-gradient(to_bottom,transparent_8%,black_45%)]"
             >
               <Image
                 src={p.src}
@@ -73,16 +73,15 @@ export function PublicShell({
             )}
           />
           <div
-            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 sm:pb-16 sm:pt-10 ${sheet ? "flex items-center justify-between gap-3 pb-5 sm:block" : p ? "pb-24" : "pb-7"}`}
+            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 ${sheet ? "flex flex-wrap items-center justify-between gap-3 pb-5 sm:pb-10 sm:pt-5" : `sm:pb-16 sm:pt-10 ${p ? "pb-24" : "pb-7"}`}`}
           >
-            <h1 className="max-w-2xl text-balance text-2xl font-bold leading-[1.15] tracking-[-0.022em] sm:text-4xl lg:text-[2.75rem]">
+            <h1 className={`max-w-2xl text-balance text-2xl font-bold leading-[1.15] tracking-[-0.022em] ${sheet ? "sm:text-3xl" : "sm:text-4xl lg:text-[2.75rem]"}`}>
               {top}
               {bottom && (
-                // Member pages: just the greeting on phones.
-                <span className={sheet ? "hidden sm:inline" : ""}>
+                <>
                   <br />
                   {bottom}
-                </span>
+                </>
               )}
             </h1>
             {/* Facts about this page (an order code) sit under the title as plain text, not as a badge. */}

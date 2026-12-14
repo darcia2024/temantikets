@@ -85,6 +85,9 @@ export async function pointHistory(customerId: number, limit = 50) {
     .limit(limit);
 }
 
+/** Redemption notes end with a receipt reference used to undo them; nobody needs to read it. */
+export const pointNote = (note: string | null) => (note ?? "").replace(/ · [A-Za-z0-9_-]{8}$/, "");
+
 export const pointKindLabel: Record<string, string> = {
   belanja: "Belanja",
   referral: "Ajak teman",
