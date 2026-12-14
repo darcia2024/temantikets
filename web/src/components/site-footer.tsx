@@ -16,7 +16,7 @@ const COLUMNS = [
     h: "Layanan",
     l: [
       { href: "/#tiket", t: "Tiket pesawat" },
-      { href: "/#voa", t: "Visa Munakhabat" },
+      { href: "/#voa", t: "Visa on Arrival" },
       { href: "/#layanan", t: "Daftar layanan" },
       { href: "/request", t: "Request tiket" },
     ],
@@ -69,7 +69,7 @@ export function SiteFooter({
           <div className="col-span-2 lg:col-span-1">
             <Logo tone="white" size={32} />
             <p className="mt-3 max-w-72 leading-relaxed text-white/75 sm:mt-4">
-              Tiket pesawat Jakarta-Kairo dan Visa Munakhabat Mesir untuk
+              Tiket pesawat Jakarta-Kairo dan Visa on Arrival Mesir untuk
               Masisir dan keluarga, sejak 2019.
             </p>
           </div>

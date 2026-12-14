@@ -34,11 +34,18 @@ const VOA_STEPS = [
   },
 ];
 
+/** What the customer sends first. */
+const DOCS = [
+  { title: "Foto paspor", note: "Masih berlaku minimal 6 bulan" },
+  { title: "Tiket pesawat ke Mesir" },
+  { title: "Tiket keluar dari Mesir", note: "Pelajar di Mesir tidak wajib" },
+];
+
 const link =
   "font-semibold text-white underline decoration-brand-300 decoration-2 underline-offset-4";
 
 /**
- * Sits directly on the blue visa band: what to prepare on the left, the steps on the right.
+ * Sits directly on the blue visa band: the documents (the one light panel, so nobody misses them), then the steps.
  * `voidTicket`: shown when the void ticket service is on (price set in admin settings).
  */
 export function VoaProcess({
@@ -55,35 +62,54 @@ export function VoaProcess({
         Kamu cukup kirim dokumen dan bayar. Sisanya kami yang urus.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
-        <div className="lg:sticky lg:top-8 lg:self-start">
-          <h4 className="font-semibold sm:text-xl">Siapkan dulu</h4>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-brand-300 sm:mt-4 sm:space-y-3">
-            <li>
-              Foto paspor
-              <span className="block text-sm text-white/80 sm:text-base">
-                Masih berlaku minimal 6 bulan
-              </span>
-            </li>
-            <li>Tiket pesawat ke Mesir</li>
-            <li>
-              Tiket keluar dari Mesir
-              <span className="block text-sm text-white/80 sm:text-base">
-                Pelajar di Mesir tidak wajib
-              </span>
-            </li>
+      <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <div className="rounded-xl bg-brand-200 p-5 text-navy sm:p-7 lg:sticky lg:top-8 lg:self-start">
+          <h4 className="text-xl font-bold tracking-[-0.02em] sm:text-2xl">
+            Siapkan dokumen ini dulu
+          </h4>
+          <ul className="mt-2 divide-y divide-navy/15 sm:mt-3">
+            {DOCS.map((d) => (
+              <li key={d.title} className="flex gap-3 py-3">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="mt-0.5 h-6 w-6 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+                <div>
+                  <p className="text-lg font-bold leading-snug">{d.title}</p>
+                  {d.note && (
+                    <p className="text-sm text-navy/80 sm:text-base">
+                      {d.note}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
           </ul>
           {voidTicket && (
-            <p className="mt-4 text-sm text-white/90 sm:mt-6 sm:text-base">
-              <span className="font-semibold text-white">
+            <div className="border-t border-navy/15 pt-4">
+              <p className="text-lg font-bold leading-snug">
                 Belum punya tiket keluar?
-              </span>{" "}
-              Kami buatkan tiket void seharga {voidTicket.price}. Tiket ini
-              hanya untuk bukti, tidak bisa dipakai terbang.{" "}
-              <a href={voidTicket.href} className={link}>
+              </p>
+              <p className="mt-1 text-sm text-navy/85 sm:text-base">
+                Kami buatkan tiket void seharga{" "}
+                <b className="font-bold text-navy">{voidTicket.price}</b>. Tiket
+                ini hanya untuk bukti, tidak bisa dipakai terbang.
+              </p>
+              <a
+                href={voidTicket.href}
+                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy px-5 font-semibold text-white hover:bg-navy/90"
+              >
                 Pesan tiket void
               </a>
-            </p>
+            </div>
           )}
         </div>
 

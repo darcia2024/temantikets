@@ -7,7 +7,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /**
  * Order codes people can read out loud:
  *   TIKET-DES26-007-K7PM   tiket pesawat, Desember 2026, order ke-7 bulan itu
- *   VOA-DES26-003-R4XA     Visa Munakhabat Mesir
+ *   VOA-DES26-003-R4XA     Visa on Arrival Mesir
  *   REQ-DES26-012          request dari website
  * The random ending keeps the public Lacak page from being browsed by counting up.
  * Requests have no public page, so they do without it.

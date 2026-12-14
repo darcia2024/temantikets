@@ -258,7 +258,7 @@ export default async function RequestPage({
                 />
                 <span className="text-sm">
                   <span className="font-semibold">
-                    Sekalian Visa Munakhabat Mesir
+                    Sekalian Visa on Arrival Mesir
                   </span>
                   <span className="block text-ink/65">
                     OK to Board + dijemput Mandub di gate Bandara Kairo. Ada

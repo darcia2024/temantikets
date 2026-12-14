@@ -163,7 +163,7 @@ export function SearchBox({
       ? Math.max(0, tier.rateUsd - (bundle ? bundleDiscountUsd : 0))
       : null;
   const voaText = [
-    "Assalamualaikum Temantiket, saya mau pesan Visa Munakhabat Mesir:",
+    "Assalamualaikum Temantiket, saya mau pesan Visa on Arrival Mesir:",
     `Jumlah orang: ${voaPax}`,
     `Tiba di Kairo: ${arrive ? dmy(arrive) : "belum pasti"}`,
     `Maskapai: ${voaAirline || "belum ada tiket / belum pilih"}`,
@@ -234,13 +234,13 @@ export function SearchBox({
                 `Penumpang: ${pax} orang`,
                 ...(withVoa
                   ? [
-                      `Sekalian Visa Munakhabat Mesir (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
+                      `Sekalian Visa on Arrival Mesir (paket hemat${bundleDiscountUsd > 0 ? `, potongan $${bundleDiscountUsd}/orang` : ""})`,
                     ]
                   : []),
                 ...refLine,
                 "",
                 withVoa
-                  ? "Mohon info tiket dan visa Munakhabat dengan pendampingan Mandub."
+                  ? "Mohon info tiket dan Visa on Arrival dengan pendampingan Mandub."
                   : "Mohon info pilihan maskapai dan harganya.",
               ];
               window.location.href = `https://wa.me/${ownerWa}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -342,7 +342,7 @@ export function SearchBox({
                     className="h-4 w-4 accent-brand-600"
                   />
                   <span>
-                    Sekalian Visa Munakhabat Mesir
+                    Sekalian Visa on Arrival Mesir
                     {bundleDiscountUsd > 0 && (
                       <span className="ml-1.5 whitespace-nowrap font-semibold text-brand-700">
                         hemat ${bundleDiscountUsd}/orang
@@ -473,7 +473,7 @@ export function SearchBox({
             </div>
             <p className="mt-3 text-sm text-ink/80">
               <span>
-                Visa Munakhabat dapat diproses untuk{" "}
+                Visa on Arrival dapat diproses untuk{" "}
                 <b className="font-semibold text-ink">{VOA_AIRLINES_TEXT}</b>.
                 Belum punya tiket? Centang paket hemat, kami carikan sekalian.
               </span>
@@ -510,7 +510,7 @@ export function SearchBox({
               </button>
             </div>
             <p className="mt-4 text-sm text-ink/65">
-              Untuk yang sudah pesan Visa Munakhabat Mesir atau tiketnya sudah
+              Untuk yang sudah pesan Visa on Arrival Mesir atau tiketnya sudah
               issued. Punya akun?{" "}
               <a href="/akun" className="font-medium text-brand-700 underline">
                 Buka Akun saya

@@ -36,7 +36,7 @@ export default async function PoinPage() {
     );
   const link = appUrl(`/request?ref=${code}`);
   const share = `https://wa.me/?text=${encodeURIComponent(
-    `Pesan tiket Jakarta - Kairo & Visa Munakhabat Mesir di Temantiket. Pakai kode ajakan ${code} ya: ${link}`,
+    `Pesan tiket Jakarta - Kairo & Visa on Arrival Mesir di Temantiket. Pakai kode ajakan ${code} ya: ${link}`,
   )}`;
 
   return (
@@ -92,7 +92,7 @@ export default async function PoinPage() {
           issued.
         </p>
         <p>
-          • Visa Munakhabat Mesir: {rules.voaPerPax} poin per orang, masuk saat
+          • Visa on Arrival Mesir: {rules.voaPerPax} poin per orang, masuk saat
           lunas.
         </p>
         <p>• Ajak teman: {rules.referralBonus} poin per teman.</p>

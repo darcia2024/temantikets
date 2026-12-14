@@ -44,7 +44,7 @@ export default async function KwitansiPage({
   const desc =
     p.bookingId && order && "route" in order
       ? `Tiket ${order.route}${order.airline ? `, ${order.airline}` : ""}`
-      : "Visa Munakhabat Mesir";
+      : "Visa on Arrival Mesir";
 
   return (
     <main className="mx-auto max-w-md px-4 py-8 print:py-0">

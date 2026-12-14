@@ -247,7 +247,7 @@ export default async function AgenAkunPage() {
       text: `Mau pulang kampung atau balik ke Kairo? Temantiket bandingkan beberapa maskapai CGK ⇄ CAI dan kirim harga terbaru lewat WhatsApp. Cek di sini: ${link}`,
     },
     {
-      title: "Visa Munakhabat Mesir",
+      title: "Visa on Arrival Mesir",
       text: `Masuk Mesir pakai VOA? Temantiket urus OK to Board sebelum berangkat, lalu Mandub jemput di gate Bandara Kairo sampai keluar. Info & pesan: ${link}`,
     },
     {

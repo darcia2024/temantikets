@@ -51,7 +51,7 @@ export type PointRules = {
   pointValueIdr: number;
 };
 
-// Owner's 2027 Munakhabat visa tariff, including Mandub assistance.
+// Owner's 2027 Visa on Arrival tariff, including Mandub assistance.
 export const DEFAULT_SETTINGS: Settings = {
   rates: { USD: 18500, EGP: 330 },
   voaTiers: [

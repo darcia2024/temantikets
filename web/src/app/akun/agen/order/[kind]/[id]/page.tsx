@@ -78,7 +78,7 @@ export default async function AgentOrderPage({
       <PublicFlash sp={sp} />
       <div>
         <p className="text-sm font-medium text-ink/60">
-          {kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
+          {kind === "tiket" ? "Tiket pesawat" : "Visa on Arrival Mesir"}
         </p>
         <h1 className="text-xl font-bold sm:mt-1 tracking-[-0.022em] sm:text-3xl">
           {order.code} · {customer.name}

@@ -138,15 +138,15 @@ const faqs = [
   },
   {
     q: "Bisa bayar pakai apa?",
-    a: "Visa Munakhabat Mesir: transfer Rupiah. Tiket pesawat: transfer Rupiah, atau tunai Pound Mesir (EGP) kalau kamu di Kairo. Setiap pembayaran dapat kwitansi digital. Nomor rekening hanya dari WhatsApp resmi Temantiket atau link bayar di temantiket.app.",
+    a: "Visa on Arrival Mesir: transfer Rupiah. Tiket pesawat: transfer Rupiah, atau tunai Pound Mesir (EGP) kalau kamu di Kairo. Setiap pembayaran dapat kwitansi digital. Nomor rekening hanya dari WhatsApp resmi Temantiket atau link bayar di temantiket.app.",
   },
   {
     q: "Apa itu OK to Board?",
-    a: "Dokumen persetujuan keberangkatan untuk proses visa Munakhabat. Tim akan mengonfirmasi kebutuhan dan dokumennya sesuai perjalananmu.",
+    a: "Dokumen persetujuan keberangkatan untuk proses Visa on Arrival. Tim akan mengonfirmasi kebutuhan dan dokumennya sesuai perjalananmu.",
   },
   {
-    q: "Maskapai apa saja yang bisa pakai Visa Munakhabat Mesir?",
-    a: "Visa Munakhabat dengan pendampingan Mandub bisa diproses untuk semua maskapai. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).",
+    q: "Maskapai apa saja yang bisa pakai Visa on Arrival Mesir?",
+    a: "Visa on Arrival dengan pendampingan Mandub bisa diproses untuk semua maskapai. Pengajuan paling lambat H-5 sebelum kedatangan di Mesir (5 hari kalender, waktu Kairo).",
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
@@ -162,7 +162,7 @@ const faqs = [
   },
   {
     q: "Apa itu Paket Hemat Tiket + VOA?",
-    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan Visa Munakhabat Mesir juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
+    a: "Kalau tiketmu dibeli di Temantiket dan kamu pesan Visa on Arrival Mesir juga, tarif VOA-nya dapat potongan per orang. Bilang saja 'paket hemat' saat chat.",
   },
   {
     q: "Gimana cara jadi agen?",
@@ -248,7 +248,7 @@ export default async function Home() {
   const waVoa = ownerWa
     ? waLink(
         ownerWa,
-        "Assalamualaikum Temantiket, saya mau pesan Visa Munakhabat Mesir.",
+        "Assalamualaikum Temantiket, saya mau pesan Visa on Arrival Mesir.",
       )
     : "/request?voa=1";
   const priced = tiers.filter((t) => t.rateUsd != null);
@@ -267,7 +267,7 @@ export default async function Home() {
       telephone: `+${ownerWa}`,
       foundingDate: "2019",
       areaServed: ["Indonesia", "Egypt"],
-      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa Munakhabat Mesir"],
+      knowsAbout: ["Tiket pesawat Jakarta–Kairo", "Visa on Arrival Mesir"],
       priceRange: cheapest?.rateUsd ? `$${cheapest.rateUsd}+` : undefined,
     },
     {
@@ -312,7 +312,7 @@ export default async function Home() {
               Tanpa ribet.
             </h1>
             <p className="rise mt-2.5 max-w-md text-sm leading-relaxed sm:mt-4 text-white [--delay:90ms] sm:max-w-sm sm:text-lg">
-              Tiket pesawat dan Visa Munakhabat Mesir untuk Masisir dan
+              Tiket pesawat dan Visa on Arrival Mesir untuk Masisir dan
               keluarga. Pesan, bayar, dan lacak lewat WhatsApp.
             </p>
           </div>
@@ -412,7 +412,7 @@ export default async function Home() {
               },
               {
                 title: "Rombongan & kekeluargaan",
-                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif visa Munakhabat US$230 per orang tanpa minimum rombongan tambahan.",
+                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif Visa on Arrival US$230 per orang tanpa minimum rombongan tambahan.",
                 href: "#voa",
                 cta: "Lihat tarif VOA",
                 img: byFile("rombongan-1"),
@@ -451,7 +451,7 @@ export default async function Home() {
           className="mt-12 bg-ocean py-12 text-white sm:mt-28 sm:py-24"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <Heading>Visa Munakhabat Mesir, sampai gate Kairo.</Heading>
+            <Heading>Visa on Arrival Mesir, sampai gate Kairo.</Heading>
             <p className="mt-2 max-w-xl text-white/90 sm:mt-4 sm:text-lg">
               Kami urus izinnya sebelum kamu terbang. Begitu mendarat, petugas
               kami (Mandub) menunggu di gate dan menemanimu sampai keluar bandara.
@@ -571,7 +571,7 @@ export default async function Home() {
                 href: "/request",
               },
               {
-                name: "Visa Munakhabat Mesir",
+                name: "Visa on Arrival Mesir",
                 price: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : "Nego",
                 body: "OK to Board kami urus, dijemput di bandara Kairo.",
                 href: "#voa",
@@ -671,7 +671,7 @@ export default async function Home() {
                 {[
                   ["Tiket pulang-pergi", rupiah(agent.ticketReturnIdr)],
                   ["Tiket sekali jalan", rupiah(agent.ticketOnewayIdr)],
-                  ["Visa Munakhabat", `$${agent.voaPerPaxUsd}`],
+                  ["Visa on Arrival", `$${agent.voaPerPaxUsd}`],
                 ].map(([l, v]) => (
                   <div key={l} className="flex justify-between gap-4 py-1">
                     <dt>{l}</dt>

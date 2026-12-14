@@ -5,9 +5,9 @@ export const SITE_URL = (
 
 export const SITE_NAME = "Temantiket";
 export const SITE_TITLE =
-  "Temantiket · Tiket Jakarta–Kairo & Visa Munakhabat Mesir";
+  "Temantiket · Tiket Jakarta–Kairo & Visa on Arrival Mesir";
 export const SITE_DESCRIPTION =
-  "Tiket pesawat Jakarta (CGK) ⇄ Kairo (CAI) dan Visa Munakhabat Mesir dengan pendampingan Mandub. Tarif 2027: 1 orang US$280, mulai 2 orang US$230/orang. Melayani sejak 2019, pesan lewat WhatsApp.";
+  "Tiket pesawat Jakarta (CGK) ⇄ Kairo (CAI) dan Visa on Arrival Mesir dengan pendampingan Mandub. Tarif 2027: 1 orang US$280, mulai 2 orang US$230/orang. Melayani sejak 2019, pesan lewat WhatsApp.";
 
 /** Public pages Google may list. Account, admin, payment and token links stay out. */
 export const PUBLIC_PATHS = ["/", "/request", "/lacak", "/agen", "/syarat", "/privasi"];

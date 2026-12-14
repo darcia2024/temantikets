@@ -179,7 +179,7 @@ export default async function LacakPage({
     <LacakFrame
       kicker={
         <>
-          {r.kind === "tiket" ? "Tiket pesawat" : "Visa Munakhabat Mesir"}
+          {r.kind === "tiket" ? "Tiket pesawat" : "Visa on Arrival Mesir"}
           <span className="mx-2 hidden text-white/60 sm:inline" aria-hidden>
             /
           </span>

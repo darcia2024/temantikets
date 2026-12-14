@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { earliestVisaArrival, isVisaSubmissionTimely, visaSubmissionDeadline } from "@/lib/visa-policy";
 
-describe("Munakhabat H-5 submission policy on the Cairo calendar", () => {
+describe("Visa on Arrival H-5 submission policy on the Cairo calendar", () => {
   it("accepts H-5 inclusively and rejects H-4", () => {
     const submitted = new Date("2027-01-10T21:59:00Z");
     expect(earliestVisaArrival(submitted)).toBe("2027-01-15");

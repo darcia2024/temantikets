@@ -7,7 +7,7 @@ import { waLink } from "@/lib/wa";
 export const metadata = {
   title: "Syarat & Ketentuan",
   description:
-    "Syarat pemesanan tiket pesawat dan Visa Munakhabat Mesir di Temantiket, termasuk pembayaran, perubahan jadwal, dan aturan refund.",
+    "Syarat pemesanan tiket pesawat dan Visa on Arrival Mesir di Temantiket, termasuk pembayaran, perubahan jadwal, dan aturan refund.",
 };
 
 const sections = (wa: string): LegalSection[] => [
@@ -41,7 +41,7 @@ const sections = (wa: string): LegalSection[] => [
             aturan maskapai masing-masing.
           </li>
           <li>
-            <strong>Visa Munakhabat Mesir.</strong> Kami mengurus OK to Board
+            <strong>Visa on Arrival Mesir.</strong> Kami mengurus OK to Board
             dan pendampingan Mandub saat kamu tiba di Kairo.
           </li>
           <li>
