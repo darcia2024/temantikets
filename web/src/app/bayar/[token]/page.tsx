@@ -1,4 +1,4 @@
-import { VISA_FEE_NOTE } from "@/lib/visa-policy";
+import { VISA_ALL_IN_NOTE } from "@/lib/visa-policy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -179,7 +179,7 @@ export default async function PayPage({
                 </p>
               )}
             {o.kind === "voa" && (
-              <p className="mt-2 text-sm text-ink/80">{VISA_FEE_NOTE}</p>
+              <p className="mt-2 text-sm text-ink/80">{VISA_ALL_IN_NOTE}</p>
             )}
           </Panel>
 

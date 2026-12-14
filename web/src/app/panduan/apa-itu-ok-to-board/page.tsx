@@ -80,9 +80,9 @@ const sections: GuideSection[] = [
             kamu melunasi setelah melihat hasilnya.
           </li>
           <li>
-            <strong>Sudah termasuk penjemputan.</strong> Petugas kami menunggu
-            di Bandara Kairo sebelum imigrasi dan menemanimu sampai keluar.
-            Biaya visanya sendiri kamu bayar di bandara, di luar tarif kami.
+            <strong>Harga all in.</strong> Biaya visa dan penjemputan sudah
+            termasuk. Petugas kami menunggu di Bandara Kairo sebelum imigrasi
+            dan menemanimu sampai keluar.
           </li>
           <li>
             <strong>Statusnya bisa dilihat kapan saja</strong> di halaman{" "}

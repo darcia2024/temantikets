@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { VoaTier } from "@/lib/settings";
 import { VOA_AIRLINES, VOA_AIRLINES_TEXT } from "@/lib/status";
-import { earliestVisaArrival, VISA_FEE_NOTE, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
+import { earliestVisaArrival, VISA_ALL_IN_NOTE, VISA_SUBMISSION_RULE } from "@/lib/visa-policy";
 type Tab = "tiket" | "voa" | "lacak";
 
 const CITY = {
@@ -471,7 +471,7 @@ export function SearchBox({
                 pendampingan Mandub di Kairo.
               </p>
             </div>
-            <p className="mt-3 text-sm font-semibold">{VISA_FEE_NOTE}</p>
+            <p className="mt-3 text-sm font-semibold">{VISA_ALL_IN_NOTE}</p>
             <p className="mt-3 text-sm text-ink/80">
               <span>
                 Visa on Arrival dapat diproses untuk{" "}

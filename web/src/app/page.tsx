@@ -18,7 +18,7 @@ import {
   type VoaTier,
 } from "@/lib/settings";
 import { guidePath } from "@/lib/guides";
-import { VISA_FEE_DETAIL, VISA_FEE_NOTE } from "@/lib/visa-policy";
+import { VISA_ALL_IN_NOTE } from "@/lib/visa-policy";
 import { photos } from "@/lib/photos";
 import { waLink } from "@/lib/wa";
 
@@ -156,7 +156,7 @@ const faqs: { q: string; a: string; more?: { href: string; label: string } }[] =
   },
   {
     q: "Apakah tarif VOA sudah termasuk biaya visa?",
-    a: `Belum. Tarif kami untuk OK to Board dan pendampingan Mandub. Biaya visanya kamu bayar sendiri di Bandara Kairo. ${VISA_FEE_DETAIL}`,
+    a: "Sudah. Tarif kami all in: biaya visa, OK to Board, dan pendampingan Mandub di Bandara Kairo. Semua pembayaran ke Temantiket, jadi kamu tidak perlu bayar lagi di bandara.",
   },
   {
     q: "Dokumen apa yang dibutuhkan untuk VOA?",
@@ -426,7 +426,7 @@ export default async function Home() {
               },
               {
                 title: "Rombongan & kekeluargaan",
-                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif jasa visa US$230 per orang, belum termasuk biaya visa di bandara.",
+                body: "Berangkat bareng satu angkatan atau kekeluargaan daerah. Mulai 2 orang, tarif visa US$230 per orang, all in.",
                 href: "#voa",
                 cta: "Lihat tarif VOA",
                 img: byFile("rombongan-1"),
@@ -474,7 +474,7 @@ export default async function Home() {
             <div className="mt-7 sm:mt-12 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-20">
               <div>
                 <h3 className="font-semibold sm:text-xl">
-                  Tarif jasa Temantiket 2027
+                  Tarif visa 2027, all in
                 </h3>
                 <ul className="mt-2 divide-y divide-white/25 border-y border-white/25 sm:mt-4">
                   {tiers.map((t) => (
@@ -506,13 +506,13 @@ export default async function Home() {
               </div>
               <div className="mt-4 lg:mt-0">
                 <p className="text-sm text-white/90 sm:text-base">
-                  Sudah termasuk pendampingan Mandub. Bisa untuk semua maskapai,
+                  Sudah termasuk OK to Board dan pendampingan Mandub. Bisa untuk semua maskapai,
                   pengajuan paling lambat{" "}
                   <span className="whitespace-nowrap">H-5</span> sebelum tiba di
                   Mesir (5 hari kalender, waktu Kairo).
                 </p>
                 <p className="mt-2 text-sm font-semibold sm:text-base">
-                  {VISA_FEE_NOTE}
+                  {VISA_ALL_IN_NOTE}
                 </p>
                 <div className="mt-4 sm:mt-6">
                   <PillButton href={waVoa}>Pesan VOA via WhatsApp</PillButton>
@@ -592,7 +592,7 @@ export default async function Home() {
               {
                 name: "Visa on Arrival Mesir",
                 price: cheapest ? `Mulai $${cheapest.rateUsd}/orang` : "Nego",
-                body: "OK to Board dan penjemputan. Biaya visa dibayar di bandara.",
+                body: "All in: biaya visa, OK to Board, dan dijemput di bandara.",
                 href: "#voa",
               },
               ...(offers.bundleVoaDiscountUsd > 0

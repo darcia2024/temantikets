@@ -3,11 +3,7 @@ import Link from "next/link";
 import { GuidePage, type GuideSection } from "@/components/guide-page";
 import { guideMetadata, guidePath } from "@/lib/guides";
 import { DEFAULT_SETTINGS, getSettings, type Settings } from "@/lib/settings";
-import {
-  VISA_FEE_DETAIL,
-  VISA_FEE_NOTE,
-  VISA_NOTICE_DAYS,
-} from "@/lib/visa-policy";
+import { VISA_ALL_IN_NOTE, VISA_NOTICE_DAYS } from "@/lib/visa-policy";
 
 const SLUG = "visa-on-arrival-mesir-untuk-pelajar";
 
@@ -39,6 +35,10 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
     body: (
       <>
         <ul>
+          <li>
+            <strong>Harga all in.</strong> Biaya visa, OK to Board, dan
+            pendampingan sudah termasuk. Tidak ada bayar lagi di bandara.
+          </li>
           <li>
             <strong>Ditemani di bandara.</strong> Petugas kami menunggu sebelum
             imigrasi. Cocok untuk yang baru pertama ke Mesir atau belum lancar
@@ -147,9 +147,8 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
     body: (
       <>
         <p>
-          Ada dua biaya yang terpisah.{" "}
-          <strong>Pertama, jasa Temantiket:</strong> OK to Board dan
-          pendampingan Mandub, dengan tarif 2027:
+          Tarif Temantiket 2027 <strong>all in</strong>: sudah termasuk biaya
+          visa, OK to Board, dan pendampingan Mandub di Bandara Kairo.
         </p>
         <dl className="divide-y divide-ink/15 border-y border-ink/15">
           {voaTiers.map((t) => (
@@ -165,14 +164,13 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
           ))}
         </dl>
         <p>
-          <strong>Kedua, biaya visanya sendiri.</strong> Ini tidak termasuk
-          tarif kami dan kamu bayar sendiri di Bandara Kairo. {VISA_FEE_DETAIL}{" "}
-          Nominalnya bisa berubah, jadi siapkan uang tunai dolar yang cukup.
+          Semua pembayaran ke Temantiket, jadi kamu tidak perlu menyiapkan uang
+          untuk membayar visa di bandara.
         </p>
         <p>
-          Jasa kami dibayar dalam Rupiah.
+          Pembayarannya dalam Rupiah.
           {offers.bundleVoaDiscountUsd > 0 &&
-            ` Kalau tiket pesawatnya juga dibeli di Temantiket, tarif jasanya dipotong US$${offers.bundleVoaDiscountUsd} per orang.`}{" "}
+            ` Kalau tiket pesawatnya juga dibeli di Temantiket, tarif visanya dipotong US$${offers.bundleVoaDiscountUsd} per orang.`}{" "}
           Pembayaran yang sudah masuk tidak bisa direfund kalau kamu batal, jadi
           baca dulu <Link href="/syarat#refund">aturan refund</Link>.
         </p>
@@ -190,7 +188,6 @@ const sections = ({ voaTiers, offers }: Settings): GuideSection[] => [
             Siapkan paspor dan OK to Board di tas yang mudah dijangkau, bukan di
             bagasi.
           </li>
-          <li>Siapkan uang tunai dolar untuk membayar visa.</li>
           <li>Temui Mandub sebelum masuk antrean imigrasi.</li>
           <li>Periksa lagi paspormu sebelum meninggalkan area imigrasi.</li>
         </ul>
@@ -244,7 +241,7 @@ export default async function VoaStudentGuide() {
           <strong>Tidak mau repot?</strong> Temantiket mengurus OK to Board dan
           menjemputmu di Bandara Kairo
           {cheapest != null && <>, mulai US${cheapest} per orang</>}.{" "}
-          {VISA_FEE_NOTE}
+          {VISA_ALL_IN_NOTE}
         </>
       }
       sections={sections(settings)}
