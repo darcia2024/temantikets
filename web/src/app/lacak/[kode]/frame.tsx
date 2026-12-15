@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
+import { getMember } from "@/lib/member";
 import { siteInfo } from "@/lib/site-info";
 import { waLink } from "@/lib/wa";
 
@@ -18,7 +20,7 @@ export async function LacakFrame({
   extra?: ReactNode;
   children: ReactNode;
 }) {
-  const { ownerWa } = await siteInfo();
+  const [{ ownerWa }, member] = await Promise.all([siteInfo(), getMember()]);
   return (
     <div className="min-h-dvh bg-white text-base text-ink">
       <div>
@@ -30,7 +32,19 @@ export async function LacakFrame({
               "Assalamualaikum Temantiket, saya mau tanya.",
             )}
           />
-          <div className="mx-auto max-w-6xl px-4 pb-5 pt-2 sm:px-6 sm:pb-12 sm:pt-12">
+          <div className="mx-auto max-w-6xl px-4 pb-5 pt-2 sm:px-6 sm:pb-12 sm:pt-8">
+            {/* A signed-in customer came here from their account; give them the way back. */}
+            {member && (
+              <Link
+                href="/akun"
+                className="group -ml-1 mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-navy/35 py-1.5 pl-2.5 pr-4 text-sm font-semibold text-white transition-[background-color,scale] hover:bg-navy/60 active:scale-95 sm:mb-6"
+              >
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden className="transition-transform group-hover:-translate-x-0.5">
+                  <path d="m12 5-5 5 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Kembali ke akun
+              </Link>
+            )}
             <p className="text-sm font-semibold text-white/90 sm:text-base">
               {kicker}
             </p>
