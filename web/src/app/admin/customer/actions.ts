@@ -8,12 +8,13 @@ import { requireOwner } from "@/lib/auth";
 import { bool, reqStr, str } from "@/lib/form";
 import {
   createLoginLink,
+  memberNumber,
   normalizeReferralCode,
   revokeMemberSessions,
 } from "@/lib/member";
 import { normalizeWa } from "@/lib/phone";
 import { pointBalance } from "@/lib/points";
-import { waLink } from "@/lib/wa";
+import { appUrl, waLink } from "@/lib/wa";
 import { orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { insertPayment } from "@/lib/payments";
@@ -183,7 +184,9 @@ export async function sendLoginLink(customerId: number) {
       c.wa,
       `Assalamualaikum ${c.name}, ini link masuk ke akun Temantiket kamu:\n${link}\n\n` +
         `Di sana kamu bisa lihat e-ticket, OK to Board, poin, dan kirim bukti transfer. ` +
-        `Link berlaku 7 hari dan hanya untuk kamu, jangan diteruskan ya.\n\nSalam,\nTemantiket`,
+        `Link berlaku 7 hari dan hanya untuk kamu, jangan diteruskan ya.\n\n` +
+        `${c.pinHash ? "" : "Setelah masuk, kamu diminta membuat PIN 6 angka. "}` +
+        `Berikutnya masuk di ${appUrl("/akun/masuk")} pakai no. member ${memberNumber(c.id)} dan PIN kamu.\n\nSalam,\nTemantiket`,
     );
   });
 }
@@ -196,7 +199,7 @@ export async function revokeLogins(customerId: number) {
       await revokeMemberSessions(customerId);
       await audit("customer", customerId, "revoke_logins", null, null);
     },
-    "Semua sesi login customer ini dikeluarkan.",
+    "Customer ini dikeluarkan dari semua HP dan PIN-nya dihapus. Kirim link login baru kalau perlu.",
   );
 }
 

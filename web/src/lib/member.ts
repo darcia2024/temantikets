@@ -1,9 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { normalizeWa } from "./phone";
 import { appUrl } from "./wa";
 
 export const MEMBER_COOKIE = "tt_member";
@@ -61,6 +63,11 @@ export async function consumeLoginToken(token: string): Promise<boolean> {
   if (!used) return false;
   const c = await db.query.customers.findFirst({ where: eq(schema.customers.id, used.customerId) });
   if (!c) return false;
+  await startSession(c);
+  return true;
+}
+
+async function startSession(c: Customer): Promise<void> {
   const jwt = await new SignJWT({ role: "member", cid: c.id, v: c.loginVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -73,7 +80,95 @@ export async function consumeLoginToken(token: string): Promise<boolean> {
     path: "/",
     maxAge: SESSION_DAYS * 86400,
   });
-  return true;
+}
+
+// ---------- PIN ----------
+
+const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const PIN_TRIES = 5;
+const PIN_LOCK_MINUTES = 15;
+
+/** "TT-00012" for customer 12: what the member card shows and what signs in. */
+export const memberNumber = (id: number) => `TT-${String(id).padStart(5, "0")}`;
+
+/** Six digits, not one digit repeated and not a straight run like 123456. */
+export function pinProblem(pin: string): string | null {
+  if (!/^\d{6}$/.test(pin)) return "PIN harus 6 angka.";
+  if (/^(\d)\1{5}$/.test(pin) || "0123456789".includes(pin) || "9876543210".includes(pin))
+    return "PIN terlalu mudah ditebak. Pilih angka lain.";
+  return null;
+}
+
+async function hashPin(pin: string): Promise<string> {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(pin, salt, 32);
+  return `scrypt$${salt.toString("base64")}$${key.toString("base64")}`;
+}
+
+async function pinMatches(pin: string, stored: string): Promise<boolean> {
+  const [algo, salt, key] = stored.split("$");
+  if (algo !== "scrypt" || !salt || !key) return false;
+  const want = Buffer.from(key, "base64");
+  const got = await scryptAsync(pin, Buffer.from(salt, "base64"), want.length);
+  return timingSafeEqual(got, want);
+}
+
+export async function setMemberPin(customerId: number, pin: string): Promise<void> {
+  const db = await getDb();
+  await db
+    .update(schema.customers)
+    .set({ pinHash: await hashPin(pin), pinFails: 0, pinLockedUntil: null })
+    .where(eq(schema.customers.id, customerId));
+}
+
+/** Member number (TT-00012) or WhatsApp number, to the customer it belongs to. */
+async function customerByCode(raw: string): Promise<Customer | null> {
+  const db = await getDb();
+  const code = raw.trim().toUpperCase().replace(/\s+/g, "");
+  const no = /^TT-?(\d{1,7})$/.exec(code);
+  if (no) return (await db.query.customers.findFirst({ where: eq(schema.customers.id, Number(no[1])) })) ?? null;
+  const wa = normalizeWa(raw);
+  if (!wa) return null;
+  return (await db.query.customers.findFirst({ where: eq(schema.customers.wa, wa) })) ?? null;
+}
+
+/** Signs in with member number or WA plus PIN. Returns an error to show, or null when signed in. */
+export async function signInWithPin(rawCode: string, pin: string): Promise<string | null> {
+  const wrong = "No. member atau PIN salah.";
+  if (!/^\d{6}$/.test(pin) || !rawCode.trim()) return wrong;
+  const c = await customerByCode(rawCode);
+  if (!c?.pinHash) {
+    // Same answer and about the same time as a wrong PIN, so numbers cannot be probed.
+    await scryptAsync(pin, randomBytes(16), 32);
+    return wrong;
+  }
+  const db = await getDb();
+  if (c.pinLockedUntil && c.pinLockedUntil > new Date()) {
+    const min = Math.ceil((c.pinLockedUntil.getTime() - Date.now()) / 60000);
+    return `Terlalu banyak PIN salah. Coba lagi ${min} menit lagi, atau minta link masuk lewat WhatsApp.`;
+  }
+  if (!(await pinMatches(pin, c.pinHash))) {
+    // Counted in the database, so parallel guesses cannot share one count.
+    const [row] = await db
+      .update(schema.customers)
+      .set({ pinFails: sql`${schema.customers.pinFails} + 1` })
+      .where(eq(schema.customers.id, c.id))
+      .returning({ fails: schema.customers.pinFails });
+    const fails = row?.fails ?? PIN_TRIES;
+    if (fails >= PIN_TRIES) {
+      await db
+        .update(schema.customers)
+        .set({ pinFails: 0, pinLockedUntil: new Date(Date.now() + PIN_LOCK_MINUTES * 60000) })
+        .where(eq(schema.customers.id, c.id));
+      return `PIN salah ${PIN_TRIES} kali. Akun dikunci ${PIN_LOCK_MINUTES} menit.`;
+    }
+    const left = PIN_TRIES - fails;
+    return left <= 2 ? `${wrong} Sisa ${left} kali coba.` : wrong;
+  }
+  if (c.pinFails || c.pinLockedUntil)
+    await db.update(schema.customers).set({ pinFails: 0, pinLockedUntil: null }).where(eq(schema.customers.id, c.id));
+  await startSession(c);
+  return null;
 }
 
 export async function getMember(): Promise<Customer | null> {
@@ -107,7 +202,7 @@ export async function revokeMemberSessions(customerId: number): Promise<void> {
   const db = await getDb();
   await db
     .update(schema.customers)
-    .set({ loginVersion: sql`${schema.customers.loginVersion} + 1` })
+    .set({ loginVersion: sql`${schema.customers.loginVersion} + 1`, pinHash: null, pinFails: 0, pinLockedUntil: null })
     .where(eq(schema.customers.id, customerId));
   await db.update(schema.memberLogins).set({ usedAt: new Date() }).where(and(eq(schema.memberLogins.customerId, customerId), isNull(schema.memberLogins.usedAt)));
 }

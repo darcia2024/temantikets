@@ -179,6 +179,20 @@ function Money({ line, extra }: { line: OrderLine; extra?: { label: string; valu
 
 const ACTIONS = "mt-4 grid gap-2 sm:flex sm:flex-wrap";
 
+const KIND_ICON = {
+  tiket: "M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z",
+  voa: "M2 20h20M4.5 20 10 9l5.5 11M13 14.5 16 9l5 11M10 9l1.5-3",
+  student: "M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 2 9 2 12 0v-5",
+} as const;
+
+function KindIcon({ kind }: { kind: keyof typeof KIND_ICON }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={KIND_ICON[kind]} />
+    </svg>
+  );
+}
+
 export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   const me = await requireMember();
   const sp = await searchParams;
@@ -322,24 +336,27 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   const focus = [
     ...activeBookings.map((b) => ({
       id: `order-tiket-${b.id}`,
-      kind: "Tiket",
-      title: b.route.replace("-", " → "),
-      meta: bookingStatusMeta[b.status],
+      kind: "tiket" as const,
+      title: `Tiket ${b.route.replace("-", " → ")}`,
       label: bookingStatusMeta[b.status].label,
+      steps: TICKET_PROGRESS,
+      current: b.status === "perubahan" ? "issued" : b.status,
     })),
     ...activeVoas.map((v) => ({
       id: `order-voa-${v.id}`,
-      kind: "VOA",
-      title: `${v.pax} orang`,
-      meta: voaMeta(v),
+      kind: "voa" as const,
+      title: `VOA ${v.pax} orang`,
       label: voaMeta(v).public,
+      steps: voaShortSteps(VOA_PUBLIC_STEPS, v.payPlan),
+      current: v.status as string,
     })),
     ...activeStudents.map(({ s, name }) => ({
       id: `order-student-${s.id}`,
-      kind: "Visa student",
-      title: name.split(/\s+/)[0],
-      meta: studentVisaStatusMeta[s.status],
+      kind: "student" as const,
+      title: `Visa student ${name.split(/\s+/)[0]}`,
       label: studentVisaStatusMeta[s.status].public,
+      steps: STUDENT_PROGRESS,
+      current: s.status as string,
     })),
   ];
 
@@ -356,23 +373,37 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           <h2 id="sedang-dipesan" className="text-sm font-semibold text-ink/75">
             Sedang dipesan
           </h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {focus.map((o) => (
-              <li key={o.id} className="max-sm:w-full">
-                <a
-                  href={`#${o.id}`}
-                  className="group flex min-h-12 items-center gap-3 rounded-full bg-brand-100 py-1.5 pl-4 pr-2 transition-colors hover:bg-brand-200"
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    <span className="text-ink/70">{o.kind}</span> <span className="font-semibold">{o.title}</span>
-                  </span>
-                  <Badge tone={o.meta.tone}>{o.label}</Badge>
-                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0 text-brand-700 transition-transform group-hover:translate-y-0.5">
-                    <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </a>
-              </li>
-            ))}
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {focus.map((o) => {
+              const at = Math.max(0, o.steps.findIndex((s) => s.key === o.current));
+              return (
+                <li key={o.id}>
+                  <a
+                    href={`#${o.id}`}
+                    className="group flex items-center gap-3 rounded-2xl bg-brand-100 p-3 transition-[background-color,scale] duration-200 hover:bg-brand-200 active:scale-[0.98]"
+                  >
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-navy">
+                      <KindIcon kind={o.kind} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold leading-tight">{o.title}</span>
+                      <span className="mt-0.5 block truncate text-xs text-ink/75">{o.label}</span>
+                      <span className="mt-2 flex gap-1" aria-label={`Langkah ${at + 1} dari ${o.steps.length}`}>
+                        {o.steps.map((s, i) => (
+                          <span
+                            key={s.key}
+                            className={`h-1 flex-1 rounded-full ${i < at ? "bg-ocean" : i === at ? "bg-brand-400" : "bg-navy/10"}`}
+                          />
+                        ))}
+                      </span>
+                    </span>
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0 text-brand-700 transition-transform group-hover:translate-y-0.5">
+                      <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -461,6 +492,9 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             >
               Tanya lewat WhatsApp
             </a>
+            <Link href="/akun/pin" className="block py-3 text-sm font-semibold text-brand-700">
+              Ganti PIN
+            </Link>
           </div>
         </aside>
 
@@ -732,6 +766,34 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
               </p>
             </section>
           )}
+          {/* Phone: what the desktop sidebar holds, at the end of the page. */}
+          <nav aria-label="Lainnya" className="mt-8 lg:hidden">
+            <ul className="divide-y divide-ink/10 overflow-hidden rounded-2xl bg-brand-50">
+              {[
+                { href: "/request", label: "Pesan tiket baru", ext: false },
+                {
+                  href: waLink(settings.business.ownerWa, "Assalamualaikum Temantiket, saya mau tanya soal order saya."),
+                  label: "Tanya lewat WhatsApp",
+                  ext: true,
+                },
+                { href: "/akun/pin", label: "Ganti PIN", ext: false },
+              ].map((x) => (
+                <li key={x.label}>
+                  <a
+                    href={x.href}
+                    {...(x.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="flex min-h-13 items-center justify-between px-4 py-3.5 font-semibold text-navy transition-colors active:bg-brand-100"
+                  >
+                    {x.label}
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden className="text-brand-700">
+                      <path d="m8 5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-center text-xs text-ink/60">No. member {memberNo}</p>
+          </nav>
         </div>
       </div>
     </>

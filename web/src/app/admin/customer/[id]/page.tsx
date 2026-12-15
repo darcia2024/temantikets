@@ -430,8 +430,15 @@ export default async function CustomerPage({
       <SectionTitle>Akun member</SectionTitle>
       <Card className="space-y-3 text-sm">
         <p className="text-gray-600">
-          Customer masuk lewat link sekali pakai yang dikirim ke WA-nya (berlaku
-          7 hari), lalu bisa lihat order, kirim bukti transfer, dan data paspor.
+          Pertama kali, customer masuk lewat link sekali pakai dari WA (berlaku 7 hari) dan membuat PIN 6 angka.
+          Berikutnya masuk pakai no. member <span className="font-semibold text-ink">{`TT-${String(c.id).padStart(5, "0")}`}</span> dan PIN itu.
+        </p>
+        <p className="font-semibold">
+          {c.pinHash
+            ? c.pinLockedUntil && c.pinLockedUntil > new Date()
+              ? "PIN dikunci sementara karena salah 5 kali."
+              : "PIN sudah dibuat."
+            : "Belum membuat PIN."}
         </p>
         <div className="flex flex-wrap gap-2">
           <form action={sendLoginLink.bind(null, c.id)}>
@@ -440,7 +447,7 @@ export default async function CustomerPage({
           <form action={revokeLogins.bind(null, c.id)}>
             <SubmitButton
               variant="danger"
-              confirm="Keluarkan customer ini dari semua HP yang sudah login?"
+              confirm="Keluarkan customer ini dari semua HP dan hapus PIN-nya?"
             >
               Cabut akses
             </SubmitButton>

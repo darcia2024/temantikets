@@ -76,7 +76,7 @@ export default async function MasukPage({
         </form>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink/60">
           <Icon name="shield" size={14} />
-          Link ini hanya bisa dipakai sekali. Jangan teruskan ke orang lain.
+          Link ini hanya bisa dipakai sekali. Setelah masuk, buat PIN untuk masuk berikutnya.
         </p>
       </Panel>
     </PublicShell>

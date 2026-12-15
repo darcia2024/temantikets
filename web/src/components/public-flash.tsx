@@ -32,6 +32,8 @@ export const publicMessages = {
     "Bukti transfer terkirim. Temantiket akan cek dan konfirmasi lewat WhatsApp.",
   tersimpan: "Data tersimpan.",
   diupload: "File terkirim ke Temantiket.",
+  pin_baru: "PIN tersimpan. Berikutnya masuk pakai no. member dan PIN ini.",
+  pin_ganti: "PIN baru tersimpan.",
 } as const;
 
 export type PublicMessage = keyof typeof publicMessages;

@@ -61,7 +61,7 @@ export async function SiteFooter({
   ];
   return (
     <footer
-      className={`bg-navy text-sm text-white ${tabBar ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0" : "pb-[env(safe-area-inset-bottom)]"}`}
+      className={`bg-navy text-sm text-white ${tabBar ? "pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:pb-0" : "pb-[env(safe-area-inset-bottom)]"}`}
     >
       <div className={`mx-auto ${maxWidth} px-4 pt-9 sm:px-6 sm:pt-16`}>
         <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-[1.7fr_1fr_1fr_1.1fr] lg:gap-x-12">

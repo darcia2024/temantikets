@@ -127,6 +127,11 @@ export const customers = pgTable(
     ),
     // Bumped to sign the customer out of every device.
     loginVersion: integer("login_version").notNull().default(0),
+    // 6-digit PIN the customer sets on first sign-in (scrypt hash). Null = not set yet.
+    pinHash: text("pin_hash"),
+    // Wrong PINs since the last good one; 5 in a row lock the PIN for 15 minutes.
+    pinFails: integer("pin_fails").notNull().default(0),
+    pinLockedUntil: ts("pin_locked_until"),
     // Agent programme: null = not an agent. Customers they refer earn them a commission on every order.
     agentStatus: text("agent_status").$type<AgentStatus>(),
     // Where commission is paid out to, e.g. "BSI 123 a.n. Ahmad". Free text.
