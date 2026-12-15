@@ -34,6 +34,10 @@ export const publicMessages = {
   diupload: "File terkirim ke Temantiket.",
   pin_baru: "PIN tersimpan. Berikutnya masuk pakai nomor WA dan PIN ini.",
   pin_ganti: "PIN baru tersimpan.",
+  misi_ok: "Misi tercatat, poinnya sudah masuk.",
+  misi_level: "Selamat, kamu naik level! Bonusnya masuk ke saldo komisi.",
+  misi_sudah: "Misi ini sudah tercatat hari ini. Besok bisa lagi.",
+  misi_off: "Misi harian sedang tidak berjalan.",
 } as const;
 
 export type PublicMessage = keyof typeof publicMessages;

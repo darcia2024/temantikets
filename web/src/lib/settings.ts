@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { DEFAULT_BUSINESS, type Business } from "./business";
 import { DEFAULT_FAQS, type Faq } from "./faq";
+import type { AgentMissionService } from "@/db/schema";
 
 export type VoaTier = { label: string; minPax: number; maxPax: number | null; rateUsd: number | null };
 
@@ -23,6 +24,8 @@ export type Settings = {
   /** Prizes on the member card, by number of stamps. */
   cardRewards: CardReward[];
   agent: AgentRules;
+  /** Daily poster missions and levels for agents. */
+  agentMissions: AgentMissionRules;
   offers: Offers;
   proof: Proof;
   business: Business;
@@ -52,6 +55,45 @@ export type AgentRules = {
   ticketReturnIdr: number;
   /** Commission per person on a paid-off VOA order, in USD */
   voaPerPaxUsd: number;
+};
+
+export type AgentPoster = {
+  /** Share token of the uploaded poster file; null until the owner uploads one. */
+  token: string | null;
+  /** Text the agent sends with the poster; their own link is added after it. */
+  caption: string;
+};
+
+export type AgentMissionRules = {
+  enabled: boolean;
+  /** Level points for one ticked mission */
+  pointsPerMission: number;
+  /** Level points needed for each next level */
+  pointsPerLevel: number;
+  /** Cash bonus per level, in Rupiah, added to the commission balance. The last one repeats. */
+  levelRewardsIdr: number[];
+  posters: Record<AgentMissionService, AgentPoster>;
+};
+
+export const DEFAULT_AGENT_MISSIONS: AgentMissionRules = {
+  enabled: true,
+  pointsPerMission: 10,
+  pointsPerLevel: 150,
+  levelRewardsIdr: [50_000, 75_000, 100_000, 150_000, 200_000],
+  posters: {
+    tiket: {
+      token: null,
+      caption: "Mau pulang kampung atau balik ke Kairo? Temantiket bandingkan beberapa maskapai Jakarta ⇄ Kairo dan kirim harga terbaru lewat WhatsApp.",
+    },
+    voa: {
+      token: null,
+      caption: "Masuk Mesir pakai Visa on Arrival? Temantiket urus OK to Board sebelum berangkat, lalu Mandub jemput di gate Bandara Kairo sampai keluar.",
+    },
+    student: {
+      token: null,
+      caption: "Visa Entry Student Mesir diurus di Jakarta sebelum berangkat, paspor dikirim balik ke rumah.",
+    },
+  },
 };
 
 export type Offers = {
@@ -97,6 +139,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pickup: { feeIdr: null, transportIdr: null },
   cardRewards: DEFAULT_CARD_REWARDS,
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
+  agentMissions: DEFAULT_AGENT_MISSIONS,
   offers: { voidTicketIdr: 200_000, studentVisaIdr: 1_300_000 },
   proof: { travelersBefore: 0, testimonials: [] },
   business: DEFAULT_BUSINESS,
@@ -124,6 +167,11 @@ export async function getSettings(): Promise<Settings> {
     pickup: { ...DEFAULT_SETTINGS.pickup, ...saved.pickup },
     cardRewards: Array.isArray(saved.cardRewards) ? saved.cardRewards : DEFAULT_CARD_REWARDS,
     agent: { ...DEFAULT_SETTINGS.agent, ...saved.agent },
+    agentMissions: {
+      ...DEFAULT_AGENT_MISSIONS,
+      ...saved.agentMissions,
+      posters: { ...DEFAULT_AGENT_MISSIONS.posters, ...saved.agentMissions?.posters },
+    },
     offers: { ...DEFAULT_SETTINGS.offers, ...saved.offers },
     proof: { ...DEFAULT_SETTINGS.proof, ...saved.proof },
     business: { ...DEFAULT_SETTINGS.business, ...saved.business },

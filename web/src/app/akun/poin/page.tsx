@@ -65,11 +65,11 @@ export default async function PoinPage() {
           <SectionHeading>Kamu agen Temantiket</SectionHeading>
           <Panel className="space-y-3 pt-4 text-sm text-ink/80 sm:pt-6">
             <p>
-              Customer yang kamu ajak memberi <span className="font-semibold">komisi uang</span>, bukan poin. Poin agen
-              datang dari menyelesaikan misi.
+              Customer yang kamu ajak memberi <span className="font-semibold">komisi uang</span>, bukan poin. Misi harian
+              agen memberi poin level, terpisah dari poin di halaman ini.
             </p>
             <Link href="/akun/agen?tab=misi" className={`${btn.secondary} w-full sm:w-auto`}>
-              Lihat misi agen
+              Lihat misi harian
             </Link>
           </Panel>
         </>
@@ -106,11 +106,6 @@ export default async function PoinPage() {
 
       <SectionHeading>Cara dapat poin</SectionHeading>
       <Panel className="space-y-1 pt-4 text-sm text-ink/80 sm:pt-6">
-        {isAgent && (
-          <p>
-            • <Link href="/akun/agen?tab=misi" className="font-semibold text-brand-700 underline underline-offset-4">Misi agen</Link>: poin sesuai misi, masuk setelah misi selesai.
-          </p>
-        )}
         {settings.games.enabled && settings.games.dailyMax > 0 && (
           <p>
             • <Link href="/akun/main" className="font-semibold text-brand-700 underline underline-offset-4">Main dan absen</Link>: sampai{" "}

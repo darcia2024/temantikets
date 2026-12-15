@@ -100,6 +100,7 @@ export type TripType = (typeof TRIP_TYPES)[number];
 
 export const AGENT_LEDGER_KIND = [
   "komisi",
+  "level",
   "batal",
   "cair",
   "koreksi",
@@ -427,6 +428,7 @@ export const FILE_KINDS = [
   "pasfoto",
   "dokumen",
   "lainnya",
+  "poster",
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
@@ -670,10 +672,16 @@ export const agentLedger = pgTable(
       onDelete: "set null",
     }),
     note: text("note"),
+    /** For kind "level": the level whose bonus this is. */
+    level: integer("level"),
     createdAt: createdAt(),
   },
   (t) => [
     index("agent_ledger_agent_id_idx").on(t.agentId),
+    // Each level pays its bonus once.
+    uniqueIndex("agent_ledger_level_key")
+      .on(t.agentId, t.level)
+      .where(sql`kind = 'level'`),
     index("agent_ledger_booking_id_idx").on(t.bookingId),
     index("agent_ledger_voa_id_idx").on(t.voaId),
     // Each order pays (or is reversed) once.
@@ -686,6 +694,31 @@ export const agentLedger = pgTable(
     check("agent_ledger_kind_check", inList("kind", AGENT_LEDGER_KIND)),
     check("agent_ledger_currency_check", inList("currency", ["IDR", "USD"])),
     check("agent_ledger_amount_check", sql`amount <> 0`),
+  ],
+);
+
+/** Daily poster missions: an agent ticks a service once a day after sharing its poster. */
+export const AGENT_MISSION_SERVICES = ["tiket", "voa", "student"] as const;
+export type AgentMissionService = (typeof AGENT_MISSION_SERVICES)[number];
+
+export const agentMissionChecks = pgTable(
+  "agent_mission_checks",
+  {
+    id: id(),
+    agentId: fk("agent_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    service: text("service").$type<AgentMissionService>().notNull(),
+    /** Jakarta date, YYYY-MM-DD */
+    day: date("day").notNull(),
+    points: integer("points").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("agent_mission_checks_key").on(t.agentId, t.service, t.day),
+    index("agent_mission_checks_day_idx").on(t.day),
+    check("agent_mission_checks_service_check", inList("service", AGENT_MISSION_SERVICES)),
+    check("agent_mission_checks_points_check", sql`points > 0`),
   ],
 );
 

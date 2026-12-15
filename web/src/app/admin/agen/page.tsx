@@ -4,7 +4,6 @@ import { Flash } from "@/components/flash";
 import { SubmitButton } from "@/components/submit-button";
 import { DetailColumns, Monogram, RowGroup } from "@/components/admin-list";
 import {
-  Badge,
   btn,
   Empty,
   Field,
@@ -12,6 +11,7 @@ import {
   PageHeader,
   SectionTitle,
   Select,
+  Textarea,
   WaButton,
 } from "@/components/ui";
 import { getDb, schema } from "@/db";
@@ -19,70 +19,18 @@ import { agentBalances, fmtCommission } from "@/lib/agents";
 import { displayWa } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { appUrl, waLink } from "@/lib/wa";
-import { missionBoard, missionExpired } from "@/lib/missions";
-import { fmtDate } from "@/lib/time";
-import {
-  approveAgent,
-  createMission,
-  giveMissionPoints,
-  giveMissionPointsToAll,
-  recordAgentPayout,
-  setAgentStatus,
-  toggleMission,
-  updateMission,
-} from "./actions";
+import { checksOn, levelInfo, missionLabel, missionPoints, MISSION_SERVICES } from "@/lib/agent-missions";
+import { todayWib } from "@/lib/time";
+import { approveAgent, recordAgentPayout, savePoster, saveMissionRules, setAgentStatus } from "./actions";
 
 export const metadata = { title: "Agen" };
-
-function MissionFields({
-  m,
-}: {
-  m?: { title: string; points: number; endsOn: string | null; description: string | null };
-}) {
-  return (
-    <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:[&>:first-child]:col-span-2">
-            <Field label="Judul misi">
-              <Input
-                name="title"
-                required
-                placeholder="Bawa 3 customer baru bulan ini"
-                maxLength={80}
-                defaultValue={m?.title}
-              />
-            </Field>
-            <Field label="Hadiah (poin)">
-              <Input
-                name="points"
-                type="number"
-                min={1}
-                required
-                placeholder="500"
-                defaultValue={m?.points}
-              />
-            </Field>
-            <Field label="Berlaku sampai (opsional)">
-              <Input name="endsOn" type="date" defaultValue={m?.endsOn ?? ""} />
-            </Field>
-          </div>
-          <Field label="Keterangan (opsional)">
-            <Input
-              name="description"
-              placeholder="Syarat: customer sudah issued / lunas"
-              maxLength={300}
-              defaultValue={m?.description ?? ""}
-            />
-          </Field>
-    </>
-  );
-}
 
 export default async function AgentsPage({
   searchParams,
 }: PageProps<"/admin/agen">) {
   const sp = await searchParams;
   const db = await getDb();
-  const [agents, referred, balances, settings, missions] = await Promise.all([
+  const [agents, referred, balances, settings, todayChecks] = await Promise.all([
     db
       .select()
       .from(schema.customers)
@@ -95,7 +43,7 @@ export default async function AgentsPage({
       .groupBy(schema.customers.referredById),
     agentBalances(),
     getSettings(),
-    missionBoard({ includeInactive: true }),
+    checksOn(todayWib()),
   ]);
   const referredBy = new Map(referred.map((r) => [r.id, r.n]));
   const pending = agents.filter((a) => a.agentStatus === "menunggu");
@@ -107,7 +55,11 @@ export default async function AgentsPage({
     owed.IDR += b.IDR;
     owed.USD += b.USD;
   }
-  const liveMissions = missions.filter((m) => m.active && !missionExpired(m.endsOn)).length;
+  const mr = settings.agentMissions;
+  const levelPts = await missionPoints(active.map((a) => a.id));
+  const ticked = new Map<number, string[]>();
+  for (const c of todayChecks) ticked.set(c.agentId, [...(ticked.get(c.agentId) ?? []), missionLabel[c.service]]);
+  const activeToday = active.filter((a) => ticked.has(a.id)).length;
   const edit = "cursor-pointer text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
 
@@ -131,7 +83,7 @@ export default async function AgentsPage({
             value: fmtCommission(owed.IDR, "IDR"),
             note: owed.USD ? `dan ${fmtCommission(owed.USD, "USD")}` : undefined,
           },
-          { label: "Misi berjalan", value: String(liveMissions) },
+          { label: "Misi hari ini", value: `${activeToday}/${active.length}`, note: "agen sudah menyebar" },
         ]}
         action={
           <a href="/agen" target="_blank" rel="noopener noreferrer" className={btn.primary}>
@@ -206,6 +158,10 @@ export default async function AgentsPage({
                           <p className="text-sm text-ink/70">
                             Membawa {referredBy.get(a.id) ?? 0} customer
                             {a.agentBank && `, rekening ${a.agentBank}`}
+                          </p>
+                          <p className="text-sm text-ink/70">
+                            Level {levelInfo(levelPts.get(a.id) ?? 0, mr).level} ({(levelPts.get(a.id) ?? 0).toLocaleString("id-ID")} poin)
+                            {" · "}hari ini: {ticked.get(a.id)?.join(", ") ?? "belum ada misi"}
                           </p>
                         </div>
                         <div className="text-right tabular-nums">
@@ -286,111 +242,90 @@ export default async function AgentsPage({
         side={
           <>
             <h2 id="misi" className="scroll-mt-20 text-lg font-bold lg:text-xl">
-              Misi agen
+              Misi harian
             </h2>
-            {missions.length === 0 && (
-              <p className="mt-2 text-sm text-ink/70">
-                Belum ada misi. Buat misi supaya agen semangat cari customer.
-              </p>
-            )}
-            <ul className="divide-y divide-ink/10">
-              {missions.map((m) => {
-                const expired = missionExpired(m.endsOn);
-                const doneCount = active.filter((a) => m.doneBy.has(a.id)).length;
+            <p className="mt-1 text-sm text-ink/70">
+              Tiap hari agen menyebar poster di bawah, lalu centang sendiri: +{mr.pointsPerMission} poin per misi.
+              Tiap {mr.pointsPerLevel} poin naik level, bonusnya otomatis masuk saldo komisi agen.
+            </p>
+            <ul className="mt-2 divide-y divide-ink/10">
+              {MISSION_SERVICES.map((s) => {
+                const p = mr.posters[s];
+                const n = todayChecks.filter((c) => c.service === s).length;
                 return (
-                  <li key={m.id} className="py-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-semibold">{m.title}</p>
-                      <p className="shrink-0 font-bold tabular-nums text-brand-700">
-                        +{m.points.toLocaleString("id-ID")} poin
-                      </p>
-                    </div>
-                    {m.description && <p className="text-sm text-ink/70">{m.description}</p>}
-                    <div className="mt-2 flex items-center gap-3 text-xs text-ink/70">
-                      <span aria-hidden className="h-1.5 flex-1 rounded-full bg-ink/10">
-                        <span
-                          className="block h-full rounded-full bg-brand-500"
-                          style={{ width: `${active.length ? (doneCount / active.length) * 100 : 0}%` }}
-                        />
-                      </span>
-                      <span className="tabular-nums">
-                        {doneCount} dari {active.length} agen
-                      </span>
-                    </div>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink/70">
-                      <Badge tone={m.active && !expired ? "blue" : "gray"}>
-                        {expired ? "Lewat" : m.active ? "Aktif" : "Mati"}
-                      </Badge>
-                      {m.endsOn ? `Sampai ${fmtDate(m.endsOn)}` : "Tanpa batas waktu"}
-                    </p>
-                    <details className="mt-3">
-                      <summary className={edit}>Beri poin atau ubah</summary>
-                      <div className="mt-3 space-y-3">
-                {m.active && active.length > 0 && (
-                  <div className="divide-y divide-ink/15 border-y border-ink/15">
-                    {active.map((a) => {
-                      const at = m.doneBy.get(a.id);
-                      return (
-                        <div
-                          key={a.id}
-                          className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                        >
-                          <span className="min-w-0 truncate font-medium">
-                            {a.name}
-                          </span>
-                          {at ? (
-                            <span className="text-xs font-medium text-ink/65">
-                              ✓ Sudah dapat · {fmtDate(at)}
-                            </span>
-                          ) : (
-                            <form
-                              action={giveMissionPoints.bind(null, m.id, a.id)}
-                            >
-                              <SubmitButton className="!px-4 !py-1.5">
-                                +{m.points.toLocaleString("id-ID")} poin
-                              </SubmitButton>
-                            </form>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                        <form action={updateMission.bind(null, m.id)} className="space-y-3">
-                          <MissionFields m={m} />
-                          <SubmitButton>Simpan perubahan</SubmitButton>
-                        </form>
-                        <div className="flex flex-wrap gap-2 border-t border-ink/15 pt-3">
-                  {m.active && doneCount < active.length && (
-                    <form action={giveMissionPointsToAll.bind(null, m.id)}>
-                      <SubmitButton
-                        variant="secondary"
-                        confirm={`Beri ${m.points} poin ke semua agen aktif yang belum dapat?`}
-                      >
-                        Beri ke semua agen aktif
-                      </SubmitButton>
-                    </form>
-                  )}
-                  <form action={toggleMission.bind(null, m.id)}>
-                    <SubmitButton variant="secondary">
-                      {m.active ? "Matikan misi" : "Aktifkan lagi"}
-                    </SubmitButton>
-                  </form>
-                        </div>
+                  <li key={s} className="py-4">
+                    <div className="flex gap-3">
+                      {p.token ? (
+                        <a href={`/f/${p.token}`} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- poster served from the files table */}
+                          <img src={`/f/${p.token}`} alt={`Poster ${missionLabel[s]}`} className="h-24 w-[4.5rem] rounded-lg bg-brand-100 object-cover" />
+                        </a>
+                      ) : (
+                        <span className="flex h-24 w-[4.5rem] shrink-0 items-center justify-center rounded-lg bg-brand-100 px-1 text-center text-xs text-ink/60">
+                          Belum ada poster
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold">{missionLabel[s]}</p>
+                        <p className="text-sm text-ink/70">
+                          Hari ini {n} dari {active.length} agen
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-sm text-ink/70">{p.caption}</p>
                       </div>
+                    </div>
+                    <details className="mt-3">
+                      <summary className={edit}>{p.token ? "Ganti poster atau teks" : "Upload poster"}</summary>
+                      <form action={savePoster.bind(null, s)} className="mt-3 space-y-3">
+                        <Field label="Poster (foto)">
+                          <input
+                            type="file"
+                            name="poster"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-100 file:px-4 file:py-2 file:font-semibold file:text-navy"
+                          />
+                        </Field>
+                        <Field label="Teks yang ikut dibagikan (link agen ditambah otomatis)">
+                          <Textarea name="caption" rows={3} maxLength={500} defaultValue={p.caption} />
+                        </Field>
+                        <SubmitButton>Simpan</SubmitButton>
+                      </form>
                     </details>
                   </li>
                 );
               })}
             </ul>
-            <details className="mt-2 rounded-2xl bg-brand-50 p-4">
-              <summary className="cursor-pointer font-semibold">Buat misi baru</summary>
-        <form action={createMission} className="mt-4 space-y-3">
-          <MissionFields />
-          <SubmitButton>Simpan misi</SubmitButton>
-        </form>
-            </details>
 
+            <SectionTitle>Level dan hadiah</SectionTitle>
+            <form action={saveMissionRules} className="space-y-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" name="enabled" defaultChecked={mr.enabled} className="size-5 shrink-0" />
+                Misi harian berjalan
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Poin per misi">
+                  <Input name="pointsPerMission" type="number" min={1} required defaultValue={mr.pointsPerMission} />
+                </Field>
+                <Field label="Poin per level">
+                  <Input name="pointsPerLevel" type="number" min={1} required defaultValue={mr.pointsPerLevel} />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Field key={i} label={i === 5 ? "Level 6 dst. (Rp)" : `Level ${i + 1} (Rp)`}>
+                    <Input
+                      name="reward"
+                      inputMode="numeric"
+                      defaultValue={mr.levelRewardsIdr[i] ?? ""}
+                      placeholder={i ? "" : "50000"}
+                    />
+                  </Field>
+                ))}
+              </div>
+              <p className="text-xs text-ink/65">
+                Kosongkan level yang tidak dipakai: hadiah terakhir yang terisi berlaku untuk level setelahnya.
+              </p>
+              <SubmitButton>Simpan aturan</SubmitButton>
+            </form>
             <SectionTitle>Aturan komisi</SectionTitle>
             <dl className="divide-y divide-ink/10 text-sm">
               {[

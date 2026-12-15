@@ -1,12 +1,15 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { audit, fail, guard } from "@/lib/action";
 import { agentBalance } from "@/lib/agents";
 import { requireOwner } from "@/lib/auth";
-import { str } from "@/lib/form";
+import { bool, str } from "@/lib/form";
+import { AGENT_MISSION_SERVICES, type AgentMissionService } from "@/db/schema";
+import { saveUploads } from "@/lib/files";
+import { getSettings, saveSettings } from "@/lib/settings";
 import { createLoginLink, ensureReferralCode } from "@/lib/member";
 import { awardMission } from "@/lib/missions";
 import { parseAmount } from "@/lib/money";
@@ -248,5 +251,69 @@ export async function toggleMission(missionId: number) {
       revalidatePath("/akun/agen");
     },
     "Status misi diubah.",
+  );
+}
+
+// ---------- Daily poster missions ----------
+
+/** Upload (or replace) a service's poster and its caption. */
+export async function savePoster(service: AgentMissionService, formData: FormData) {
+  await requireOwner();
+  await guard(
+    BACK,
+    async () => {
+      if (!AGENT_MISSION_SERVICES.includes(service)) fail("Misi tidak dikenal.");
+      const db = await getDb();
+      const rules = (await getSettings()).agentMissions;
+      const before = rules.posters[service];
+      const caption = str(formData, "caption")?.slice(0, 500) ?? before.caption;
+      let token = before.token;
+      const [fileId] = await saveUploads(formData, "poster", {}, "poster", { max: 1 });
+      if (fileId) {
+        const f = await db.query.files.findFirst({ where: eq(schema.files.id, fileId) });
+        if (!f?.mime.startsWith("image/")) {
+          await db.delete(schema.files).where(eq(schema.files.id, fileId));
+          fail("Poster harus berupa foto (JPG, PNG, atau WEBP).");
+        }
+        token = f.shareToken;
+        // The old poster is no longer shown anywhere.
+        if (before.token)
+          await db
+            .delete(schema.files)
+            .where(and(eq(schema.files.shareToken, before.token), eq(schema.files.kind, "poster")));
+      }
+      const after = { token, caption };
+      await saveSettings({ agentMissions: { ...rules, posters: { ...rules.posters, [service]: after } } });
+      await audit("settings", null, `poster:${service}`, before, after);
+      revalidatePath(BACK);
+      revalidatePath("/akun/agen");
+    },
+    "Poster disimpan.",
+  );
+}
+
+/** Points per mission, points per level and the bonus for each level. */
+export async function saveMissionRules(formData: FormData) {
+  await requireOwner();
+  await guard(
+    BACK,
+    async () => {
+      const rules = (await getSettings()).agentMissions;
+      const pointsPerMission = Math.trunc(Number(str(formData, "pointsPerMission")));
+      const pointsPerLevel = Math.trunc(Number(str(formData, "pointsPerLevel")));
+      if (!(pointsPerMission >= 1 && pointsPerMission <= 1000)) fail("Poin per misi harus 1 - 1.000.");
+      if (!(pointsPerLevel >= 1 && pointsPerLevel <= 100_000)) fail("Poin per level harus 1 - 100.000.");
+      const levelRewardsIdr = formData
+        .getAll("reward")
+        .map((v) => parseAmount(v))
+        .filter((n): n is number => n != null && n > 0);
+      if (!levelRewardsIdr.length) fail("Isi minimal satu hadiah level.");
+      const after = { ...rules, enabled: bool(formData, "enabled"), pointsPerMission, pointsPerLevel, levelRewardsIdr };
+      await saveSettings({ agentMissions: after });
+      await audit("settings", null, "agent_missions", rules, after);
+      revalidatePath(BACK);
+      revalidatePath("/akun/agen");
+    },
+    "Aturan misi disimpan.",
   );
 }
