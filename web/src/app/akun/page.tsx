@@ -31,6 +31,7 @@ import { OrderTimeline } from "@/components/order-timeline";
 import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
 import { MemberCard, type Stamp } from "./member-card";
+import { CARD_SLOTS, cardState, shortPrize } from "@/lib/member-card";
 
 export const metadata = { title: "Akun saya" };
 
@@ -351,6 +352,9 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
       .filter(({ s }) => s.status === "selesai")
       .map(({ s }) => ({ kind: "student" as const, label: "Visa Entry Student", at: s.createdAt })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const memberNo = `TT-${String(me.id).padStart(5, "0")}`;
+  const card = cardState(stamps.length, settings.cardRewards);
+  const cardStamps = stamps.slice((card.card - 1) * CARD_SLOTS, card.card * CARD_SLOTS);
 
   return (
     <>
@@ -680,10 +684,51 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
         <div className="lg:col-start-2 lg:row-start-2">
           <MemberCard
             name={me.name}
-            number={`TT-${String(me.id).padStart(5, "0")}`}
+            number={memberNo}
             since={new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(me.createdAt)}
-            stamps={stamps.map(({ kind, label }) => ({ kind, label }))}
+            stamps={cardStamps.map(({ kind, label }) => ({ kind, label }))}
+            prizes={card.rewards.flatMap((r) => {
+              const text = shortPrize(r.prize);
+              return text ? [{ at: r.stamps, text }] : [];
+            })}
           />
+          {card.rewards.length > 0 && (
+            <section aria-labelledby="hadiah-kartu" className="mx-auto mt-5 max-w-xs lg:max-w-none">
+              <h2 id="hadiah-kartu" className="font-bold">
+                Hadiah kartu member{card.card > 1 ? `, kartu ke-${card.card}` : ""}
+              </h2>
+              <ul className="mt-1 divide-y divide-ink/15">
+                {card.rewards.map((r) => (
+                  <li key={r.stamps} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{r.prize}</span>
+                      <span className="block text-xs text-ink/70">
+                        {r.stamps === CARD_SLOTS ? "Kartu penuh, 16 cap" : `${r.stamps} cap`}
+                      </span>
+                    </span>
+                    {r.reached ? (
+                      <a
+                        href={waLink(
+                          settings.business.ownerWa,
+                          `Assalamualaikum Temantiket, saya mau klaim hadiah kartu member: ${r.prize} (${r.stamps} cap, kartu ke-${card.card}). No. member ${memberNo}, atas nama ${me.name}.`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-navy px-4 text-sm font-semibold text-white hover:bg-brand-900"
+                      >
+                        Klaim
+                      </a>
+                    ) : (
+                      <span className="shrink-0 text-sm text-ink/70">{r.left} cap lagi</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-ink/65">
+                Satu cap untuk tiap tiket yang sudah issued dan tiap visa yang selesai. Klaim lewat WhatsApp, tim Temantiket cek kartumu dulu.
+              </p>
+            </section>
+          )}
         </div>
       </div>
     </>

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { CARD_SLOTS } from "@/lib/member-card";
 
 export type Stamp = { kind: "tiket" | "voa" | "student"; label: string };
 
-const SLOTS = 16;
 // Where the 16 boxes sit on the back of the card, in percent of its width and height.
 const COLS = [16.1, 34.2, 52.3, 70.4];
 const ROWS = [21.2, 36.2, 50.5, 63.6];
@@ -23,15 +23,23 @@ export function MemberCard({
   number,
   since,
   stamps,
+  prizes,
 }: {
   name: string;
   number: string;
   since: string;
+  /** Stamps on the card in use. */
   stamps: Stamp[];
+  /** Short prize text in the box where it is won, e.g. 4 -> "50rb". */
+  prizes: { at: number; text: string }[];
 }) {
   const [back, setBack] = useState(false);
-  // Past 16 orders the card shows the latest 16.
-  const shown = stamps.slice(-SLOTS);
+  const box = (i: number) => ({
+    left: `${COLS[i % 4]}%`,
+    top: `${ROWS[Math.floor(i / 4)]}%`,
+    width: `${BOX.w}%`,
+    height: `${BOX.h}%`,
+  });
   return (
     <figure className="mx-auto w-full max-w-xs lg:max-w-none">
       <button
@@ -63,18 +71,15 @@ export function MemberCard({
           </span>
           <span className="absolute inset-0 overflow-hidden rounded-2xl rotate-y-180 backface-hidden">
             <Image src="/kartu/belakang.webp" alt="" fill sizes="(min-width:1024px) 320px, 320px" className="object-cover" />
-            {shown.map((s, i) => (
-              <span
-                key={i}
-                title={s.label}
-                className="absolute grid place-items-center bg-brand-300 text-navy"
-                style={{
-                  left: `${COLS[i % 4]}%`,
-                  top: `${ROWS[Math.floor(i / 4)]}%`,
-                  width: `${BOX.w}%`,
-                  height: `${BOX.h}%`,
-                }}
-              >
+            {prizes
+              .filter((p) => p.at > stamps.length && p.at <= CARD_SLOTS)
+              .map((p) => (
+                <span key={p.at} className="absolute grid place-items-center text-center text-[0.7rem] font-bold leading-tight text-white" style={box(p.at - 1)}>
+                  {p.text}
+                </span>
+              ))}
+            {stamps.slice(0, CARD_SLOTS).map((s, i) => (
+              <span key={i} title={s.label} className="absolute grid place-items-center bg-brand-300 text-navy" style={box(i)}>
                 <svg viewBox="0 0 24 24" className="h-3/5 w-3/5" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden>
                   <path d={ICON[s.kind]} fill={s.kind === "student" ? "none" : "currentColor"} />
                 </svg>
@@ -84,9 +89,7 @@ export function MemberCard({
         </span>
       </button>
       <figcaption className="mt-2 text-center text-xs text-ink/70">
-        {back
-          ? `${stamps.length} cap. Satu cap untuk tiap tiket yang sudah issued dan tiap visa yang selesai.`
-          : "Ketuk kartu untuk lihat cap order kamu."}
+        {back ? `${stamps.length} dari ${CARD_SLOTS} cap terisi. Ketuk lagi untuk lihat depan.` : "Ketuk kartu untuk lihat cap order kamu."}
       </figcaption>
     </figure>
   );

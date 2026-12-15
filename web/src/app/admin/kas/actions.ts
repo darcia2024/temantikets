@@ -306,14 +306,22 @@ export async function updateMemberSettings(formData: FormData) {
       if (!Number.isFinite(games.dailyMax) || games.dailyMax < 0 || games.dailyMax > 100)
         fail("Poin main per hari harus antara 0 dan 100.");
       const bankAccounts = (str(formData, "bankAccounts") ?? "").slice(0, 1000);
+      const cardRewards = [0, 1, 2, 3]
+        .map((i) => ({ stamps: num(`rewardStamps${i}`), prize: (str(formData, `rewardPrize${i}`) ?? "").slice(0, 80) }))
+        .filter((r) => r.prize);
+      if (cardRewards.some((r) => !Number.isInteger(r.stamps) || r.stamps < 1 || r.stamps > 16))
+        fail("Jumlah cap untuk hadiah harus 1 sampai 16.");
+      if (new Set(cardRewards.map((r) => r.stamps)).size !== cardRewards.length)
+        fail("Dua hadiah tidak boleh di jumlah cap yang sama.");
+      cardRewards.sort((a, b) => a.stamps - b.stamps);
       const before = await getSettings();
-      await saveSettings({ points, games, bankAccounts });
+      await saveSettings({ points, games, bankAccounts, cardRewards });
       await audit(
         "settings",
         null,
         "member",
-        { points: before.points, games: before.games, bankAccounts: before.bankAccounts },
-        { points, games, bankAccounts },
+        { points: before.points, games: before.games, bankAccounts: before.bankAccounts, cardRewards: before.cardRewards },
+        { points, games, bankAccounts, cardRewards },
       );
       revalidatePath("/", "layout");
     },

@@ -1,3 +1,4 @@
+import { type CardReward, DEFAULT_CARD_REWARDS } from "./member-card";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { DEFAULT_BUSINESS, type Business } from "./business";
@@ -17,6 +18,8 @@ export type Settings = {
   bankAccounts: string;
   points: PointRules;
   games: GameRules;
+  /** Prizes on the member card, by number of stamps. */
+  cardRewards: CardReward[];
   agent: AgentRules;
   offers: Offers;
   proof: Proof;
@@ -89,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = 500 points = Rp50.000.
   points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 500, pointValueIdr: 100 },
   games: { enabled: true, dailyMax: 5 },
+  cardRewards: DEFAULT_CARD_REWARDS,
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
   offers: { voidTicketIdr: 200_000, studentVisaIdr: 1_300_000 },
   proof: { travelersBefore: 0, testimonials: [] },
@@ -114,6 +118,7 @@ export async function getSettings(): Promise<Settings> {
     ...saved,
     points: { ...DEFAULT_SETTINGS.points, ...saved.points },
     games: { ...DEFAULT_SETTINGS.games, ...saved.games },
+    cardRewards: Array.isArray(saved.cardRewards) ? saved.cardRewards : DEFAULT_CARD_REWARDS,
     agent: { ...DEFAULT_SETTINGS.agent, ...saved.agent },
     offers: { ...DEFAULT_SETTINGS.offers, ...saved.offers },
     proof: { ...DEFAULT_SETTINGS.proof, ...saved.proof },

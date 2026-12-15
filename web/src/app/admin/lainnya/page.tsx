@@ -313,6 +313,25 @@ export default async function MorePage({
               {fmtMoney(use.points * settings.points.pointValueIdr, "IDR")}.
             </p>
           </div>
+          <div className="space-y-3 border-t border-ink/15 pt-4">
+            <p className="font-semibold">Hadiah kartu member</p>
+            <p className="text-sm text-ink/70">
+              Satu cap untuk tiap tiket issued dan tiap visa selesai, 16 cap satu kartu. Kosongkan nama hadiah untuk menghapusnya.
+            </p>
+            {[0, 1, 2, 3].map((i) => {
+              const r = settings.cardRewards[i];
+              return (
+                <div key={i} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
+                  <Field label={i === 0 ? "Cap ke-" : ""}>
+                    <Input name={`rewardStamps${i}`} inputMode="numeric" defaultValue={r?.stamps ?? ""} aria-label={`Hadiah ${i + 1}: cap ke-`} />
+                  </Field>
+                  <Field label={i === 0 ? "Hadiah" : ""}>
+                    <Input name={`rewardPrize${i}`} defaultValue={r?.prize ?? ""} aria-label={`Hadiah ${i + 1}`} />
+                  </Field>
+                </div>
+              );
+            })}
+          </div>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
         </div>
