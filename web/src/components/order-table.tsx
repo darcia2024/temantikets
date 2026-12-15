@@ -50,10 +50,10 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
   const sum = totals(lines);
   const due = lines.reduce((n, l) => n + l.dueIdr, 0);
   const billed = lines.filter((l) => l.total != null).reduce((n, l) => n + l.totalIdr, 0);
-  const th = "px-2.5 pb-3 text-xs font-semibold text-ink/60 xl:px-4";
-  const td = "px-2.5 py-4 xl:px-4";
+  const th = "px-3 pb-4 text-xs font-semibold text-ink/60 xl:px-5";
+  const td = "px-3 py-6 leading-snug xl:px-5";
   const num = `${td} whitespace-nowrap text-right tabular-nums`;
-  const sub = "mt-0.5 block text-xs font-normal text-ink/60";
+  const sub = "mt-1.5 block text-xs font-normal leading-normal text-ink/60";
   const foreign = (l: OrderLine, n: number | null) =>
     l.currency !== "IDR" && n != null ? <span className={sub}>{fmtMoney(n, l.currency)}</span> : null;
   return (
@@ -76,13 +76,13 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
               <th className={`${th} pr-0 text-right`}>Margin</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink/10 border-y border-ink/15">
+          <tbody className="divide-y divide-ink/10 border-y border-ink/10">
             {lines.map((l) => {
               const owed = isOwed(l);
               const noPrice = l.total == null;
               const cancelled = l.status === "batal";
               return (
-                <tr key={`${l.kind}${l.id}`} className="group align-top transition-colors hover:bg-brand-50">
+                <tr key={`${l.kind}${l.id}`} className="group align-top">
                   <td className={`${td} whitespace-nowrap pl-0`}>
                     <Link href={orderHref(l)} className="font-semibold text-navy underline-offset-4 group-hover:underline">
                       {l.code}
@@ -98,7 +98,7 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
                       </Link>
                     )}
                     <span className={`${sub} truncate`}>{l.detail}</span>
-                    <span className="mt-2 block">
+                    <span className="mt-3 block">
                       <Badge tone={statusMeta(l).tone}>{statusMeta(l).label}</Badge>
                     </span>
                   </td>
