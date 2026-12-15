@@ -264,6 +264,14 @@ export default async function KasPage({
               >
                 <Input name="voaCostUsd" inputMode="decimal" defaultValue={settings.voaCostUsd ?? ""} />
               </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Fee tim jemput (Rp)" hint="Per order, kalau jemput pakai tim.">
+                  <Input name="pickupFeeIdr" inputMode="numeric" defaultValue={settings.pickup.feeIdr ?? ""} />
+                </Field>
+                <Field label="Ongkos jemput PP (Rp)">
+                  <Input name="pickupTransportIdr" inputMode="numeric" defaultValue={settings.pickup.transportIdr ?? ""} />
+                </Field>
+              </div>
               <Field
                 label="Pemegang kas tunai"
                 hint="Pisahkan dengan koma, misal: owner, Fulan (Kairo)"

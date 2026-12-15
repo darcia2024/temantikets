@@ -397,6 +397,14 @@ export async function updateRates(formData: FormData) {
       const voaCostUsd = str(formData, "voaCostUsd") ? parseAmount(formData.get("voaCostUsd")) : null;
       if (str(formData, "voaCostUsd") && !(voaCostUsd != null && voaCostUsd > 0))
         fail("Modal VOA harus angka lebih dari 0, atau kosongkan.");
+      // Filled in on each VOA order where our team does the pickup.
+      const pickupAmount = (k: string) => {
+        if (!str(formData, k)) return null;
+        const n = parseAmount(formData.get(k));
+        if (n == null || n < 0) fail("Biaya jemput harus angka 0 atau lebih, atau kosongkan.");
+        return n;
+      };
+      const pickup = { feeIdr: pickupAmount("pickupFeeIdr"), transportIdr: pickupAmount("pickupTransportIdr") };
       const holders = (str(formData, "cashHolders") ?? "owner")
         .split(",")
         .map((s) => s.trim())
@@ -405,6 +413,7 @@ export async function updateRates(formData: FormData) {
       const patch = {
         rates: { USD: usd, EGP: egp },
         voaCostUsd,
+        pickup,
         cashHolders: holders.includes("owner")
           ? holders
           : ["owner", ...holders],
@@ -414,11 +423,11 @@ export async function updateRates(formData: FormData) {
         "settings",
         null,
         "rates",
-        { rates: before.rates, voaCostUsd: before.voaCostUsd, cashHolders: before.cashHolders },
+        { rates: before.rates, voaCostUsd: before.voaCostUsd, pickup: before.pickup, cashHolders: before.cashHolders },
         patch,
       );
       revalidatePath("/admin/kas");
     },
-    "Kurs, modal VOA & pemegang kas disimpan.",
+    "Kurs, modal VOA, biaya jemput & pemegang kas disimpan.",
   );
 }

@@ -102,7 +102,10 @@ describe("invoice PDF", () => {
   it("follows payments: deposit, rest, paid off", async () => {
     let d = await doc();
     expect(d.lines[0]).toMatchObject({ qty: 2 });
-    expect(d.due.label).toBe("DP 50%");
+    expect(d.due.label).toBe("DP 50%, bayar sekarang");
+    // The full price stays in view, so a deposit is not read as the whole price.
+    expect(d.due.note).toMatch(/^Harga total /);
+    expect(d.totals[0].label).toBe("Harga total");
     expect(d.trackHref).toMatch(/\/lacak\/VOA-DES26-900$/);
     const db = await getDb();
     const pay = async (amount: number, kind: "dp" | "pelunasan") => {

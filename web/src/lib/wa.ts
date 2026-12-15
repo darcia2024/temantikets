@@ -85,6 +85,7 @@ export const voaTemplates = {
 
   invoice: (name: string, v: VoaMsg, bill: Bill, invoice: string) =>
     `Assalamualaikum ${name}, berikut invoice Visa on Arrival Mesir untuk ${v.code} (${v.pax} orang).\n\n` +
+    (v.totalUsd != null ? `Harga total: ${fmtMoney(v.totalUsd, "USD")}\n` : "") +
     (bill.amount ? `${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` : `Status: ${bill.label}\n`) +
     (bill.note ? `${bill.note}\n` : "") +
     `Biaya all in, tidak ada bayar lagi di Bandara Kairo.\n\n` +
@@ -95,6 +96,7 @@ export const voaTemplates = {
 
   tagihanDp: (name: string, v: VoaMsg, bill: Bill, invoice: string, b: Business) =>
     `Assalamualaikum ${name}, dokumen untuk ${v.code} sudah lengkap.\n\n` +
+    (v.totalUsd != null ? `Harga total: ${fmtMoney(v.totalUsd, "USD")}\n` : "") +
     `Silakan bayar ${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` +
     `Proses OK to Board dimulai setelah DP masuk (${otbTime(b)}).\n\n` +
     `Invoice: ${invoice}\nSetelah transfer, kirim buktinya lewat link itu ya.` +

@@ -325,6 +325,15 @@ export async function invoiceDoc(o: PayOrder, token: string, settings: Settings)
   // The owner decides in Pengaturan whether customers see today's rate.
   const inRupiah =
     open && shown && balance.currency === "USD" && settings.invoiceRupiah ? Math.round(shown * settings.rates.USD) : null;
+  // Full price in Rupiah too, so a deposit is never read as the whole price.
+  const totalRupiah =
+    open && balance.total && balance.currency === "USD" && settings.invoiceRupiah
+      ? Math.round(balance.total * settings.rates.USD)
+      : null;
+  const isDeposit = open && bill.kind === "dp" && bill.amount != null && balance.total != null;
+  const dueNote = isDeposit
+    ? `Harga total ${money(balance.total)}${totalRupiah ? ` (${fmtMoney(totalRupiah, "IDR")})` : ""}. Bayar DP 50% ini dulu, sisanya ${money(round2((balance.due ?? 0) - (bill.amount ?? 0)))} dilunasi setelah OK to Board terbit.`
+    : bill.note;
   const payNotes = [
     bank.length ? "Cantumkan nomor invoice saat transfer." : "Nomor rekening diberikan lewat WhatsApp resmi Temantiket.",
   ];
@@ -345,17 +354,18 @@ export async function invoiceDoc(o: PayOrder, token: string, settings: Settings)
     trip,
     lines,
     totals: [
-      { label: "Total", value: money(balance.total) },
+      { label: "Harga total", value: money(balance.total) },
+      ...(totalRupiah ? [{ label: "Harga total dalam Rupiah", value: fmtMoney(totalRupiah, "IDR") }] : []),
       { label: "Sudah dibayar", value: money(balance.paid) },
       // The blue block asks for the deposit only, so say what is left in all.
       ...(open && balance.paid > 0 && bill.amount !== balance.due ? [{ label: "Sisa seluruhnya", value: money(balance.due) }] : []),
     ],
     due: {
-      label: bill.label,
+      label: isDeposit ? `${bill.label}, bayar sekarang` : bill.label,
       value: shown === null ? null : money(shown),
       rupiah: inRupiah ? `${fmtMoney(inRupiah, "IDR")} (kurs ${fmtMoney(settings.rates.USD, "IDR")})` : null,
       words: terbilang(inRupiah ?? (balance.currency === "IDR" ? (shown ?? 0) : 0)) || null,
-      note: bill.note,
+      note: dueNote,
     },
     open,
     bank,
@@ -381,3 +391,5 @@ export async function invoiceDoc(o: PayOrder, token: string, settings: Settings)
       o.kind === "booking" && !ticketTrackable(o.b.status) ? null : appUrl(`/lacak/${encodeURIComponent(order.code)}`),
   };
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100;

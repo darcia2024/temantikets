@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { debtLine, dueText, sortDebts } from "@/lib/debts";
 import { orderLines, profit } from "@/lib/ledger";
@@ -64,5 +65,34 @@ describe("profit", () => {
 
   it("shows a loss when only costs were made", () => {
     expect(profit([], 250_000)).toMatchObject({ netIdr: -250_000, marginPct: null, returnPct: -100 });
+  });
+});
+
+describe("pickup by our team", () => {
+  it("adds the fee and transport to the VOA cost", async () => {
+    const db = await getDb();
+    const [c] = await db.insert(schema.customers).values({ name: "Jemput", wa: "6280000000202" }).returning();
+    const [v] = await db
+      .insert(schema.voaOrders)
+      .values({
+        code: "VOA-JEMPUT-1",
+        customerId: c.id,
+        pax: 1,
+        totalUsd: 300,
+        status: "lunas",
+        pickupTeam: true,
+        pickupFeeIdr: 200_000,
+        pickupTransportIdr: 150_000,
+      })
+      .returning();
+    const s = { ...settings, voaCostUsd: 100 };
+    const [line] = await orderLines(s, { voaId: v.id });
+    expect(line.pickupIdr).toBe(350_000);
+    expect(line.costIdr).toBe(Math.round(100 * s.rates.USD) + 350_000);
+    expect(profit([line], 0).pickupIdr).toBe(350_000);
+    // Without the team the pickup costs nothing extra.
+    await db.update(schema.voaOrders).set({ pickupTeam: false }).where(eq(schema.voaOrders.id, v.id));
+    const [plain] = await orderLines(s, { voaId: v.id });
+    expect(plain.pickupIdr).toBe(0);
   });
 });

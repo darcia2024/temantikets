@@ -187,6 +187,43 @@ export async function setVoaDocs(id: number, formData: FormData) {
   });
 }
 
+/** Our own team picks the customer up in Cairo, or not. Its cost counts as part of the order cost. */
+export async function setVoaPickup(id: number, formData: FormData) {
+  await requireOwner();
+  const back = `/admin/voa/${id}`;
+  await guard(back, async () => {
+    const db = await getDb();
+    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    if (!v) fail("Order tidak ditemukan.");
+    const team = str(formData, "to") === "tim";
+    const amount = (k: string) => {
+      const raw = str(formData, k);
+      const n = raw ? parseAmount(raw) : null;
+      if (team && (n == null || n < 0)) fail("Isi fee tim dan ongkos jemput, 0 kalau tidak ada.");
+      return team ? n : null;
+    };
+    const patch = {
+      pickupTeam: team,
+      pickupFeeIdr: amount("pickupFeeIdr"),
+      pickupTransportIdr: amount("pickupTransportIdr"),
+    };
+    await db
+      .update(schema.voaOrders)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(schema.voaOrders.id, id));
+    await audit(
+      "voa",
+      id,
+      "pickup",
+      { pickupTeam: v.pickupTeam, pickupFeeIdr: v.pickupFeeIdr, pickupTransportIdr: v.pickupTransportIdr },
+      patch,
+    );
+    revalidatePath(back);
+    revalidatePath("/admin/laba");
+    return `${back}?ok=${encodeURIComponent(team ? "Jemput pakai tim dicatat, biayanya masuk modal order." : "Dicatat jemput tanpa tim.")}`;
+  });
+}
+
 /** Deposit first, or process first and pay everything after the OK to Board. */
 export async function setVoaPayPlan(id: number, formData: FormData) {
   await requireOwner();

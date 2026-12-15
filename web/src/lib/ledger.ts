@@ -91,6 +91,8 @@ export type OrderLine = {
   paidIdr: number;
   dueIdr: number;
   costIdr: number | null;
+  /** VOA only: part of the cost that is our own team picking the customer up. */
+  pickupIdr: number;
   commissionIdr: number;
   discountIdr: number;
   marginIdr: number | null;
@@ -242,6 +244,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       createdAt: o.createdAt,
       sale,
       costIdr,
+      pickupIdr: 0,
       commissionIdr,
       marginIdr,
       ...m,
@@ -251,8 +254,9 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
     const cancelled = o.status === "batal";
     const m = money("USD", o.totalUsd, payV.get(o.id) ?? [], cancelled);
     const commissionIdr = commission(comV.get(o.id));
+    const pickupIdr = o.pickupTeam && !cancelled ? (o.pickupFeeIdr ?? 0) + (o.pickupTransportIdr ?? 0) : 0;
     const costIdr =
-      cancelled || settings.voaCostUsd == null ? null : idr(settings.voaCostUsd * o.pax, "USD");
+      cancelled || settings.voaCostUsd == null ? null : idr(settings.voaCostUsd * o.pax, "USD") + pickupIdr;
     lines.push({
       kind: "voa",
       id: o.id,
@@ -266,6 +270,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       createdAt: o.createdAt,
       sale: !cancelled,
       costIdr,
+      pickupIdr,
       commissionIdr,
       marginIdr:
         costIdr == null || o.totalUsd == null ? null : m.totalIdr - costIdr - commissionIdr - m.discountIdr,
@@ -286,6 +291,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       createdAt: o.createdAt,
       sale: !cancelled,
       costIdr: null,
+      pickupIdr: 0,
       commissionIdr: 0,
       marginIdr: null,
       ...money("IDR", o.priceIdr, payS.get(o.id) ?? [], cancelled),
@@ -332,6 +338,7 @@ export function profit(lines: OrderLine[], expenseIdr: number) {
   const salesIdr = sum(live, (l) => l.totalIdr);
   const keptIdr = sum(cancelled, (l) => l.paidIdr);
   const costIdr = sum(counted, (l) => l.costIdr ?? 0);
+  const pickupIdr = sum(counted, (l) => l.pickupIdr);
   const commissionIdr = sum(counted, (l) => l.commissionIdr);
   const pointsIdr = sum(live, (l) => l.discountIdr);
   const grossIdr = sum(counted, (l) => l.marginIdr ?? 0);
@@ -346,6 +353,7 @@ export function profit(lines: OrderLine[], expenseIdr: number) {
     keptIdr,
     incomeIdr,
     costIdr,
+    pickupIdr,
     commissionIdr,
     pointsIdr,
     grossIdr,

@@ -51,6 +51,7 @@ import {
   setVoaMandub,
   setVoaPassengers,
   setVoaPayPlan,
+  setVoaPickup,
   setVoaStatus,
   updateVoa,
   uploadVoaFiles,
@@ -591,6 +592,13 @@ export default async function VoaPage({
             </Badge>
           </Row>
           {v.mandubNote && <Row label="Catatan Mandub">{v.mandubNote}</Row>}
+          <Row label="Jemput">
+            {v.pickupTeam == null
+              ? "Belum dipilih"
+              : v.pickupTeam
+                ? `Pakai tim, ${fmtMoney((v.pickupFeeIdr ?? 0) + (v.pickupTransportIdr ?? 0), "IDR")}`
+                : "Tanpa tim"}
+          </Row>
           {v.cancelReason && <Row label="Alasan batal">{v.cancelReason}</Row>}
         </dl>
         {v.status !== "batal" && (
@@ -612,6 +620,42 @@ export default async function VoaPage({
                 <Input name="mandubNote" defaultValue={v.mandubNote ?? ""} maxLength={500} />
               </Field>
               <SubmitButton variant="secondary">Simpan</SubmitButton>
+            </form>
+          </details>
+        )}
+        {v.status !== "batal" && (
+          <details className="text-sm" open={v.pickupTeam == null && ["lunas", "dijemput"].includes(v.status)}>
+            <summary className="cursor-pointer py-2 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4">
+              Jemput pakai tim?
+            </summary>
+            <form action={setVoaPickup.bind(null, id)} className="mt-2 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Fee tim (Rp)">
+                  <Input
+                    name="pickupFeeIdr"
+                    inputMode="numeric"
+                    defaultValue={v.pickupFeeIdr ?? settings.pickup.feeIdr ?? ""}
+                  />
+                </Field>
+                <Field label="Ongkos PP (Rp)">
+                  <Input
+                    name="pickupTransportIdr"
+                    inputMode="numeric"
+                    defaultValue={v.pickupTransportIdr ?? settings.pickup.transportIdr ?? ""}
+                  />
+                </Field>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton variant={v.pickupTeam ? "primary" : "secondary"} name="to" value="tim">
+                  Pakai tim
+                </SubmitButton>
+                <SubmitButton variant={v.pickupTeam === false ? "primary" : "secondary"} name="to" value="tanpa">
+                  Tanpa tim
+                </SubmitButton>
+              </div>
+              <p className="text-xs text-ink/65">
+                Kalau pakai tim, fee dan ongkosnya masuk modal order ini di laporan laba. Hanya tampil di halaman owner.
+              </p>
             </form>
           </details>
         )}

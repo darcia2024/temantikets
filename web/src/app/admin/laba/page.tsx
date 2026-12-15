@@ -130,7 +130,16 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
             <dl className="mt-2 max-w-2xl">
               <Line label="Penjualan" note={`${p.orders} order tiket dan VOA`} value={p.salesIdr} />
               {p.keptIdr !== 0 && <Line label="Sisa uang order batal" value={p.keptIdr} />}
-              <Line label="Harga modal" note="Tiket, VOA, dan potongan supplier" value={p.costIdr} minus />
+              <Line
+              label="Harga modal"
+              note={
+                p.pickupIdr > 0
+                  ? `Tiket, VOA, dan potongan supplier, termasuk jemput tim ${fmtMoney(p.pickupIdr, "IDR")}`
+                  : "Tiket, VOA, dan potongan supplier"
+              }
+              value={p.costIdr}
+              minus
+            />
               <Line label="Komisi agen" value={p.commissionIdr} minus />
               <Line label="Potongan poin customer" value={p.pointsIdr} minus />
               <Line label="Untung order" value={p.grossIdr} total />

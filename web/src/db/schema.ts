@@ -319,6 +319,10 @@ export const voaOrders = pgTable(
       .notNull()
       .default("belum"),
     mandubNote: text("mandub_note"),
+    // Our own team picks the customer up in Cairo: null = not decided yet. The cost is kept as it was then.
+    pickupTeam: boolean("pickup_team"),
+    pickupFeeIdr: money("pickup_fee_idr"),
+    pickupTransportIdr: money("pickup_transport_idr"),
     cancelReason: text("cancel_reason"),
     notes: text("notes"),
     payToken: text("pay_token"),
