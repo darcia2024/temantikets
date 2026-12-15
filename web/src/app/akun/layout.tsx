@@ -33,7 +33,7 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       <PublicShell
         top={`Halo, ${member.name.split(/\s+/)[0]}.`}
         bottom="Buat PIN dulu, ya."
-        lead="Berikutnya cukup masuk pakai no. member dan PIN ini, tanpa minta link lagi."
+        lead="Berikutnya cukup masuk pakai nomor WA dan PIN ini, tanpa minta link lagi."
         width="md"
         photo={null}
       >

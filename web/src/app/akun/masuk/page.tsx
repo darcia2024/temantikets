@@ -32,7 +32,7 @@ export default async function AkunMasuk({
           </h2>
           <p className="mt-1 max-w-md text-sm leading-relaxed text-ink/75">
             Minta link masuk lewat WhatsApp. Setelah masuk lewat link itu, kamu langsung diminta membuat PIN
-            baru. Berikutnya cukup no. member dan PIN.
+            baru. Berikutnya cukup nomor WA dan PIN.
           </p>
           <a
             href={ask}

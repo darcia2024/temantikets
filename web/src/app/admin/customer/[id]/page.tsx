@@ -431,7 +431,7 @@ export default async function CustomerPage({
       <Card className="space-y-3 text-sm">
         <p className="text-gray-600">
           Pertama kali, customer masuk lewat link sekali pakai dari WA (berlaku 7 hari) dan membuat PIN 6 angka.
-          Berikutnya masuk pakai no. member <span className="font-semibold text-ink">{`TT-${String(c.id).padStart(5, "0")}`}</span> dan PIN itu.
+          Berikutnya masuk pakai nomor WA <span className="font-semibold text-ink">+{c.wa}</span> dan PIN itu.
         </p>
         <p className="font-semibold">
           {c.pinHash

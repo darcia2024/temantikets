@@ -134,7 +134,7 @@ async function customerByCode(raw: string): Promise<Customer | null> {
 
 /** Signs in with member number or WA plus PIN. Returns an error to show, or null when signed in. */
 export async function signInWithPin(rawCode: string, pin: string): Promise<string | null> {
-  const wrong = "No. member atau PIN salah.";
+  const wrong = "Nomor WA atau PIN salah.";
   if (!/^\d{6}$/.test(pin) || !rawCode.trim()) return wrong;
   const c = await customerByCode(rawCode);
   if (!c?.pinHash) {

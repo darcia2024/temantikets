@@ -8,7 +8,6 @@ import { requireOwner } from "@/lib/auth";
 import { bool, reqStr, str } from "@/lib/form";
 import {
   createLoginLink,
-  memberNumber,
   normalizeReferralCode,
   revokeMemberSessions,
 } from "@/lib/member";
@@ -186,7 +185,7 @@ export async function sendLoginLink(customerId: number) {
         `Di sana kamu bisa lihat e-ticket, OK to Board, poin, dan kirim bukti transfer. ` +
         `Link berlaku 7 hari dan hanya untuk kamu, jangan diteruskan ya.\n\n` +
         `${c.pinHash ? "" : "Setelah masuk, kamu diminta membuat PIN 6 angka. "}` +
-        `Berikutnya masuk di ${appUrl("/akun/masuk")} pakai no. member ${memberNumber(c.id)} dan PIN kamu.\n\nSalam,\nTemantiket`,
+        `Berikutnya masuk di ${appUrl("/akun/masuk")} pakai nomor WA ini dan PIN kamu.\n\nSalam,\nTemantiket`,
     );
   });
 }

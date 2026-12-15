@@ -131,7 +131,7 @@ export function PinLogin() {
     setHint(null);
     if (v.length < LENGTH) return;
     if (!code.trim()) {
-      setHint("Isi no. member atau nomor WA dulu.");
+      setHint("Isi nomor WA kamu dulu.");
       setPin("");
       codeRef.current?.focus();
       return;
@@ -147,7 +147,7 @@ export function PinLogin() {
     // The PIN pad sends the form by itself; Enter in the number field moves on to the PIN.
     <form onSubmit={(e) => e.preventDefault()}>
       <label htmlFor="member-code" className="block text-sm font-semibold">
-        No. member atau nomor WA
+        Nomor WhatsApp
       </label>
       <input
         ref={codeRef}
@@ -155,12 +155,13 @@ export function PinLogin() {
         name="code"
         value={code}
         onChange={(e) => setCode(e.target.value)}
-        autoComplete="username"
-        autoCapitalize="characters"
-        placeholder="TT-00012 atau 0812…"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        placeholder="0812 3456 7890"
         className="field mt-1.5 block w-full bg-white px-4 text-lg font-semibold tracking-wide ring-1"
       />
-      <p className="mt-1.5 text-xs text-ink/65">No. member ada di kartu member kamu.</p>
+      <p className="mt-1.5 text-xs text-ink/65">Nomor yang kamu pakai saat pesan. No. member dari kartu juga bisa.</p>
       <div className="mt-6">
         <PinPad value={pin} onChange={change} busy={pending} shakeKey={state.at} label="PIN 6 angka" error={hint ?? state.error} />
       </div>
