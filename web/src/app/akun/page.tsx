@@ -368,12 +368,14 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   return (
     <>
       <PublicFlash sp={sp} />
+      {/* Phone: what is being ordered, the bill, then the orders. Desktop: those on the left, bill and card on the right. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-14 lg:gap-y-10">
       {focus.length > 0 && (
-        <section aria-labelledby="sedang-dipesan" className="mb-6 sm:mb-10">
+        <section aria-labelledby="sedang-dipesan" className="lg:col-start-1 lg:row-start-1">
           <h2 id="sedang-dipesan" className="text-sm font-semibold text-ink/75">
             Sedang dipesan
           </h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
             {focus.map((o) => {
               const at = Math.max(0, o.steps.findIndex((s) => s.key === o.current));
               return (
@@ -407,9 +409,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           </ul>
         </section>
       )}
-      {/* Phone: the bill first, then the orders. Desktop: orders left, bill on the right. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-14">
-        <aside className="lg:col-start-2 lg:row-start-1 lg:space-y-6">
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-6">
           <section className="rounded-xl bg-brand-200 p-4 text-navy sm:p-6">
             <h2 className="text-sm font-semibold">{owed.length ? "Belum dibayar" : "Tagihan"}</h2>
             <p className="text-2xl font-bold tracking-[-0.022em] tabular-nums sm:text-3xl">
@@ -498,7 +498,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           </div>
         </aside>
 
-        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-2">
           <Tabs
             label="Bagian order"
             items={TABS.map((t) => ({
@@ -707,7 +707,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             ))}
         </div>
         {/* Phone: under the orders, so what is being ordered comes first. */}
-        <div className="lg:col-start-2 lg:row-start-2">
+        <div className="lg:col-start-2 lg:row-start-3">
           <MemberCard
             name={me.name}
             number={memberNo}

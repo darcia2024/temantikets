@@ -73,7 +73,7 @@ export async function PublicShell({
             )}
           />
           <div
-            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 ${sheet ? "flex flex-wrap items-center justify-between gap-3 pb-5 max-sm:in-[.public-app:has([data-game])]:hidden sm:pb-10 sm:pt-5" : `sm:pb-16 sm:pt-10 ${p ? "pb-24" : "pb-7"}`}`}
+            className={`mx-auto max-w-6xl px-4 pt-2 sm:px-6 ${sheet ? "flex flex-wrap items-center justify-between gap-3 pb-5 max-sm:in-[.public-app:has([data-game])]:hidden sm:pb-8 sm:pt-3" : `sm:pb-16 sm:pt-10 ${p ? "pb-24" : "pb-7"}`}`}
           >
             <h1 className={`max-w-2xl text-balance text-2xl font-bold leading-[1.15] tracking-[-0.022em] ${sheet ? "sm:text-3xl" : "sm:text-4xl lg:text-[2.75rem]"}`}>
               {top}
