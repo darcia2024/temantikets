@@ -58,13 +58,19 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
     l.currency !== "IDR" && n != null ? <span className={sub}>{fmtMoney(n, l.currency)}</span> : null;
   return (
     <>
-      <div className="hidden overflow-x-auto [scrollbar-width:thin] lg:block">
-        <table className="w-full min-w-[52rem] text-sm">
+      <div className="hidden lg:block">
+        <table className="w-full table-fixed text-sm">
+          <colgroup>
+            <col className="w-[9.5rem] xl:w-44" />
+            <col />
+            <col className="w-[8.5rem] xl:w-40" />
+            <col className="w-[8.5rem] xl:w-40" />
+            <col className="w-[8.5rem] xl:w-40" />
+          </colgroup>
           <thead>
             <tr className="text-left">
               <th className={`${th} pl-0`}>Order</th>
               <th className={th}>{showCustomer ? "Customer" : "Rincian"}</th>
-              <th className={th}>Status</th>
               <th className={`${th} text-right`}>Tagihan</th>
               <th className={`${th} text-right`}>Sisa</th>
               <th className={`${th} pr-0 text-right`}>Margin</th>
@@ -85,16 +91,16 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
                       {KIND_LABEL[l.kind]} · {fmtDate(l.createdAt)}
                     </span>
                   </td>
-                  <td className={`${td} w-full min-w-[11rem] max-w-0`}>
+                  <td className={td}>
                     {showCustomer && (
                       <Link href={`/admin/customer/${l.customerId}`} className="block truncate font-semibold hover:text-brand-700">
                         {l.customer}
                       </Link>
                     )}
                     <span className={`${sub} truncate`}>{l.detail}</span>
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <Badge tone={statusMeta(l).tone}>{statusMeta(l).label}</Badge>
+                    <span className="mt-2 block">
+                      <Badge tone={statusMeta(l).tone}>{statusMeta(l).label}</Badge>
+                    </span>
                   </td>
                   {noPrice ? (
                     <td className={`${td} text-right text-ink/60`} colSpan={3}>
@@ -147,7 +153,7 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
           </tbody>
           <tfoot>
             <tr className="align-top">
-              <td className={`${td} pl-0 font-bold`} colSpan={3}>
+              <td className={`${td} pl-0 font-bold`} colSpan={2}>
                 {lines.length} order
                 <span className={sub}>disetarakan ke Rupiah</span>
               </td>

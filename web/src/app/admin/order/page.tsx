@@ -47,7 +47,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
     { label: "Bulan lalu", value: shiftMonth(thisMonth, -1) },
   ];
   const seg = (active: boolean) =>
-    `flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+    `flex min-h-10 shrink-0 items-center rounded-full px-3 text-sm sm:px-4 font-semibold transition-colors ${
       active ? "bg-navy text-white" : "text-ink/70 hover:bg-white hover:text-ink"
     }`;
 
@@ -66,18 +66,15 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
           { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
         ]}
       />
-      <div className="mb-5 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
-        <nav
-          aria-label="Jenis order"
-          className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-full lg:bg-brand-50 lg:p-1"
-        >
+      <div className="mb-5 flex flex-col gap-2 lg:mb-6 xl:flex-row xl:items-center xl:justify-between">
+        <nav aria-label="Jenis order" className="flex gap-1 self-start rounded-full bg-brand-50 p-1">
           {KINDS.map((k) => (
             <a key={k.id} href={href({ jenis: k.id })} aria-current={k.id === kind ? "page" : undefined} className={seg(k.id === kind)}>
               {k.label}
             </a>
           ))}
         </nav>
-        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-full bg-brand-50 p-1">
             {periods.map((p) => (
               <a key={p.label} href={href({ bulan: p.value })} aria-current={month === p.value ? "true" : undefined} className={seg(month === p.value)}>
@@ -88,7 +85,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
           <a
             href={href({ bayar: owedOnly ? null : "belum" })}
             aria-current={owedOnly ? "true" : undefined}
-            className={`ml-1 flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+            className={`flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
               owedOnly ? "bg-navy text-white" : "bg-brand-50 text-ink/70 hover:bg-brand-100 hover:text-ink"
             }`}
           >

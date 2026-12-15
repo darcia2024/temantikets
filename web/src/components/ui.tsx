@@ -142,12 +142,12 @@ export function PageHeader({
         {action && <div className="hidden shrink-0 sm:block">{action}</div>}
       </div>
       {stats.length > 0 && (
-        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 lg:gap-y-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:mt-7 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] lg:gap-x-8">
+        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 lg:gap-y-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:mt-7 lg:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))] lg:gap-x-8">
           {stats.map((k) => {
             const body = (
               <>
                 <span className="block text-sm text-white/90">{k.label}</span>
-                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-[1.75rem] lg:leading-tight">
+                <span className="mt-0.5 block text-xl font-bold tabular-nums lg:text-2xl lg:leading-tight xl:text-[1.75rem]">
                   {k.value}
                 </span>
                 {k.note && <span className="block text-xs text-white/85">{k.note}</span>}
