@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { CARD_SLOTS } from "@/lib/member-card";
-
-export type Stamp = { kind: "tiket" | "voa" | "student"; label: string };
+import { CARD_SLOTS, type Stamp } from "@/lib/member-card";
 
 // Where the 16 boxes sit on the back of the card, in percent of its width and height.
 const COLS = [16.1, 34.2, 52.3, 70.4];

@@ -34,12 +34,16 @@ import { getSettings } from "@/lib/settings";
 import { passportWarning, waLink } from "@/lib/wa";
 import { ensureReferralCode } from "@/lib/member";
 import { pointBalance, pointHistory, pointKindLabel, pointNote } from "@/lib/points";
+import { memberCard } from "@/lib/card";
+import { CARD_SLOTS } from "@/lib/member-card";
 import {
   addPassenger,
   adjustPoints,
   deleteCustomer,
   deletePassenger,
+  giveCardPrize,
   revokeLogins,
+  undoCardPrize,
   sendLoginLink,
   setReferrer,
   updateCustomer,
@@ -64,7 +68,7 @@ export default async function CustomerPage({
   const lines = await orderLines(settings, { customerId: id });
   const sum = totals(lines);
   const paidIdr = lines.filter((l) => l.status !== "batal").reduce((n, l) => n + l.paidIdr, 0);
-  const [pax, points, pointRows, referrer, referred, refCode] =
+  const [pax, points, pointRows, referrer, referred, refCode, card] =
     await Promise.all([
       db
         .select()
@@ -82,6 +86,7 @@ export default async function CustomerPage({
         .from(schema.customers)
         .where(eq(schema.customers.referredById, id)),
       ensureReferralCode(c),
+      memberCard(id, settings.cardRewards),
     ]);
   const passportFiles = pax.length
     ? await db
@@ -377,6 +382,49 @@ export default async function CustomerPage({
               : "Pengajak dapat bonus poin saat order pertama customer ini jadi. Kalau pengajaknya agen aktif, yang masuk komisi tiap order."}
           </p>
         </div>
+      </Card>
+
+      <SectionTitle>Kartu member</SectionTitle>
+      <Card className="space-y-3 text-sm">
+        <p>
+          <span className="font-semibold">
+            Kartu ke-{card.card}, {card.inCard} dari {CARD_SLOTS} cap
+          </span>
+          {card.card > 1 && <span className="text-ink/70"> · {card.total} cap sejak awal</span>}
+        </p>
+        {card.prizes.length === 0 ? (
+          <p className="text-ink/70">Belum ada hadiah. Atur di Pengaturan, Rekening.</p>
+        ) : (
+          <ul className="divide-y divide-ink/15">
+            {card.prizes.map((p) => (
+              <li key={`${p.card}-${p.stamps}`} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block font-medium">{p.prize}</span>
+                  <span className="block text-xs text-ink/70">
+                    Kartu ke-{p.card}, {p.stamps} cap
+                    {p.claim && `, dikasih ${fmtDate(p.claim.givenOn)}`}
+                  </span>
+                </span>
+                {p.claim ? (
+                  <form action={undoCardPrize.bind(null, c.id, p.claim.id)} className="shrink-0">
+                    <SubmitButton variant="danger" confirm={`Batalkan catatan ${p.prize} untuk ${c.name}?`}>
+                      Batalkan
+                    </SubmitButton>
+                  </form>
+                ) : p.reached ? (
+                  <form action={giveCardPrize.bind(null, c.id, p.card, p.stamps)} className="shrink-0">
+                    <SubmitButton variant="secondary">Sudah dikasih</SubmitButton>
+                  </form>
+                ) : (
+                  <span className="shrink-0 text-ink/70">{p.left} cap lagi</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-ink/65">
+          Tekan &ldquo;Sudah dikasih&rdquo; setelah voucher diserahkan. Customer melihatnya sebagai &ldquo;Sudah diterima&rdquo;.
+        </p>
       </Card>
 
       <SectionTitle>Akun member</SectionTitle>

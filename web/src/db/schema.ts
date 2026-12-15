@@ -983,3 +983,24 @@ export const sentAlerts = pgTable("sent_alerts", {
   key: text("key").primaryKey(),
   createdAt: createdAt(),
 });
+
+// Member card prizes handed over, one row per prize per card. The prize text is kept as it was given.
+export const cardClaims = pgTable(
+  "card_claims",
+  {
+    id: id(),
+    customerId: fk("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    card: integer("card").notNull(),
+    stamps: integer("stamps").notNull(),
+    prize: text("prize").notNull(),
+    givenOn: date("given_on").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("card_claims_prize_key").on(t.customerId, t.card, t.stamps),
+    check("card_claims_numbers_check", sql`card >= 1 and stamps between 1 and 16`),
+  ],
+);

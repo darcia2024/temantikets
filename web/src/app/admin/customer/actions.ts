@@ -1,6 +1,6 @@
 "use server";
 
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { audit, fail, guard } from "@/lib/action";
@@ -18,6 +18,8 @@ import { orderLines } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { insertPayment } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
+import { memberCard } from "@/lib/card";
+import { todayWib } from "@/lib/time";
 
 /**
  * Redeemed points pay part of an order: the balance owed drops and no cash is counted.
@@ -228,6 +230,53 @@ export async function adjustPoints(customerId: number, formData: FormData) {
       revalidatePath(back);
       return `${back}?ok=${encodeURIComponent("Poin dicatat.")}`;
     },
+  );
+}
+
+/** The owner handed over a member card prize. */
+export async function giveCardPrize(customerId: number, card: number, stamps: number) {
+  await requireOwner();
+  const back = `/admin/customer/${customerId}`;
+  await guard(
+    back,
+    async () => {
+      const settings = await getSettings();
+      const mc = await memberCard(customerId, settings.cardRewards);
+      const row = mc.prizes.find((p) => p.card === card && p.stamps === stamps);
+      if (!row?.reached) fail("Cap customer ini belum cukup untuk hadiah itu.");
+      if (row.claim) fail("Hadiah ini sudah dicatat.");
+      const db = await getDb();
+      const [c] = await db
+        .insert(schema.cardClaims)
+        .values({ customerId, card, stamps, prize: row.prize, givenOn: todayWib() })
+        .onConflictDoNothing()
+        .returning();
+      if (!c) fail("Hadiah ini sudah dicatat.");
+      await audit("card_claim", c.id, "create", null, c);
+      revalidatePath(back);
+      revalidatePath("/akun");
+    },
+    "Hadiah dicatat sudah dikasih.",
+  );
+}
+
+export async function undoCardPrize(customerId: number, claimId: number) {
+  await requireOwner();
+  const back = `/admin/customer/${customerId}`;
+  await guard(
+    back,
+    async () => {
+      const db = await getDb();
+      const [c] = await db
+        .delete(schema.cardClaims)
+        .where(and(eq(schema.cardClaims.id, claimId), eq(schema.cardClaims.customerId, customerId)))
+        .returning();
+      if (!c) fail("Catatan hadiah tidak ditemukan.");
+      await audit("card_claim", c.id, "delete", c, null);
+      revalidatePath(back);
+      revalidatePath("/akun");
+    },
+    "Catatan hadiah dibatalkan.",
   );
 }
 

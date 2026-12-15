@@ -120,6 +120,13 @@
       "when": 1797291797901,
       "tag": "0016_hutang_laba_main",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797295783987,
+      "tag": "0017_kartu_klaim",
+      "breakpoints": true
     }
   ]
 }

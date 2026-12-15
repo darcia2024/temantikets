@@ -30,8 +30,9 @@ import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-pro
 import { OrderTimeline } from "@/components/order-timeline";
 import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
-import { MemberCard, type Stamp } from "./member-card";
-import { CARD_SLOTS, cardState, shortPrize } from "@/lib/member-card";
+import { MemberCard } from "./member-card";
+import { memberCard } from "@/lib/card";
+import { CARD_SLOTS, shortPrize } from "@/lib/member-card";
 
 export const metadata = { title: "Akun saya" };
 
@@ -342,19 +343,10 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
     })),
   ];
 
-  // A stamp on the card for every ticket issued and every visa finished, oldest first.
-  const stamps: (Stamp & { at: Date })[] = [
-    ...bookings
-      .filter((b) => ["issued", "perubahan", "berangkat", "selesai"].includes(b.status))
-      .map((b) => ({ kind: "tiket" as const, label: `Tiket ${b.route}`, at: b.createdAt })),
-    ...voas.filter((v) => v.status === "selesai").map((v) => ({ kind: "voa" as const, label: "Visa on Arrival", at: v.createdAt })),
-    ...students
-      .filter(({ s }) => s.status === "selesai")
-      .map(({ s }) => ({ kind: "student" as const, label: "Visa Entry Student", at: s.createdAt })),
-  ].sort((a, b) => a.at.getTime() - b.at.getTime());
   const memberNo = `TT-${String(me.id).padStart(5, "0")}`;
-  const card = cardState(stamps.length, settings.cardRewards);
-  const cardStamps = stamps.slice((card.card - 1) * CARD_SLOTS, card.card * CARD_SLOTS);
+  const card = await memberCard(me.id, settings.cardRewards);
+  // The card in use, plus any prize from an earlier card not handed over yet.
+  const prizes = card.prizes.filter((p) => p.card === card.card || (p.reached && !p.claim));
 
   return (
     <>
@@ -686,31 +678,42 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             name={me.name}
             number={memberNo}
             since={new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(me.createdAt)}
-            stamps={cardStamps.map(({ kind, label }) => ({ kind, label }))}
-            prizes={card.rewards.flatMap((r) => {
-              const text = shortPrize(r.prize);
-              return text ? [{ at: r.stamps, text }] : [];
-            })}
+            stamps={card.stamps}
+            prizes={card.prizes
+              .filter((p) => p.card === card.card)
+              .flatMap((p) => {
+                const text = shortPrize(p.prize);
+                return text ? [{ at: p.stamps, text }] : [];
+              })}
           />
-          {card.rewards.length > 0 && (
+          {prizes.length > 0 && (
             <section aria-labelledby="hadiah-kartu" className="mx-auto mt-5 max-w-xs lg:max-w-none">
               <h2 id="hadiah-kartu" className="font-bold">
                 Hadiah kartu member{card.card > 1 ? `, kartu ke-${card.card}` : ""}
               </h2>
               <ul className="mt-1 divide-y divide-ink/15">
-                {card.rewards.map((r) => (
-                  <li key={r.stamps} className="flex items-center justify-between gap-3 py-2.5">
+                {prizes.map((r) => (
+                  <li key={`${r.card}-${r.stamps}`} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{r.prize}</span>
                       <span className="block text-xs text-ink/70">
-                        {r.stamps === CARD_SLOTS ? "Kartu penuh, 16 cap" : `${r.stamps} cap`}
+                        {r.card !== card.card
+                          ? `Kartu ke-${r.card}, ${r.stamps} cap`
+                          : r.stamps === CARD_SLOTS
+                            ? "Kartu penuh, 16 cap"
+                            : `${r.stamps} cap`}
                       </span>
                     </span>
-                    {r.reached ? (
+                    {r.claim ? (
+                      <span className="shrink-0 text-right text-sm">
+                        <span className="block font-semibold text-brand-700">Sudah diterima</span>
+                        <span className="block text-xs text-ink/70">{fmtDate(r.claim.givenOn)}</span>
+                      </span>
+                    ) : r.reached ? (
                       <a
                         href={waLink(
                           settings.business.ownerWa,
-                          `Assalamualaikum Temantiket, saya mau klaim hadiah kartu member: ${r.prize} (${r.stamps} cap, kartu ke-${card.card}). No. member ${memberNo}, atas nama ${me.name}.`,
+                          `Assalamualaikum Temantiket, saya mau klaim hadiah kartu member: ${r.prize} (${r.stamps} cap, kartu ke-${r.card}). No. member ${memberNo}, atas nama ${me.name}.`,
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
