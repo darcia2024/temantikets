@@ -1,5 +1,5 @@
 import { OrderTable } from "@/components/order-table";
-import { PageHeader, Tabs } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { isOwed, orderLines, totals, type OrderKind } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
@@ -46,8 +46,10 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
     { label: "Bulan ini", value: thisMonth },
     { label: "Bulan lalu", value: shiftMonth(thisMonth, -1) },
   ];
-  const chip = (active: boolean) =>
-    `flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium lg:min-h-0 lg:px-3.5 lg:py-2 ${active ? "bg-brand-300 text-navy" : "bg-brand-50 hover:bg-brand-100"}`;
+  const seg = (active: boolean) =>
+    `flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+      active ? "bg-navy text-white" : "text-ink/70 hover:bg-white hover:text-ink"
+    }`;
 
   return (
     <>
@@ -64,24 +66,44 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
           { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
         ]}
       />
-      <Tabs
-        label="Jenis order"
-        items={KINDS.map((k) => ({ href: href({ jenis: k.id }), label: k.label, active: k.id === kind }))}
-      />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
-        {periods.map((p) => (
-          <a key={p.label} href={href({ bulan: p.value })} className={chip(month === p.value)}>
-            {p.label}
+      <div className="mb-5 flex flex-col gap-2 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
+        <nav
+          aria-label="Jenis order"
+          className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-full lg:bg-brand-50 lg:p-1"
+        >
+          {KINDS.map((k) => (
+            <a key={k.id} href={href({ jenis: k.id })} aria-current={k.id === kind ? "page" : undefined} className={seg(k.id === kind)}>
+              {k.label}
+            </a>
+          ))}
+        </nav>
+        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <div className="flex gap-1 rounded-full bg-brand-50 p-1">
+            {periods.map((p) => (
+              <a key={p.label} href={href({ bulan: p.value })} aria-current={month === p.value ? "true" : undefined} className={seg(month === p.value)}>
+                {p.label}
+              </a>
+            ))}
+          </div>
+          <a
+            href={href({ bayar: owedOnly ? null : "belum" })}
+            aria-current={owedOnly ? "true" : undefined}
+            className={`ml-1 flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+              owedOnly ? "bg-navy text-white" : "bg-brand-50 text-ink/70 hover:bg-brand-100 hover:text-ink"
+            }`}
+          >
+            <span
+              aria-hidden
+              className={`size-2 rounded-full ${owedOnly ? "bg-brand-300" : "bg-ink/30"}`}
+            />
+            Belum dibayar
           </a>
-        ))}
-        <a href={href({ bayar: owedOnly ? null : "belum" })} className={chip(owedOnly)} aria-current={owedOnly ? "true" : undefined}>
-          Belum dibayar saja
-        </a>
+        </div>
       </div>
       <OrderTable lines={lines} />
-      <p className="mt-3 text-xs text-ink/60">
-        Mata uang lain disetarakan dengan kurs di halaman Kas. Modal VOA per orang juga diisi di sana. Margin
-        visa student tidak dihitung.
+      <p className="mt-4 text-xs text-ink/60">
+        Semua angka disetarakan ke Rupiah dengan kurs di halaman Kas, nominal asli dollar tertulis di bawahnya.
+        Modal VOA per orang diisi di Kas. Margin visa student tidak dihitung.
       </p>
     </>
   );

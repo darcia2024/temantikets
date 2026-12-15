@@ -48,71 +48,115 @@ export function OrderMoney({ line: l }: { line: OrderLine }) {
 export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[]; showCustomer?: boolean }) {
   if (lines.length === 0) return <Empty>Tidak ada order di sini.</Empty>;
   const sum = totals(lines);
-  const paid = lines.reduce((n, l) => n + l.paidIdr, 0);
   const due = lines.reduce((n, l) => n + l.dueIdr, 0);
-  const th = "px-1.5 py-2.5 font-medium";
-  const num = "whitespace-nowrap px-1.5 py-2.5 text-right tabular-nums";
+  const billed = lines.filter((l) => l.total != null).reduce((n, l) => n + l.totalIdr, 0);
+  const th = "px-2.5 pb-3 text-xs font-semibold text-ink/60 xl:px-4";
+  const td = "px-2.5 py-4 xl:px-4";
+  const num = `${td} whitespace-nowrap text-right tabular-nums`;
+  const sub = "mt-0.5 block text-xs font-normal text-ink/60";
+  const foreign = (l: OrderLine, n: number | null) =>
+    l.currency !== "IDR" && n != null ? <span className={sub}>{fmtMoney(n, l.currency)}</span> : null;
   return (
     <>
-      <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full text-[0.8125rem]">
+      <div className="hidden overflow-x-auto [scrollbar-width:thin] lg:block">
+        <table className="w-full min-w-[52rem] text-sm">
           <thead>
-            <tr className="border-b border-ink/40 text-left text-ink/70">
-              <th className={th}>Order</th>
+            <tr className="text-left">
+              <th className={`${th} pl-0`}>Order</th>
               <th className={th}>{showCustomer ? "Customer" : "Rincian"}</th>
               <th className={th}>Status</th>
               <th className={`${th} text-right`}>Tagihan</th>
-              <th className={`${th} text-right`}>Dibayar</th>
               <th className={`${th} text-right`}>Sisa</th>
-              <th className={`${th} text-right`}>Modal</th>
-              <th className={`${th} text-right`}>Komisi</th>
-              <th className={`${th} text-right`}>Margin</th>
+              <th className={`${th} pr-0 text-right`}>Margin</th>
             </tr>
           </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={`${l.kind}${l.id}`} className="group border-b border-ink/15 align-top hover:bg-brand-100/40">
-                <td className="whitespace-nowrap px-1.5 py-2.5">
-                  <Link href={orderHref(l)} className="font-medium text-brand-700 group-hover:underline">
-                    {l.code}
-                  </Link>
-                  <span className="block text-xs text-ink/60">
-                    {KIND_LABEL[l.kind]}, {fmtDate(l.createdAt)}
-                  </span>
-                </td>
-                <td className="w-full max-w-0 px-1.5 py-2.5">
-                  {showCustomer && (
-                    <Link href={`/admin/customer/${l.customerId}`} className="block truncate font-medium hover:text-brand-700">
-                      {l.customer}
+          <tbody className="divide-y divide-ink/10 border-y border-ink/15">
+            {lines.map((l) => {
+              const owed = isOwed(l);
+              const noPrice = l.total == null;
+              const cancelled = l.status === "batal";
+              return (
+                <tr key={`${l.kind}${l.id}`} className="group align-top transition-colors hover:bg-brand-50">
+                  <td className={`${td} whitespace-nowrap pl-0`}>
+                    <Link href={orderHref(l)} className="font-semibold text-navy underline-offset-4 group-hover:underline">
+                      {l.code}
                     </Link>
+                    <span className={sub}>
+                      {KIND_LABEL[l.kind]} · {fmtDate(l.createdAt)}
+                    </span>
+                  </td>
+                  <td className={`${td} w-full min-w-[11rem] max-w-0`}>
+                    {showCustomer && (
+                      <Link href={`/admin/customer/${l.customerId}`} className="block truncate font-semibold hover:text-brand-700">
+                        {l.customer}
+                      </Link>
+                    )}
+                    <span className={`${sub} truncate`}>{l.detail}</span>
+                  </td>
+                  <td className={`${td} whitespace-nowrap`}>
+                    <Badge tone={statusMeta(l).tone}>{statusMeta(l).label}</Badge>
+                  </td>
+                  {noPrice ? (
+                    <td className={`${td} text-right text-ink/60`} colSpan={3}>
+                      Harga belum diisi
+                    </td>
+                  ) : (
+                    <>
+                      <td className={num}>
+                        <span className="font-semibold">{rp(l.totalIdr)}</span>
+                        {foreign(l, l.total)}
+                      </td>
+                      <td className={num}>
+                        {cancelled ? (
+                          <span className="text-ink/60">Batal</span>
+                        ) : l.over ? (
+                          <span className="font-semibold">Lebih {fmtMoney(l.over, l.currency)}</span>
+                        ) : owed ? (
+                          <>
+                            <span className="font-bold text-navy">{rp(l.dueIdr)}</span>
+                            {foreign(l, l.due)}
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-ink/60">
+                            <span aria-hidden className="size-1.5 rounded-full bg-brand-500" />
+                            Lunas
+                          </span>
+                        )}
+                      </td>
+                      <td className={`${num} pr-0`}>
+                        {l.kind === "student" ? (
+                          <span className="text-ink/60">Tidak dihitung</span>
+                        ) : l.marginIdr == null ? (
+                          <span className="text-ink/60">Modal belum diisi</span>
+                        ) : (
+                          <>
+                            <span className={`font-semibold ${l.marginIdr < 0 ? "text-navy" : ""}`}>
+                              {l.marginIdr < 0 ? "−" : ""}
+                              {rp(Math.abs(l.marginIdr))}
+                            </span>
+                            <span className={sub}>modal {rp(l.costIdr ?? 0)}</span>
+                            {l.commissionIdr > 0 && <span className={sub}>komisi {rp(l.commissionIdr)}</span>}
+                          </>
+                        )}
+                      </td>
+                    </>
                   )}
-                  <span className="block truncate text-xs text-ink/65">{l.detail}</span>
-                </td>
-                <td className="px-1.5 py-2.5">
-                  <Badge tone={statusMeta(l).tone}>{statusMeta(l).label}</Badge>
-                </td>
-                <td className={num}>{fmtMoney(l.total, l.currency)}</td>
-                <td className={num}>{fmtMoney(l.paid, l.currency)}</td>
-                <td className={`${num} ${isOwed(l) ? "font-bold" : "text-ink/60"}`}>
-                  {l.over ? `+${fmtMoney(l.over, l.currency)}` : fmtMoney(l.due, l.currency)}
-                </td>
-                <td className={num}>{l.costIdr == null ? "-" : rp(l.costIdr)}</td>
-                <td className={num}>{l.commissionIdr ? rp(l.commissionIdr) : "-"}</td>
-                <td className={`${num} font-medium`}>{l.marginIdr == null ? "-" : rp(l.marginIdr)}</td>
-              </tr>
-            ))}
+                </tr>
+              );
+            })}
           </tbody>
           <tfoot>
-            <tr className="border-b border-ink/40 font-bold">
-              <td className="px-1.5 py-3" colSpan={3}>
-                Total {lines.length} order (setara Rupiah)
+            <tr className="align-top">
+              <td className={`${td} pl-0 font-bold`} colSpan={3}>
+                {lines.length} order
+                <span className={sub}>disetarakan ke Rupiah</span>
               </td>
-              <td className={num}>{rp(lines.reduce((n, l) => n + l.totalIdr, 0))}</td>
-              <td className={num}>{rp(paid)}</td>
-              <td className={num}>{rp(due)}</td>
-              <td className={num}>{rp(sum.costIdr)}</td>
-              <td className={num}>{rp(sum.commissionIdr)}</td>
-              <td className={num}>{rp(sum.marginIdr)}</td>
+              <td className={`${num} font-bold`}>{rp(billed)}</td>
+              <td className={`${num} font-bold`}>{due ? rp(due) : "Semua lunas"}</td>
+              <td className={`${num} pr-0 font-bold`}>
+                {rp(sum.marginIdr)}
+                <span className={sub}>modal {rp(sum.costIdr)}</span>
+              </td>
             </tr>
           </tfoot>
         </table>
@@ -132,10 +176,19 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
                 </span>
               </span>
               <span className="shrink-0 text-right text-sm tabular-nums">
-                <span className="block font-bold">{fmtMoney(l.total, l.currency)}</span>
-                <span className={`block ${isOwed(l) ? "font-semibold" : "text-ink/60"}`}>
-                  {l.status === "batal" ? "batal" : l.due === 0 ? "lunas" : `sisa ${fmtMoney(l.due, l.currency)}`}
-                </span>
+                {l.total == null ? (
+                  <span className="block text-ink/60">harga belum diisi</span>
+                ) : (
+                  <>
+                    <span className="block font-bold">{rp(l.totalIdr)}</span>
+                    <span className={`block ${isOwed(l) ? "font-semibold text-navy" : "text-ink/60"}`}>
+                      {l.status === "batal" ? "batal" : l.due === 0 ? "lunas" : `sisa ${rp(l.dueIdr)}`}
+                    </span>
+                    {l.currency !== "IDR" && (
+                      <span className="block text-xs text-ink/60">{fmtMoney(l.total, l.currency)}</span>
+                    )}
+                  </>
+                )}
               </span>
             </Link>
           </li>
