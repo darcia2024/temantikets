@@ -154,7 +154,7 @@ export function PageHeader({
               </>
             );
             return (
-              <li key={k.label} className="border-t border-white/25 pt-2 lg:border-0 lg:pt-0">
+              <li key={k.label} className="border-t border-white/25 pt-2 lg:pt-3">
                 {k.href ? (
                   <Link href={k.href} className="block hover:underline hover:underline-offset-4">
                     {body}

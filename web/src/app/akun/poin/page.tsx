@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { and, count, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Panel, SectionHeading } from "@/components/public-shell";
@@ -87,6 +88,12 @@ export default async function PoinPage() {
 
       <SectionHeading>Cara dapat poin</SectionHeading>
       <Panel className="space-y-1 pt-4 text-sm text-ink/80 sm:pt-6">
+        {settings.games.enabled && settings.games.dailyMax > 0 && (
+          <p>
+            • <Link href="/akun/main" className="font-semibold text-brand-700 underline underline-offset-4">Main dan absen</Link>: sampai{" "}
+            {settings.games.dailyMax} poin per hari.
+          </p>
+        )}
         <p>
           • Tiket pesawat: poin dihitung dari nilai pesanan, masuk saat tiket
           issued.

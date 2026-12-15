@@ -94,4 +94,6 @@ export const pointKindLabel: Record<string, string> = {
   tukar: "Ditukar",
   koreksi: "Koreksi",
   batal: "Dibatalkan",
+  misi: "Misi agen",
+  main: "Main",
 };

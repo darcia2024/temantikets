@@ -16,6 +16,7 @@ export type Settings = {
   /** Shown on pay links and in the member area. Free text, one account per line. */
   bankAccounts: string;
   points: PointRules;
+  games: GameRules;
   agent: AgentRules;
   offers: Offers;
   proof: Proof;
@@ -31,6 +32,13 @@ export type Settings = {
   invoiceSignerInfo: string;
   /** Show a VOA invoice in Rupiah too, with the owner's dollar rate. */
   invoiceRupiah: boolean;
+};
+
+export type GameRules = {
+  /** Games in the member area */
+  enabled: boolean;
+  /** Most points one customer can win by playing per day; 0 = just for fun */
+  dailyMax: number;
 };
 
 export type AgentRules = {
@@ -80,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bankAccounts: "",
   // Defaults: Rp500.000 margin = 50 points = Rp5.000; a referral = 500 points = Rp50.000.
   points: { idrPerPoint: 10000, voaPerPax: 20, referralBonus: 500, pointValueIdr: 100 },
+  games: { enabled: true, dailyMax: 5 },
   agent: { ticketOnewayIdr: 100_000, ticketReturnIdr: 200_000, voaPerPaxUsd: 15 },
   offers: { voidTicketIdr: 200_000, studentVisaIdr: 1_300_000 },
   proof: { travelersBefore: 0, testimonials: [] },
@@ -104,6 +113,7 @@ export async function getSettings(): Promise<Settings> {
     ...DEFAULT_SETTINGS,
     ...saved,
     points: { ...DEFAULT_SETTINGS.points, ...saved.points },
+    games: { ...DEFAULT_SETTINGS.games, ...saved.games },
     agent: { ...DEFAULT_SETTINGS.agent, ...saved.agent },
     offers: { ...DEFAULT_SETTINGS.offers, ...saved.offers },
     proof: { ...DEFAULT_SETTINGS.proof, ...saved.proof },

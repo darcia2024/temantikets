@@ -313,5 +313,54 @@ export function totals(lines: OrderLine[]) {
   };
 }
 
+type Spent = { amount: number; currency: Currency; rates?: Rates | null };
+
+export const spentIdr = (rows: Spent[], rates: Rates) =>
+  rows.reduce((s, e) => s + Math.round(convert(e.amount, e.currency, "IDR", e.rates ?? rates)), 0);
+
+/**
+ * Profit of a period. Only orders whose cost is known count, so every line adds up:
+ * income - cost - commission - points = gross; gross - running costs = net.
+ * What is left out is reported, never guessed.
+ */
+export function profit(lines: OrderLine[], expenseIdr: number) {
+  const counted = lines.filter((l) => l.marginIdr != null);
+  const sum = (rows: OrderLine[], f: (l: OrderLine) => number) => rows.reduce((s, l) => s + f(l), 0);
+  // A cancelled order earns only what was not refunded.
+  const cancelled = counted.filter((l) => l.status === "batal");
+  const live = counted.filter((l) => l.status !== "batal");
+  const salesIdr = sum(live, (l) => l.totalIdr);
+  const keptIdr = sum(cancelled, (l) => l.paidIdr);
+  const costIdr = sum(counted, (l) => l.costIdr ?? 0);
+  const commissionIdr = sum(counted, (l) => l.commissionIdr);
+  const pointsIdr = sum(live, (l) => l.discountIdr);
+  const grossIdr = sum(counted, (l) => l.marginIdr ?? 0);
+  const netIdr = grossIdr - expenseIdr;
+  const spentIdr = costIdr + commissionIdr + expenseIdr;
+  const incomeIdr = salesIdr + keptIdr;
+  // Includes a cancelled VOA or visa of which some money was never returned.
+  const skipped = lines.filter((l) => l.marginIdr == null && (l.sale || (l.status === "batal" && l.paidIdr > 0)));
+  return {
+    orders: live.length,
+    salesIdr,
+    keptIdr,
+    incomeIdr,
+    costIdr,
+    commissionIdr,
+    pointsIdr,
+    grossIdr,
+    expenseIdr,
+    netIdr,
+    /** Net profit per 100 earned. */
+    marginPct: incomeIdr > 0 ? (netIdr / incomeIdr) * 100 : null,
+    /** Net profit per 100 spent: how much the money put in brings back. */
+    returnPct: spentIdr > 0 ? (netIdr / spentIdr) * 100 : null,
+    skipped: {
+      orders: skipped.length,
+      salesIdr: sum(skipped, (l) => (l.sale ? l.totalIdr : l.paidIdr)),
+      student: skipped.filter((l) => l.kind === "student").length,
+    },
+  };
+}
 export const orderHref = (l: Pick<OrderLine, "kind" | "id">) =>
   `/admin/${l.kind === "student" ? "visa-student" : l.kind}/${l.id}`;

@@ -5,9 +5,10 @@ import type { Currency } from "@/db/schema";
 import { Flash } from "@/components/flash";
 import { SubmitButton } from "@/components/submit-button";
 import { Empty, Field, Input, PageHeader } from "@/components/ui";
-import { cashIdr, orderHref, orderLines } from "@/lib/ledger";
+import { expensesBetween } from "@/lib/expenses";
+import { cashIdr, orderHref, orderLines, spentIdr } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
-import { monthRange } from "@/lib/reports";
+import { monthRange, shiftMonth } from "@/lib/reports";
 import { convert } from "@/lib/suppliers";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime, TZ_WIB } from "@/lib/time";
@@ -41,7 +42,7 @@ export default async function KasPage({
   const db = await getDb();
   const settings = await getSettings();
   // Same calendar month (Jakarta) as Beranda and Laporan.
-  const { start: monthStart, end: monthEnd } = monthRange(undefined);
+  const { start: monthStart, end: monthEnd, ym } = monthRange(undefined);
 
   const [cash, recent] = await Promise.all([
     db
@@ -103,6 +104,7 @@ export default async function KasPage({
     rows.reduce((s, r) => s + Math.round(convert(Math.abs(r.amount), r.currency, "IDR", settings.rates)), 0);
   const topupIdr = sumIdr(topups);
   const payoutIdr = sumIdr(payouts);
+  const costIdr = spentIdr(await expensesBetween(`${ym}-01`, `${shiftMonth(ym, 1)}-01`), settings.rates);
 
   // Whose payment each line is, and the month as a day-by-day journal.
   const orders = new Map((await orderLines(settings)).map((l) => [`${l.kind}${l.id}`, l]));
@@ -128,12 +130,13 @@ export default async function KasPage({
         stats={[
           {
             label: "Arus kas bersih",
-            value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr, "IDR"),
+            value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr - costIdr, "IDR"),
             note: "bulan ini",
           },
           { label: "Masuk", value: fmtMoney(inIdr, "IDR"), note: `${money.length} transaksi` },
           { label: "Top up supplier", value: fmtMoney(topupIdr, "IDR") },
           { label: "Komisi dicairkan", value: fmtMoney(payoutIdr, "IDR") },
+          { label: "Biaya usaha", value: fmtMoney(costIdr, "IDR"), href: "/admin/laba#biaya" },
           { label: "Refund", value: fmtMoney(refundIdr, "IDR") },
         ]}
       />

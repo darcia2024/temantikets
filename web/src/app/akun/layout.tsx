@@ -1,5 +1,6 @@
 import { PublicShell } from "@/components/public-shell";
 import { getMember } from "@/lib/member";
+import { getSettings } from "@/lib/settings";
 import { logout } from "./actions";
 import { AkunBottomBar, AkunTabs } from "./tabs";
 
@@ -25,8 +26,10 @@ export default async function AkunLayout({ children }: LayoutProps<"/akun">) {
       </PublicShell>
     );
   }
+  const { games } = await getSettings();
   const allTabs = [
     ...tabs,
+    ...(games.enabled ? [{ href: "/akun/main", label: "Main" }] : []),
     ...(member.agentStatus ? [{ href: "/akun/agen", label: "Agen" }] : []),
     ...(member.agentStatus === "aktif"
       ? [{ href: "/akun/agen/order", label: "Tracking" }]

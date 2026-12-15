@@ -7,6 +7,8 @@ import { PhotoInput } from "@/components/photo-input";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, btn, Empty, Tabs } from "@/components/ui";
 import type { Currency } from "@/db/schema";
+import { ALBUM, checkInPoints, streakOf } from "@/lib/game-data";
+import { checkInDays } from "@/lib/games";
 import { isOwed, orderLines, type OrderLine } from "@/lib/ledger";
 import { requireMember } from "@/lib/member";
 import { fmtMoney } from "@/lib/money";
@@ -21,13 +23,14 @@ import {
   voaMeta,
 } from "@/lib/status";
 import { STUDENT_VISA_DOCS } from "@/lib/student-visa";
-import { fmtDate, fmtDateTime, fmtDepart, TZ_CAIRO } from "@/lib/time";
+import { fmtDate, fmtDateTime, fmtDepart, todayWib, TZ_CAIRO } from "@/lib/time";
 import { orderUpdates, type OrderUpdateView } from "@/lib/tracking";
 import { appUrl, waLink } from "@/lib/wa";
 import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-progress";
 import { OrderTimeline } from "@/components/order-timeline";
 import type { ReactNode } from "react";
 import { uploadVoaDocs } from "./actions";
+import { MemberCard, type Stamp } from "./member-card";
 
 export const metadata = { title: "Akun saya" };
 
@@ -132,9 +135,9 @@ function News({ items }: { items: OrderUpdateView[] }) {
 const TICKET_PROGRESS = shortSteps(["hold", "dibayar", "issued", "berangkat", "selesai"]);
 const STUDENT_PROGRESS = shortSteps(STUDENT_VISA_STEPS);
 
-function OrderBlock({ kind, title, meta, badge, children }: { kind: string; title: ReactNode; meta: ReactNode; badge: ReactNode; children: ReactNode }) {
+function OrderBlock({ id, kind, title, meta, badge, children }: { id: string; kind: string; title: ReactNode; meta: ReactNode; badge: ReactNode; children: ReactNode }) {
   return (
-    <article className="py-6 first:pt-5 sm:py-8">
+    <article id={id} className="scroll-mt-24 py-6 first:pt-5 sm:py-8">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-brand-700">{kind}</p>
@@ -204,6 +207,12 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
     )
     .where(eq(schema.studentVisas.customerId, me.id))
     .orderBy(desc(schema.studentVisas.createdAt));
+
+  const days = settings.games.enabled ? await checkInDays(me.id) : [];
+  const today = todayWib();
+  const checkedIn = days.includes(today);
+  const streak = streakOf(days, today);
+  const nextPhoto = ALBUM.find((a) => a.days > days.length);
 
   const lineOf = new Map(lines.map((l) => [lineKey(l), l]));
   const owed = lines.filter(isOwed);
@@ -307,9 +316,70 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
   ]);
   const active = activeBookings.length + activeVoas.length + activeStudents.length;
 
+  // What is being ordered right now, one badge each, leading to the order below.
+  const focus = [
+    ...activeBookings.map((b) => ({
+      id: `order-tiket-${b.id}`,
+      kind: "Tiket",
+      title: b.route.replace("-", " → "),
+      meta: bookingStatusMeta[b.status],
+      label: bookingStatusMeta[b.status].label,
+    })),
+    ...activeVoas.map((v) => ({
+      id: `order-voa-${v.id}`,
+      kind: "VOA",
+      title: `${v.pax} orang`,
+      meta: voaMeta(v),
+      label: voaMeta(v).public,
+    })),
+    ...activeStudents.map(({ s, name }) => ({
+      id: `order-student-${s.id}`,
+      kind: "Visa student",
+      title: name.split(/\s+/)[0],
+      meta: studentVisaStatusMeta[s.status],
+      label: studentVisaStatusMeta[s.status].public,
+    })),
+  ];
+
+  // A stamp on the card for every ticket issued and every visa finished, oldest first.
+  const stamps: (Stamp & { at: Date })[] = [
+    ...bookings
+      .filter((b) => ["issued", "perubahan", "berangkat", "selesai"].includes(b.status))
+      .map((b) => ({ kind: "tiket" as const, label: `Tiket ${b.route}`, at: b.createdAt })),
+    ...voas.filter((v) => v.status === "selesai").map((v) => ({ kind: "voa" as const, label: "Visa on Arrival", at: v.createdAt })),
+    ...students
+      .filter(({ s }) => s.status === "selesai")
+      .map(({ s }) => ({ kind: "student" as const, label: "Visa Entry Student", at: s.createdAt })),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
+
   return (
     <>
       <PublicFlash sp={sp} />
+      {focus.length > 0 && (
+        <section aria-labelledby="sedang-dipesan" className="mb-6 sm:mb-10">
+          <h2 id="sedang-dipesan" className="text-sm font-semibold text-ink/75">
+            Sedang dipesan
+          </h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {focus.map((o) => (
+              <li key={o.id} className="max-sm:w-full">
+                <a
+                  href={`#${o.id}`}
+                  className="group flex min-h-12 items-center gap-3 rounded-full bg-brand-100 py-1.5 pl-4 pr-2 transition-colors hover:bg-brand-200"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    <span className="text-ink/70">{o.kind}</span> <span className="font-semibold">{o.title}</span>
+                  </span>
+                  <Badge tone={o.meta.tone}>{o.label}</Badge>
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0 text-brand-700 transition-transform group-hover:translate-y-0.5">
+                    <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* Phone: the bill first, then the orders. Desktop: orders left, bill on the right. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-14">
         <aside className="lg:col-start-2 lg:row-start-1 lg:space-y-6">
@@ -345,6 +415,37 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
             )}
           </section>
 
+          {settings.games.enabled && (
+            <Link
+              href="/akun/main"
+              className="group mt-3 flex items-center justify-between gap-4 rounded-xl bg-ocean p-4 text-white lg:mt-0 lg:p-6"
+            >
+              <span>
+                <span className="block font-bold leading-tight sm:text-lg">
+                  {checkedIn ? (streak > 1 ? `Absen ${streak} hari berturut-turut` : "Sudah absen hari ini") : "Absen dan main hari ini"}
+                </span>
+                <span className="mt-0.5 block text-sm text-white/95">
+                  {checkedIn
+                    ? nextPhoto
+                      ? `${nextPhoto.days - days.length} kali absen lagi, foto baru terbuka.`
+                      : "Lanjut main, kejar papan skor minggu ini."
+                    : settings.games.dailyMax > 0
+                      ? `Absen dapat ${checkInPoints(streak + 1)} poin, main dapat lagi.`
+                      : "Enam permainan seru soal Mesir."}
+                </span>
+              </span>
+              <svg viewBox="0 0 64 64" aria-hidden className="w-11 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 motion-reduce:transition-none">
+                <path d="M4 34 58 12 40 56 30 40Z" fill="#7ccbfb" />
+              </svg>
+            </Link>
+          )}
+
+          {me.agentStatus === "aktif" && settings.games.enabled && (
+            <Link href="/akun/penumpang" className="mt-2 block py-3 text-sm font-semibold text-brand-700 sm:hidden">
+              Data penumpang
+            </Link>
+          )}
+
           <div className="hidden divide-y divide-ink/15 border-y border-ink/15 lg:block">
             <Link href="/akun/poin" className="flex items-baseline justify-between gap-3 py-3">
               <span className="text-sm text-ink/70">Poin kamu</span>
@@ -367,7 +468,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
           </div>
         </aside>
 
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <Tabs
             label="Bagian order"
             items={TABS.map((t) => ({
@@ -395,6 +496,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 return (
                   <OrderBlock
                     key={b.id}
+                    id={`order-tiket-${b.id}`}
                     kind="Tiket pesawat"
                     title={b.route.replace("-", " → ")}
                     meta={`${b.airline ?? "Maskapai menyusul"} · ${fmtDepart(b)} · ${b.code}`}
@@ -426,6 +528,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 return (
                   <OrderBlock
                     key={v.id}
+                    id={`order-voa-${v.id}`}
                     kind="Visa on Arrival Mesir"
                     title={`${v.pax} orang`}
                     meta={`${v.arrivalAt ? `Tiba ${fmtDateTime(v.arrivalAt, TZ_CAIRO)} · ` : ""}${v.code}`}
@@ -485,6 +588,7 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 return (
                   <OrderBlock
                     key={s.id}
+                    id={`order-student-${s.id}`}
                     kind="Visa Entry Student"
                     title={name}
                     meta={s.code}
@@ -571,6 +675,15 @@ export default async function AkunPage({ searchParams }: PageProps<"/akun">) {
                 ))}
               </ul>
             ))}
+        </div>
+        {/* Phone: under the orders, so what is being ordered comes first. */}
+        <div className="lg:col-start-2 lg:row-start-2">
+          <MemberCard
+            name={me.name}
+            number={`TT-${String(me.id).padStart(5, "0")}`}
+            since={new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(me.createdAt)}
+            stamps={stamps.map(({ kind, label }) => ({ kind, label }))}
+          />
         </div>
       </div>
     </>

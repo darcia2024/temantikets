@@ -35,6 +35,13 @@ export const photos = {
     by: "Vyacheslav Argenberg (CC BY 4.0)",
     url: "https://commons.wikimedia.org/wiki/File:Cairo_skyline,_Nile_River,_Egypt.jpg",
   },
+  azhar: {
+    src: "/photos/the-courtyard-of-al-azhar-mosque-cairo.jpg",
+    alt: "Pelataran Masjid Al-Azhar, Kairo",
+    title: "The Courtyard of Al-Azhar Mosque",
+    by: "Vyacheslav Argenberg (CC BY 4.0)",
+    url: "https://commons.wikimedia.org/wiki/File:The_Courtyard_of_Al-Azhar_Mosque,_Cairo,_Egypt.jpg",
+  },
   felucca: {
     src: "/photos/felucca-nile-trip-2.jpg",
     alt: "Perahu felucca di Sungai Nil",

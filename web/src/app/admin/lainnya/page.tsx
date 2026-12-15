@@ -22,7 +22,9 @@ import { getSignature } from "@/lib/invoice-sign";
 import { PhotoInput } from "@/components/photo-input";
 import { updateContact, updateDar, updateFaqs, updateInvoice, updateRules, updateTariff } from "./actions";
 import { clearDemoData, fillDemoData } from "../demo-actions";
-import { fmtDateTime } from "@/lib/time";
+import { gameUse } from "@/lib/games";
+import { fmtMoney } from "@/lib/money";
+import { fmtDateTime, todayWib } from "@/lib/time";
 import { appUrl } from "@/lib/wa";
 
 export const metadata = { title: "Pengaturan" };
@@ -39,7 +41,7 @@ const sections = [
   ["tarif", "Tarif VOA"],
   ["waktu", "Batas dan lama proses"],
   ["invoice", "Invoice"],
-  ["rekening", "Rekening dan poin"],
+  ["rekening", "Rekening, poin, permainan"],
   ["harga", "Harga, komisi, testimoni"],
   ["faq", "Pertanyaan umum"],
   ["dar", "DAR Invoices"],
@@ -78,6 +80,7 @@ export default async function MorePage({
     ...Array<null>(Math.max(1, 4 - settings.voaTiers.length)).fill(null),
   ];
   const mandubToken = process.env.MANDUB_TOKEN;
+  const use = await gameUse(`${todayWib().slice(0, 7)}-01`);
   return (
     <>
       <PageHeader title="Pengaturan" note="Kontak, harga, aturan, dan tulisan yang tampil di website." />
@@ -243,7 +246,7 @@ export default async function MorePage({
         </form>
       </Setting>
 
-      <Setting id="rekening" title="Akun member, link bayar &amp; poin" note="Rekening transfer dan aturan poin customer.">
+      <Setting id="rekening" title="Akun member, link bayar &amp; poin" note="Rekening transfer, aturan poin, dan permainan customer.">
         <div>
         <form action={updateMemberSettings} className="space-y-3">
           <Field
@@ -293,6 +296,23 @@ export default async function MorePage({
             Poin tiket masuk saat Issued, poin VOA saat Lunas, bonus ajak teman
             saat order pertama teman jadi. Refund menarik kembali poin tiketnya.
           </p>
+          <div className="space-y-3 border-t border-ink/15 pt-4">
+            <p className="font-semibold">Permainan di akun customer</p>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="gamesEnabled" defaultChecked={settings.games.enabled} className="mt-1" />
+              Tampilkan menu Main
+            </label>
+            <Field
+              label="Poin main paling banyak per hari"
+              hint={`Per customer. ${settings.games.dailyMax} poin setara ${fmtMoney(settings.games.dailyMax * settings.points.pointValueIdr, "IDR")} potongan sehari. Isi 0 kalau mau main saja tanpa poin.`}
+            >
+              <Input name="gamesDailyMax" inputMode="numeric" defaultValue={settings.games.dailyMax} />
+            </Field>
+            <p className="text-sm text-ink/70">
+              Bulan ini {use.players} customer main dan dapat {use.points} poin, setara{" "}
+              {fmtMoney(use.points * settings.points.pointValueIdr, "IDR")}.
+            </p>
+          </div>
           <SubmitButton variant="secondary">Simpan</SubmitButton>
         </form>
         </div>

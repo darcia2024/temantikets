@@ -564,6 +564,7 @@ export const POINT_KIND = [
   "koreksi",
   "batal",
   "misi",
+  "main",
 ] as const;
 export type PointKind = (typeof POINT_KIND)[number];
 
@@ -609,6 +610,8 @@ export const pointLedger = pgTable(
     missionId: fk("mission_id").references(() => agentMissions.id, {
       onDelete: "set null",
     }),
+    // For games: the Jakarta day the points were won. One row per customer per day.
+    playDay: date("play_day"),
     note: text("note"),
     createdAt: createdAt(),
   },
@@ -631,6 +634,9 @@ export const pointLedger = pgTable(
     uniqueIndex("point_ledger_mission_key")
       .on(t.missionId, t.customerId)
       .where(sql`kind = 'misi'`),
+    uniqueIndex("point_ledger_play_day_key")
+      .on(t.customerId, t.playDay)
+      .where(sql`kind = 'main'`),
     index("point_ledger_mission_id_idx").on(t.missionId),
     check("point_ledger_kind_check", inList("kind", POINT_KIND)),
     check("point_ledger_points_check", sql`points <> 0`),
@@ -834,6 +840,123 @@ export const orderUpdates = pgTable(
       "order_updates_message_check",
       sql`length(message) between 1 and 1000`,
     ),
+  ],
+);
+
+export const DEBT_DIRECTION = ["piutang", "hutang"] as const;
+/** "piutang": someone owes the owner. "hutang": the owner owes someone. */
+export type DebtDirection = (typeof DEBT_DIRECTION)[number];
+
+// Loans outside the order book (an unpaid order is already counted there). Owner pages only.
+export const debts = pgTable(
+  "debts",
+  {
+    id: id(),
+    direction: text("direction").$type<DebtDirection>().notNull(),
+    person: text("person").notNull(),
+    wa: text("wa"),
+    currency: text("currency").$type<Currency>().notNull().default("IDR"),
+    amount: money("amount").notNull(),
+    startedOn: date("started_on").notNull(),
+    dueOn: date("due_on"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("debts_due_on_idx").on(t.dueOn),
+    check("debts_direction_check", inList("direction", DEBT_DIRECTION)),
+    check("debts_currency_check", inList("currency", CURRENCIES)),
+    check("debts_amount_check", sql`amount > 0`),
+  ],
+);
+
+// Instalments, in the currency of the debt.
+export const debtPayments = pgTable(
+  "debt_payments",
+  {
+    id: id(),
+    debtId: fk("debt_id")
+      .notNull()
+      .references(() => debts.id, { onDelete: "cascade" }),
+    amount: money("amount").notNull(),
+    paidOn: date("paid_on").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("debt_payments_debt_id_idx").on(t.debtId),
+    check("debt_payments_amount_check", sql`amount > 0`),
+  ],
+);
+
+export const EXPENSE_CATEGORY = [
+  "iklan",
+  "internet",
+  "transport",
+  "gaji",
+  "admin_bank",
+  "kantor",
+  "lainnya",
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORY)[number];
+
+// Running costs of the business, next to the cost of each order. Owner pages only.
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    category: text("category").$type<ExpenseCategory>().notNull(),
+    currency: text("currency").$type<Currency>().notNull().default("IDR"),
+    amount: money("amount").notNull(),
+    spentOn: date("spent_on").notNull(),
+    // Rates of the day it was written down, so later rate changes do not move old months.
+    rates: jsonb("rates").$type<{ USD: number; EGP: number }>(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("expenses_spent_on_idx").on(t.spentOn),
+    check("expenses_category_check", inList("category", EXPENSE_CATEGORY)),
+    check("expenses_currency_check", inList("currency", CURRENCIES)),
+    check("expenses_amount_check", sql`amount > 0`),
+  ],
+);
+
+export const GAMES = [
+  "absen",
+  "kuis",
+  "kata",
+  "kosakata",
+  "memori",
+  "terbang",
+  "koper",
+] as const;
+export type GameId = (typeof GAMES)[number];
+
+// What a customer played on a Jakarta day: one row per game, with the best score.
+export const gamePlays = pgTable(
+  "game_plays",
+  {
+    id: id(),
+    customerId: fk("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    game: text("game").$type<GameId>().notNull(),
+    playedOn: date("played_on").notNull(),
+    best: integer("best").notNull().default(0),
+    plays: integer("plays").notNull().default(0),
+    points: integer("points").notNull().default(0),
+    // The guesses or answers of a daily game, checked on the server.
+    state: jsonb("state").$type<string[]>(),
+    createdAt: createdAt(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("game_plays_day_key").on(t.customerId, t.game, t.playedOn),
+    // The weekly board reads one game over a few days.
+    index("game_plays_board_idx").on(t.game, t.playedOn),
+    check("game_plays_game_check", inList("game", GAMES)),
+    check("game_plays_numbers_check", sql`best >= 0 and plays >= 0 and points >= 0`),
   ],
 );
 

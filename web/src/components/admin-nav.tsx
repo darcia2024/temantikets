@@ -78,6 +78,16 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6",
       },
       {
+        href: "/admin/hutang",
+        label: "Hutang",
+        icon: "M7 8h11m0 0-3-3m3 3-3 3M17 16H6m0 0 3-3m-3 3 3 3",
+      },
+      {
+        href: "/admin/laba",
+        label: "Laba",
+        icon: "M3 17l6-6 4 4 8-8M15 7h6v6",
+      },
+      {
         href: "/admin/laporan",
         label: "Laporan",
         icon: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6m-6 4h4",

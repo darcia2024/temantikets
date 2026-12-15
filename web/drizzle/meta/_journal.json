@@ -113,6 +113,13 @@
       "when": 1797279259270,
       "tag": "0015_voa_pay_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797291797901,
+      "tag": "0016_hutang_laba_main",
+      "breakpoints": true
     }
   ]
 }

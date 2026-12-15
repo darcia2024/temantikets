@@ -20,6 +20,9 @@ const entityLabel: Record<string, string> = {
   settings: "Pengaturan",
   file: "File",
   points: "Poin",
+  debt: "Hutang",
+  debt_payment: "Bayar hutang",
+  expense: "Biaya usaha",
 };
 const actionLabel: Record<string, string> = {
   create: "dibuat",

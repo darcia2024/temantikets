@@ -21,6 +21,7 @@ import {
 import { PushToggle } from "@/components/push-toggle";
 import { btn, Tabs } from "@/components/ui";
 import { delta, monthKpi, recentActivity, topAgents } from "@/lib/dashboard";
+import { debtLines, dueText } from "@/lib/debts";
 import { orderLines, totals } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
@@ -322,6 +323,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
     .where(notInArray(schema.studentVisas.status, ["selesai", "batal"]))
     .orderBy(asc(schema.studentVisas.createdAt));
 
+  const debts = await debtLines();
   const lines = await orderLines(settings);
   const owed = totals(lines);
   const [kpi, kpiBefore, agents, activity] = await Promise.all([
@@ -410,6 +412,18 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       big: c.status === "diajukan" ? "Baru" : "Proses",
       note: code,
     })),
+    // Loans that fall due within three days, or should have been paid already.
+    ...debts
+      .filter((d) => d.late != null && d.late >= -3)
+      .map((d): ActionItem => ({
+        key: `d${d.id}`,
+        href: `/admin/hutang/${d.id}`,
+        label: d.direction === "piutang" ? "Hutang ke gue" : "Gue harus bayar hutang",
+        title: d.person,
+        big: fmtMoney(d.left, d.currency),
+        note: dueText(d.late)!,
+        hot: d.late! >= 0,
+      })),
     ...lowSuppliers.map((s): ActionItem => ({
       key: `s${s.id}`,
       href: `/admin/supplier/${s.id}`,

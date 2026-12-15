@@ -302,15 +302,18 @@ export async function updateMemberSettings(formData: FormData) {
       if (Object.values(points).some((v) => !Number.isFinite(v) || v < 0))
         fail("Angka poin harus 0 atau lebih.");
       if (points.idrPerPoint === 0) fail("Rupiah per poin tidak boleh 0.");
+      const games = { enabled: formData.get("gamesEnabled") !== null, dailyMax: num("gamesDailyMax") };
+      if (!Number.isFinite(games.dailyMax) || games.dailyMax < 0 || games.dailyMax > 100)
+        fail("Poin main per hari harus antara 0 dan 100.");
       const bankAccounts = (str(formData, "bankAccounts") ?? "").slice(0, 1000);
       const before = await getSettings();
-      await saveSettings({ points, bankAccounts });
+      await saveSettings({ points, games, bankAccounts });
       await audit(
         "settings",
         null,
         "member",
-        { points: before.points, bankAccounts: before.bankAccounts },
-        { points, bankAccounts },
+        { points: before.points, games: before.games, bankAccounts: before.bankAccounts },
+        { points, games, bankAccounts },
       );
       revalidatePath("/", "layout");
     },

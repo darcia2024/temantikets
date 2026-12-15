@@ -26,20 +26,27 @@ const ICONS: Record<string, string> = {
     "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8",
   "/akun/poin":
     "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z",
+  "/akun/main":
+    "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15.5a3 3 0 0 0 5.2 2.3L9 16h6l1.8 1.8a3 3 0 0 0 5.2-2.3l-.7-6.9a4 4 0 0 0-4-3.6Z",
   "/akun/agen": "M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   "/akun/agen/order":
     "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-8.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
 };
 
 /** Phone only: app-style bottom tab bar for the member area. */
-export function AkunBottomBar({ tabs }: { tabs: Tab[] }) {
+export function AkunBottomBar({ tabs: all }: { tabs: Tab[] }) {
   const path = usePathname();
+  // Six labels do not fit a small phone; agents reach Penumpang from the Order page.
+  const tabs =
+    all.length > 5 ? all.filter((t) => t.href !== "/akun/penumpang") : all;
   const openHref = useActiveHref(tabs);
   // Move the highlight on tap, before the next page has arrived.
   const [tapped, setTapped] = useState<{ from: string; href: string } | null>(
     null,
   );
   const activeHref = tapped?.from === path ? tapped.href : openHref;
+  // An open game gets the whole screen; it has its own way back.
+  if (path.startsWith("/akun/main/")) return null;
   return (
     <nav
       aria-label="Navigasi akun"
