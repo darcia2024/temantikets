@@ -21,7 +21,7 @@ import { getSettings } from "@/lib/settings";
 import { appUrl, waLink } from "@/lib/wa";
 import { checksOn, levelInfo, missionLabel, missionPoints, MISSION_SERVICES } from "@/lib/agent-missions";
 import { todayWib } from "@/lib/time";
-import { approveAgent, recordAgentPayout, savePoster, saveMissionRules, setAgentStatus } from "./actions";
+import { addAgent, approveAgent, recordAgentPayout, savePoster, saveMissionRules, setAgentStatus } from "./actions";
 
 export const metadata = { title: "Agen" };
 
@@ -68,9 +68,14 @@ export default async function AgentsPage({
       <PageHeader
         title="Agen"
         note={
-          pending.length
-            ? `${pending.length} pendaftar menunggu persetujuan.`
-            : "Tidak ada pendaftar yang menunggu."
+          <>
+            {pending.length
+              ? `${pending.length} pendaftar menunggu persetujuan. `
+              : "Tidak ada pendaftar yang menunggu. "}
+            <a href="#tambah" className="font-semibold underline underline-offset-4">
+              + Tambah agen sendiri
+            </a>
+          </>
         }
         stats={[
           { label: "Agen aktif", value: String(active.length), note: inactive.length ? `${inactive.length} nonaktif` : undefined },
@@ -241,7 +246,27 @@ export default async function AgentsPage({
         }
         side={
           <>
-            <h2 id="misi" className="scroll-mt-20 text-lg font-bold lg:text-xl">
+            <h2 id="tambah" className="scroll-mt-20 text-lg font-bold lg:text-xl">
+              Tambah agen
+            </h2>
+            <p className="mt-1 text-sm text-ink/70">
+              Langsung aktif tanpa daftar. Kalau nomor WA-nya sudah jadi customer, akun itu yang dijadikan agen.
+              Setelah disimpan, WA kebuka dengan pesan sambutan dan link masuk untuk agennya.
+            </p>
+            <form action={addAgent} className="mt-3 space-y-3">
+              <Field label="Nama">
+                <Input name="name" maxLength={120} autoComplete="off" placeholder="Boleh kosong kalau sudah jadi customer" />
+              </Field>
+              <Field label="Nomor WhatsApp">
+                <Input name="wa" type="tel" inputMode="tel" required autoComplete="off" placeholder="0812 3456 7890" />
+              </Field>
+              <Field label="Rekening pencairan komisi (boleh nanti)">
+                <Textarea name="bank" rows={2} maxLength={200} placeholder="Bank, nomor rekening, atas nama" />
+              </Field>
+              <SubmitButton>Jadikan agen dan kabari via WA</SubmitButton>
+            </form>
+
+            <h2 id="misi" className="mt-10 scroll-mt-20 text-lg font-bold lg:text-xl">
               Misi harian
             </h2>
             <p className="mt-1 text-sm text-ink/70">

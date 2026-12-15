@@ -13,6 +13,7 @@ import { getSettings, saveSettings } from "@/lib/settings";
 import { createLoginLink, ensureReferralCode } from "@/lib/member";
 import { awardMission } from "@/lib/missions";
 import { parseAmount } from "@/lib/money";
+import { normalizeWa } from "@/lib/phone";
 import { appUrl, waLink } from "@/lib/wa";
 
 const BACK = "/admin/agen";
@@ -26,34 +27,71 @@ async function findCustomer(id: number) {
   return c;
 }
 
+/** Make a customer an active agent; returns the WhatsApp welcome link. */
+async function activateAgent(c: typeof schema.customers.$inferSelect) {
+  const db = await getDb();
+  const code = await ensureReferralCode(c);
+  await db
+    .update(schema.customers)
+    .set({ agentStatus: "aktif", agentSince: c.agentSince ?? new Date() })
+    .where(eq(schema.customers.id, c.id));
+  await audit(
+    "customer",
+    c.id,
+    "agent:aktif",
+    { agentStatus: c.agentStatus },
+    { agentStatus: "aktif" },
+  );
+  revalidatePath(BACK);
+  const login = await createLoginLink(c.id);
+  return waLink(
+    c.wa,
+    `Assalamualaikum ${c.name}, selamat! Kamu sudah jadi agen Temantiket.\n\n` +
+      `Link untuk dibagikan ke calon customer:\n${appUrl(`/?ref=${code}`)}\n` +
+      `Kode agen: ${code}\n\n` +
+      `Setiap customer yang pesan lewat link/kodemu, kamu dapat komisi. Tiap hari ada misi sebar poster, poinnya bikin kamu naik level dan dapat bonus.\n\n` +
+      `Masuk ke akunmu lewat link ini, lalu buat PIN 6 angka:\n${login}\n` +
+      `(link masuk sekali pakai, berlaku 7 hari, jangan diteruskan ya)\n` +
+      `Berikutnya cukup masuk di ${appUrl("/akun/masuk")} pakai nomor WA ini dan PIN kamu.\n\nSalam,\nTemantiket`,
+  );
+}
+
 /** Approve an agent and open WhatsApp with their share link and a login link. */
 export async function approveAgent(customerId: number) {
   await requireOwner();
+  await guard(BACK, async () => activateAgent(await findCustomer(customerId)));
+}
+
+/** Owner adds an agent directly: by WA number, new or existing customer. */
+export async function addAgent(formData: FormData) {
+  await requireOwner();
   await guard(BACK, async () => {
+    const name = str(formData, "name")?.slice(0, 120);
+    const wa = normalizeWa(str(formData, "wa"));
+    const bank = str(formData, "bank")?.slice(0, 200) ?? null;
+    if (!wa) fail("Nomor WA belum diisi atau formatnya salah.");
     const db = await getDb();
-    const c = await findCustomer(customerId);
-    const code = await ensureReferralCode(c);
-    await db
-      .update(schema.customers)
-      .set({ agentStatus: "aktif", agentSince: c.agentSince ?? new Date() })
-      .where(eq(schema.customers.id, c.id));
-    await audit(
-      "customer",
-      c.id,
-      "agent:aktif",
-      { agentStatus: c.agentStatus },
-      { agentStatus: "aktif" },
-    );
-    revalidatePath(BACK);
-    const login = await createLoginLink(c.id);
-    return waLink(
-      c.wa,
-      `Assalamualaikum ${c.name}, selamat! Kamu sudah jadi agen Temantiket.\n\n` +
-        `Link untuk dibagikan ke calon customer:\n${appUrl(`/?ref=${code}`)}\n` +
-        `Kode agen: ${code}\n\n` +
-        `Setiap customer yang pesan lewat link/kodemu, kamu dapat komisi. Saldo dan riwayat komisi ada di akunmu:\n${login}\n` +
-        `(link masuk berlaku 7 hari, jangan diteruskan ya)\n\nSalam,\nTemantiket`,
-    );
+    let c = await db.query.customers.findFirst({
+      where: eq(schema.customers.wa, wa),
+    });
+    if (c?.agentStatus === "aktif") fail(`${c.name} sudah jadi agen.`);
+    if (c) {
+      if (bank && bank !== c.agentBank) {
+        [c] = await db
+          .update(schema.customers)
+          .set({ agentBank: bank })
+          .where(eq(schema.customers.id, c.id))
+          .returning();
+      }
+    } else {
+      if (!name) fail("Nama agen belum diisi.");
+      [c] = await db
+        .insert(schema.customers)
+        .values({ name, wa, source: "agen", agentBank: bank })
+        .returning();
+      await audit("customer", c.id, "create", null, { name, wa, source: "agen" });
+    }
+    return activateAgent(c);
   });
 }
 
