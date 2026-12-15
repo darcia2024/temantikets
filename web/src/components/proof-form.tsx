@@ -1,3 +1,4 @@
+import { bankLogo } from "@/lib/bank-logo";
 import type { Currency } from "@/db/schema";
 import { fmtMoney } from "@/lib/money";
 import { PhotoInput } from "./photo-input";
@@ -16,9 +17,24 @@ export function BankInfo({ accounts }: { accounts: string }) {
   return (
     <div>
       <p className="text-sm font-medium">Transfer ke</p>
-      <pre className="mt-1 whitespace-pre-wrap border-l-4 border-brand-300 pl-3 font-sans text-base font-semibold text-ink">
-        {accounts.trim()}
-      </pre>
+      <div className="mt-1 space-y-2 border-l-4 border-brand-300 pl-3 text-base font-semibold text-ink">
+        {accounts
+          .trim()
+          .split("\n")
+          .filter((line) => line.trim())
+          .map((line, i) => {
+            const logo = bankLogo(line);
+            return (
+              <div key={i}>
+                {logo && (
+                  // eslint-disable-next-line @next/next/no-img-element -- small static logo
+                  <img src={logo.web} alt={`Bank ${logo.name}`} width={96} height={28} className="mb-1 h-7 w-auto" />
+                )}
+                <p className="whitespace-pre-wrap">{line}</p>
+              </div>
+            );
+          })}
+      </div>
       <p className="mt-1 text-xs text-ink/65">
         Pastikan nama penerima sesuai. Temantiket tidak pernah meminta transfer
         ke rekening pribadi lain.

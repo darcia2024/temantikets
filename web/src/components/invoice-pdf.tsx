@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { bankLogo } from "@/lib/bank-logo";
 import { Document, Font, Image, Link, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { InvoiceDoc } from "@/lib/invoice-doc";
 
@@ -19,6 +20,7 @@ Font.registerHyphenationCallback((word) => [word]);
 
 // As bytes: a Windows path (D:\...) is taken for a web address by react-pdf.
 const logo = { data: readFileSync(path.join(process.cwd(), "public/brand/logo-blue.png")), format: "png" as const };
+const pngOf = (file: string) => ({ data: readFileSync(path.join(process.cwd(), file)), format: "png" as const });
 
 // Same blues as the website (globals.css): bg-ocean, brand-100, ink.
 const BLUE = "#0369a1";
@@ -169,11 +171,18 @@ function InvoicePdf({ doc }: { doc: InvoiceDoc }) {
             {doc.open && (
               <View style={{ marginBottom: 8 }}>
                 <Text style={s.label}>CARA BAYAR</Text>
-                {doc.bank.map((b) => (
-                  <Text key={b} style={s.bold}>
-                    {b}
-                  </Text>
-                ))}
+                {doc.bank.map((b) => {
+                  const bank = bankLogo(b);
+                  return (
+                    <View key={b}>
+                      {bank && (
+                        // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt
+                        <Image src={pngOf(bank.png)} style={{ width: 72, height: 21, marginTop: 4, marginBottom: 3 }} />
+                      )}
+                      <Text style={s.bold}>{b}</Text>
+                    </View>
+                  );
+                })}
                 {doc.holder && <Text>a.n. {doc.holder}</Text>}
                 {doc.payNotes.map((n) => (
                   <Text key={n}>{n}</Text>

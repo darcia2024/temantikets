@@ -1,3 +1,4 @@
+import { bankLogo } from "@/lib/bank-logo";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -319,9 +320,18 @@ function Invoice({ doc, token }: { doc: InvoiceDoc; token: string }) {
               <section className={inner}>
                 <h2 className={label}>Cara bayar</h2>
                 <div className="mt-3 space-y-1 md:mt-2 leading-relaxed">
-                  {doc.bank.map((b) => (
-                    <p key={b} className="break-words font-semibold">{b}</p>
-                  ))}
+                  {doc.bank.map((b) => {
+                    const logo = bankLogo(b);
+                    return (
+                      <div key={b}>
+                        {logo && (
+                          // eslint-disable-next-line @next/next/no-img-element -- small static logo, also printed
+                          <img src={logo.web} alt={`Bank ${logo.name}`} width={96} height={28} className="mb-1.5 h-7 w-auto" />
+                        )}
+                        <p className="break-words font-semibold">{b}</p>
+                      </div>
+                    );
+                  })}
                   {doc.holder && <p>a.n. {doc.holder}</p>}
                   {doc.payNotes.map((n) => (
                     <p key={n}>{n}</p>
