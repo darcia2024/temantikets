@@ -91,7 +91,7 @@ function PayLinks({
         Bayar / kirim bukti
       </Link>
       <a href={share} target="_blank" rel="noopener noreferrer" className={btn.secondary}>
-        Kirim link ke orang tua
+        Bagikan link bayar
       </a>
     </>
   );
