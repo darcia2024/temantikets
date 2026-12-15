@@ -259,6 +259,12 @@ export default async function VoaPage({
               Konfirmasi + minta dokumen
             </WaButton>
             )}
+            {/* The invoice can go out from the start; DP and OTB have their own message with it. */}
+            {!(v.status === "dokumen" && v.payPlan === "dp" && bill.kind === "dp") && v.status !== "otb_terbit" && (
+              <WaButton href={waLink(customer.wa, voaTemplates.invoice(customer.name, v, bill, invoiceUrl))}>
+                Kirim invoice
+              </WaButton>
+            )}
             {v.status === "dokumen" && v.payPlan === "dp" && bill.kind === "dp" && (
               <WaButton
                 href={waLink(

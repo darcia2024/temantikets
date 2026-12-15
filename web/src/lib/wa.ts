@@ -83,6 +83,16 @@ export const voaTemplates = {
     `Status order bisa dicek di: ${appUrl(`/lacak/${v.code}`)}` +
     sign,
 
+  invoice: (name: string, v: VoaMsg, bill: Bill, invoice: string) =>
+    `Assalamualaikum ${name}, berikut invoice Visa on Arrival Mesir untuk ${v.code} (${v.pax} orang).\n\n` +
+    (bill.amount ? `${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` : `Status: ${bill.label}\n`) +
+    (bill.note ? `${bill.note}\n` : "") +
+    `Biaya all in, tidak ada bayar lagi di Bandara Kairo.\n\n` +
+    `Invoice: ${invoice}\n` +
+    (bill.amount ? `Setelah transfer, kirim buktinya lewat link itu ya. ` : "") +
+    `Progres order bisa dilacak dari tombol Lacak di invoice.` +
+    sign,
+
   tagihanDp: (name: string, v: VoaMsg, bill: Bill, invoice: string, b: Business) =>
     `Assalamualaikum ${name}, dokumen untuk ${v.code} sudah lengkap.\n\n` +
     `Silakan bayar ${bill.label}: ${fmtMoney(bill.amount, "USD")}\n` +
