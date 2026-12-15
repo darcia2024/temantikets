@@ -15,7 +15,7 @@ import {
 } from "@/lib/agents";
 import { ensureReferralCode, requireMember } from "@/lib/member";
 import { missionBoard, missionExpired } from "@/lib/missions";
-import { pointBalance } from "@/lib/points";
+import { pointBalance, pointHistory } from "@/lib/points";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, wibMonthStart, wibYearMonth } from "@/lib/time";
 import { appUrl, waLink } from "@/lib/wa";
@@ -66,6 +66,7 @@ const SHARE = "inline-flex h-10 items-center rounded-full bg-brand-300 px-4 text
 
 const TABS = [
   { id: "ringkasan", label: "Ringkasan" },
+  { id: "misi", label: "Misi & poin" },
   { id: "customer", label: "Customer" },
   { id: "komisi", label: "Komisi" },
   { id: "promosi", label: "Promosi" },
@@ -109,9 +110,10 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
   const sp = await searchParams;
   const tab = TABS.find((t) => t.id === sp.tab)?.id ?? "ringkasan";
 
-  const [missions, points, ledger, commissions, code, myCustomers] = await Promise.all([
+  const [missions, points, pointRows, ledger, commissions, code, myCustomers] = await Promise.all([
     missionBoard(),
     pointBalance(me.id),
+    pointHistory(me.id, 200),
     // Every row: the totals, the chart and the history all come from this one list.
     agentHistory(me.id, 1000),
     orderCommissions(me.id, r),
@@ -196,6 +198,10 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
   const waiting = [...commissions.values()].filter((c) => c.state === "menunggu");
   const waitingSum = sumCommissions(waiting);
   const buyers = [...orders.values()].filter((o) => o.tiket + o.voa > 0).length;
+  const missionRows = pointRows.filter((p) => p.kind === "misi");
+  const missionPoints = missionRows.reduce((s, p) => s + p.points, 0);
+  const openMissions = missions.filter((m) => !m.doneBy.has(me.id) && !missionExpired(m.endsOn));
+  const pointRp = (n: number) => fmtCommission(n * settings.points.pointValueIdr, "IDR");
 
   const link = appUrl(`/?ref=${code}`);
   const { ownerWa } = await siteInfo();
@@ -217,9 +223,9 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
   ];
 
   const stats = [
-    { label: "Saldo komisi", value: fmtBoth(balance), sub: "belum dicairkan" },
-    { label: "Bulan ini", value: fmtBoth(month), sub: "komisi masuk" },
-    { label: "Menunggu", value: fmtBoth(waitingSum), sub: `${waiting.length} order belum selesai` },
+    { label: "Saldo komisi", value: fmtBoth(balance), sub: "uang, bisa dicairkan" },
+    { label: "Komisi menunggu", value: fmtBoth(waitingSum), sub: `${waiting.length} order belum selesai` },
+    { label: "Poin misi", value: missionPoints.toLocaleString("id-ID"), sub: `≈ ${pointRp(missionPoints)} potongan` },
     { label: "Customer", value: String(myCustomers.length), sub: `${buyers} sudah order` },
   ];
 
@@ -228,7 +234,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">Dashboard agen</h2>
         <a href={cair} target="_blank" rel="noopener noreferrer" className={SHARE}>
-          Minta pencairan
+          Cairkan komisi
         </a>
       </div>
 
@@ -267,21 +273,45 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
           </section>
 
           <section>
-            <div className="mb-2 flex items-end justify-between gap-3 sm:mb-3">
-              <div>
-                <h2 className="text-lg font-bold tracking-[-0.022em] sm:text-xl">Misi agen</h2>
-                <p className="text-sm text-ink/70">Selesaikan misi, Temantiket kirim poinnya ke akunmu.</p>
+            <h2 className={H2}>Dua jenis hadiah agen</h2>
+            <dl className={LIST}>
+              <div className="py-3">
+                <dt className="font-semibold">Komisi</dt>
+                <dd className="mt-0.5 text-sm text-ink/75">
+                  Uang dari tiap order customermu: tiket masuk saat issued, VOA saat lunas. Saldonya bisa dicairkan ke rekening.
+                </dd>
               </div>
-              <Link href="/akun/poin" className="shrink-0 text-right">
-                <span className="block text-xs text-ink/70">Poin kamu</span>
-                <span className="block text-lg font-bold leading-tight tracking-[-0.022em] text-brand-900 sm:text-xl">
-                  {points.toLocaleString("id-ID")}
-                  <span className="ml-1 text-xs font-normal text-ink/70">
-                    ≈ {fmtCommission(points * settings.points.pointValueIdr, "IDR")}
-                  </span>
-                </span>
-              </Link>
+              <div className="py-3">
+                <dt className="font-semibold">Poin</dt>
+                <dd className="mt-0.5 text-sm text-ink/75">
+                  Hadiah dari menyelesaikan misi. 1 poin = {pointRp(1)}, dipakai jadi potongan saat kamu pesan.
+                </dd>
+              </div>
+            </dl>
+            <Link href="/akun/agen?tab=misi" className={`${SHARE} mt-4`}>
+              {openMissions.length ? `${openMissions.length} misi menunggu` : "Lihat misi & poin"}
+            </Link>
+          </section>
+        </div>
+      )}
+
+      {tab === "misi" && (
+        <div className="space-y-9 sm:space-y-12">
+          <section className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-ink/70">Poin kamu</p>
+              <p className="text-3xl font-bold tracking-[-0.022em] tabular-nums text-brand-900 sm:text-4xl">
+                {points.toLocaleString("id-ID")}
+              </p>
+              <p className="text-sm text-ink/70">≈ {pointRp(points)} potongan saat pesan</p>
             </div>
+            <Link href="/akun/poin" className={SHARE}>
+              Riwayat semua poin
+            </Link>
+          </section>
+
+          <section>
+            <h2 className={H2}>Misi</h2>
             {missions.length === 0 ? (
               <p className={EMPTY}>Belum ada misi aktif. Nanti misi baru muncul di sini.</p>
             ) : (
@@ -310,6 +340,27 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
                     </li>
                   );
                 })}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h2 className={H2}>Poin dari misi</h2>
+            {missionRows.length === 0 ? (
+              <p className={EMPTY}>Belum ada. Poin masuk setelah Temantiket menandai misimu selesai.</p>
+            ) : (
+              <ul className={LIST}>
+                {missionRows.map((p) => (
+                  <li key={p.id} className={ROW}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{(p.note ?? "").replace(/^Misi: /, "")}</span>
+                      <span className="block text-xs text-ink/65">{fmtDate(p.createdAt)}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums text-brand-800">
+                      +{p.points.toLocaleString("id-ID")}
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
@@ -357,6 +408,10 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
       {tab === "komisi" && (
         <div className="space-y-9 sm:space-y-12">
           <dl className={LIST}>
+            <div className={ROW}>
+              <dt>Masuk bulan ini</dt>
+              <dd className="font-semibold tabular-nums">{fmtBoth(month)}</dd>
+            </div>
             <div className={ROW}>
               <dt>Total komisi sejak jadi agen</dt>
               <dd className="font-semibold tabular-nums">{fmtBoth(earned)}</dd>
