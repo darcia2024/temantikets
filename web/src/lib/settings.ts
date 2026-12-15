@@ -72,6 +72,10 @@ export type AgentMissionRules = {
   pointsPerLevel: number;
   /** Cash bonus per level, in Rupiah, added to the commission balance. The last one repeats. */
   levelRewardsIdr: number[];
+  /** Agent fee for one airport pickup, in Rupiah (into the commission balance) */
+  pickupFeeIdr: number;
+  /** Level points for one airport pickup */
+  pickupPoints: number;
   posters: Record<AgentMissionService, AgentPoster>;
 };
 
@@ -80,6 +84,8 @@ export const DEFAULT_AGENT_MISSIONS: AgentMissionRules = {
   pointsPerMission: 10,
   pointsPerLevel: 150,
   levelRewardsIdr: [50_000, 75_000, 100_000, 150_000, 200_000],
+  pickupFeeIdr: 200_000,
+  pickupPoints: 10,
   posters: {
     tiket: {
       token: null,

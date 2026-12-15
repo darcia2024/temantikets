@@ -246,6 +246,7 @@ export function sumCommissions(items: Iterable<{ currency: "IDR" | "USD"; amount
 export const agentKindLabel: Record<string, string> = {
   komisi: "Komisi",
   level: "Bonus level",
+  jemput: "Fee jemput",
   batal: "Dibatalkan",
   cair: "Dicairkan",
   koreksi: "Koreksi",

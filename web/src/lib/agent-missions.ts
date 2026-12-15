@@ -1,15 +1,16 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { AGENT_MISSION_SERVICES, type AgentMissionService } from "@/db/schema";
+import { AGENT_MISSION_SERVICES, type AgentMissionService, type AgentPointSource } from "@/db/schema";
 import type { AgentMissionRules } from "./settings";
 import { todayWib } from "./time";
 
 export const MISSION_SERVICES = AGENT_MISSION_SERVICES;
 
-export const missionLabel: Record<AgentMissionService, string> = {
+export const missionLabel: Record<AgentPointSource, string> = {
   tiket: "Tiket Pesawat",
   voa: "VOA Mesir",
   student: "Visa Student Entry",
+  jemput: "Jemput tamu di bandara",
 };
 
 export type LevelInfo = {
@@ -49,16 +50,18 @@ export async function missionPoints(agentIds: number[]): Promise<Map<number, num
   return out;
 }
 
-/** Which services an agent (or every agent) ticked on a day. */
+/** Which daily missions an agent (or every agent) ticked on a day. Pickups are not missions. */
 export async function checksOn(day: string, agentId?: number) {
   const db = await getDb();
   return db
     .select()
     .from(schema.agentMissionChecks)
     .where(
-      agentId
-        ? and(eq(schema.agentMissionChecks.day, day), eq(schema.agentMissionChecks.agentId, agentId))
-        : eq(schema.agentMissionChecks.day, day),
+      and(
+        eq(schema.agentMissionChecks.day, day),
+        inArray(schema.agentMissionChecks.service, [...AGENT_MISSION_SERVICES]),
+        agentId ? eq(schema.agentMissionChecks.agentId, agentId) : undefined,
+      ),
     );
 }
 
@@ -91,22 +94,53 @@ export async function tickMission(
       .onConflictDoNothing()
       .returning({ id: schema.agentMissionChecks.id });
     if (!rows.length) return { added: false, newLevels: [] };
-    const [sum] = await tx
-      .select({ total: sql<string>`sum(${schema.agentMissionChecks.points})` })
-      .from(schema.agentMissionChecks)
-      .where(eq(schema.agentMissionChecks.agentId, agentId));
-    const { level } = levelInfo(Number(sum?.total ?? 0), rules);
-    const newLevels: number[] = [];
-    for (let l = 1; l <= level; l++) {
-      const amount = levelReward(l, rules.levelRewardsIdr);
-      if (amount <= 0) continue;
-      const paid = await tx
+    return { added: true, newLevels: await payLevels(tx, agentId, rules) };
+  });
+}
+
+type Tx = Parameters<Parameters<Awaited<ReturnType<typeof getDb>>["transaction"]>[0]>[0];
+
+/** Pay the bonus of every level reached that is not paid yet. Returns the levels paid now. */
+async function payLevels(tx: Tx, agentId: number, rules: AgentMissionRules): Promise<number[]> {
+  const [sum] = await tx
+    .select({ total: sql<string>`sum(${schema.agentMissionChecks.points})` })
+    .from(schema.agentMissionChecks)
+    .where(eq(schema.agentMissionChecks.agentId, agentId));
+  const { level } = levelInfo(Number(sum?.total ?? 0), rules);
+  const newLevels: number[] = [];
+  for (let l = 1; l <= level; l++) {
+    const amount = levelReward(l, rules.levelRewardsIdr);
+    if (amount <= 0) continue;
+    const paid = await tx
+      .insert(schema.agentLedger)
+      .values({ agentId, kind: "level", currency: "IDR", amount, level: l, note: `Bonus naik Level ${l}` })
+      .onConflictDoNothing()
+      .returning({ id: schema.agentLedger.id });
+    if (paid.length) newLevels.push(l);
+  }
+  return newLevels;
+}
+
+/**
+ * Record one airport pickup by an agent: the fee into the commission balance
+ * and level points, paying any level bonus reached.
+ */
+export async function recordPickup(
+  agentId: number,
+  input: { day: string; feeIdr: number; points: number; note?: string | null },
+  rules: AgentMissionRules,
+): Promise<{ newLevels: number[] }> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const label = `Jemput tamu ${input.day}${input.note ? ` · ${input.note}` : ""}`;
+    if (input.feeIdr > 0)
+      await tx
         .insert(schema.agentLedger)
-        .values({ agentId, kind: "level", currency: "IDR", amount, level: l, note: `Bonus naik Level ${l}` })
-        .onConflictDoNothing()
-        .returning({ id: schema.agentLedger.id });
-      if (paid.length) newLevels.push(l);
-    }
-    return { added: true, newLevels };
+        .values({ agentId, kind: "jemput", currency: "IDR", amount: input.feeIdr, note: label });
+    if (input.points > 0)
+      await tx
+        .insert(schema.agentMissionChecks)
+        .values({ agentId, service: "jemput", day: input.day, points: input.points });
+    return { newLevels: await payLevels(tx, agentId, rules) };
   });
 }

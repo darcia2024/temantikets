@@ -21,7 +21,7 @@ import { getSettings } from "@/lib/settings";
 import { appUrl, waLink } from "@/lib/wa";
 import { checksOn, levelInfo, missionLabel, missionPoints, MISSION_SERVICES } from "@/lib/agent-missions";
 import { todayWib } from "@/lib/time";
-import { addAgent, approveAgent, recordAgentPayout, savePoster, saveMissionRules, setAgentStatus } from "./actions";
+import { addAgent, approveAgent, recordAgentPayout, recordAgentPickup, savePoster, saveMissionRules, setAgentStatus } from "./actions";
 
 export const metadata = { title: "Agen" };
 
@@ -218,6 +218,26 @@ export default async function AgentsPage({
                     <SubmitButton variant="secondary">Simpan</SubmitButton>
                   </form>
                         </details>
+                        <details className="max-lg:basis-full lg:open:basis-full">
+                          <summary className={edit}>Catat jemput</summary>
+                          <form action={recordAgentPickup.bind(null, a.id)} className="mt-3 space-y-3">
+                            <div className="grid grid-cols-3 gap-2">
+                              <Field label="Tanggal">
+                                <Input name="day" type="date" required defaultValue={todayWib()} />
+                              </Field>
+                              <Field label="Fee (Rp)">
+                                <Input name="fee" inputMode="numeric" defaultValue={String(mr.pickupFeeIdr)} />
+                              </Field>
+                              <Field label="Poin">
+                                <Input name="points" type="number" min={0} max={1000} defaultValue={mr.pickupPoints} />
+                              </Field>
+                            </div>
+                            <Field label="Catatan">
+                              <Input name="note" maxLength={120} placeholder="VOA-DES26-002, Pak Kasman" />
+                            </Field>
+                            <SubmitButton variant="secondary">Simpan jemput</SubmitButton>
+                          </form>
+                        </details>
                       </div>
                     </li>
                   );
@@ -349,6 +369,14 @@ export default async function AgentsPage({
               <p className="text-xs text-ink/65">
                 Kosongkan level yang tidak dipakai: hadiah terakhir yang terisi berlaku untuk level setelahnya.
               </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Fee per jemput (Rp)">
+                  <Input name="pickupFeeIdr" inputMode="numeric" defaultValue={String(mr.pickupFeeIdr)} />
+                </Field>
+                <Field label="Poin per jemput">
+                  <Input name="pickupPoints" type="number" min={0} max={1000} defaultValue={mr.pickupPoints} />
+                </Field>
+              </div>
               <SubmitButton>Simpan aturan</SubmitButton>
             </form>
             <SectionTitle>Aturan komisi</SectionTitle>

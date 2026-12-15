@@ -104,6 +104,7 @@ export const AGENT_LEDGER_KIND = [
   "batal",
   "cair",
   "koreksi",
+  "jemput",
 ] as const;
 export type AgentLedgerKind = (typeof AGENT_LEDGER_KIND)[number];
 
@@ -700,6 +701,9 @@ export const agentLedger = pgTable(
 /** Daily poster missions: an agent ticks a service once a day after sharing its poster. */
 export const AGENT_MISSION_SERVICES = ["tiket", "voa", "student"] as const;
 export type AgentMissionService = (typeof AGENT_MISSION_SERVICES)[number];
+/** Where level points come from: the daily missions, plus airport pickups recorded by the owner. */
+export const AGENT_POINT_SOURCES = [...AGENT_MISSION_SERVICES, "jemput"] as const;
+export type AgentPointSource = (typeof AGENT_POINT_SOURCES)[number];
 
 export const agentMissionChecks = pgTable(
   "agent_mission_checks",
@@ -708,16 +712,19 @@ export const agentMissionChecks = pgTable(
     agentId: fk("agent_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
-    service: text("service").$type<AgentMissionService>().notNull(),
+    service: text("service").$type<AgentPointSource>().notNull(),
     /** Jakarta date, YYYY-MM-DD */
     day: date("day").notNull(),
     points: integer("points").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
-    uniqueIndex("agent_mission_checks_key").on(t.agentId, t.service, t.day),
+    // A mission counts once a day; pickups can repeat.
+    uniqueIndex("agent_mission_checks_key")
+      .on(t.agentId, t.service, t.day)
+      .where(sql`service <> 'jemput'`),
     index("agent_mission_checks_day_idx").on(t.day),
-    check("agent_mission_checks_service_check", inList("service", AGENT_MISSION_SERVICES)),
+    check("agent_mission_checks_service_check", inList("service", AGENT_POINT_SOURCES)),
     check("agent_mission_checks_points_check", sql`points > 0`),
   ],
 );

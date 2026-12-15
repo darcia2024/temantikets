@@ -9,6 +9,7 @@ import { requireOwner } from "@/lib/auth";
 import { bool, str } from "@/lib/form";
 import { AGENT_MISSION_SERVICES, type AgentMissionService } from "@/db/schema";
 import { saveUploads } from "@/lib/files";
+import { recordPickup } from "@/lib/agent-missions";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { createLoginLink, ensureReferralCode } from "@/lib/member";
 import { awardMission } from "@/lib/missions";
@@ -346,12 +347,47 @@ export async function saveMissionRules(formData: FormData) {
         .map((v) => parseAmount(v))
         .filter((n): n is number => n != null && n > 0);
       if (!levelRewardsIdr.length) fail("Isi minimal satu hadiah level.");
-      const after = { ...rules, enabled: bool(formData, "enabled"), pointsPerMission, pointsPerLevel, levelRewardsIdr };
+      const pickupFeeIdr = parseAmount(formData.get("pickupFeeIdr")) ?? 0;
+      const pickupPoints = Math.trunc(Number(str(formData, "pickupPoints") ?? 0));
+      if (pickupFeeIdr < 0 || !(pickupPoints >= 0 && pickupPoints <= 1000)) fail("Fee atau poin jemput tidak valid.");
+      const after = {
+        ...rules,
+        enabled: bool(formData, "enabled"),
+        pointsPerMission,
+        pointsPerLevel,
+        levelRewardsIdr,
+        pickupFeeIdr,
+        pickupPoints,
+      };
       await saveSettings({ agentMissions: after });
       await audit("settings", null, "agent_missions", rules, after);
       revalidatePath(BACK);
       revalidatePath("/akun/agen");
     },
     "Aturan misi disimpan.",
+  );
+}
+/** Record one airport pickup by an agent: fee into their commission balance, plus level points. */
+export async function recordAgentPickup(agentId: number, formData: FormData) {
+  await requireOwner();
+  await guard(
+    BACK,
+    async () => {
+      const c = await findCustomer(agentId);
+      if (c.agentStatus !== "aktif") fail("Agen ini tidak aktif.");
+      const day = str(formData, "day");
+      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) fail("Isi tanggal jemput.");
+      const feeIdr = parseAmount(formData.get("fee")) ?? 0;
+      const points = Math.trunc(Number(str(formData, "points") ?? 0));
+      if (feeIdr < 0 || !(points >= 0 && points <= 1000)) fail("Fee atau poin tidak valid.");
+      if (feeIdr === 0 && points === 0) fail("Isi fee atau poin.");
+      const note = str(formData, "note")?.slice(0, 120) ?? null;
+      const rules = (await getSettings()).agentMissions;
+      const { newLevels } = await recordPickup(agentId, { day, feeIdr, points, note }, rules);
+      await audit("customer", agentId, "agent:jemput", null, { day, feeIdr, points, note, newLevels });
+      revalidatePath(BACK);
+      revalidatePath("/akun/agen");
+    },
+    "Jemput tercatat: fee masuk saldo komisi, poin masuk level.",
   );
 }
