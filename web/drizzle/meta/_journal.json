@@ -155,6 +155,20 @@
       "when": 1797355715220,
       "tag": "0021_jemput_agen",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797417953059,
+      "tag": "0022_modal_per_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797418192501,
+      "tag": "0023_jemput_dari_order",
+      "breakpoints": true
     }
   ]
 }

@@ -144,3 +144,35 @@ export async function recordPickup(
     return { newLevels: await payLevels(tx, agentId, rules) };
   });
 }
+/**
+ * Bring the pickup credit of one VOA order in line with the order: the agent who picked
+ * the customer up gets the team fee into their commission balance and pickup points.
+ * Changing or clearing the agent moves or removes that credit. Level bonuses already paid stay.
+ */
+export async function syncVoaPickup(voaId: number, rules: AgentMissionRules): Promise<{ agentId: number | null; newLevels: number[] }> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [v] = await tx.select().from(schema.voaOrders).where(eq(schema.voaOrders.id, voaId));
+    if (!v) return { agentId: null, newLevels: [] };
+    await tx
+      .delete(schema.agentLedger)
+      .where(and(eq(schema.agentLedger.voaId, voaId), eq(schema.agentLedger.kind, "jemput")));
+    await tx.delete(schema.agentMissionChecks).where(eq(schema.agentMissionChecks.voaId, voaId));
+    const agentId = v.pickupTeam && v.status !== "batal" ? v.pickupAgentId : null;
+    if (!agentId) return { agentId: null, newLevels: [] };
+    const fee = v.pickupFeeIdr ?? 0;
+    if (fee > 0)
+      await tx
+        .insert(schema.agentLedger)
+        .values({ agentId, kind: "jemput", currency: "IDR", amount: fee, voaId, note: `Jemput tamu ${v.code}` });
+    if (rules.pickupPoints > 0)
+      await tx.insert(schema.agentMissionChecks).values({
+        agentId,
+        service: "jemput",
+        day: todayWib(v.arrivalAt ?? new Date()),
+        points: rules.pickupPoints,
+        voaId,
+      });
+    return { agentId, newLevels: await payLevels(tx, agentId, rules) };
+  });
+}

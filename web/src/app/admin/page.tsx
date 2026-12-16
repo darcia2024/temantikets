@@ -1,3 +1,4 @@
+import { agentBalances } from "@/lib/agents";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -326,12 +327,22 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   const debts = await debtLines();
   const lines = await orderLines(settings);
   const owed = totals(lines);
-  const [kpi, kpiBefore, agents, activity] = await Promise.all([
+  const [kpi, kpiBefore, agents, activity, activeAgents, agentOwed] = await Promise.all([
     monthKpi(ym, settings.rates, lines),
     monthKpi(shiftMonth(ym, -1), settings.rates, lines),
     topAgents(ym, settings.rates, 4),
     recentActivity(6),
+    db
+      .select({ id: schema.customers.id, name: schema.customers.name })
+      .from(schema.customers)
+      .where(eq(schema.customers.agentStatus, "aktif")),
+    agentBalances(),
   ]);
+  // Commission the owner still has to transfer, and orders whose margin can't be counted yet.
+  const unpaidAgents = activeAgents
+    .map((a) => ({ ...a, bal: agentOwed.get(a.id) ?? { IDR: 0, USD: 0 } }))
+    .filter((a) => a.bal.IDR >= 100_000 || a.bal.USD > 0);
+  const noCost = lines.filter((l) => l.sale && l.costIdr == null && l.kind !== "student");
   const lowSuppliers = suppliers.filter(
     (s) => s.lowBalance != null && (balances.get(s.id) ?? 0) < s.lowBalance,
   );
@@ -433,6 +444,26 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
       note: `batas ${fmtMoney(s.lowBalance, s.currency)}`,
       hot: true,
     })),
+    ...unpaidAgents.map((a): ActionItem => ({
+      key: `ag${a.id}`,
+      href: "/admin/agen",
+      label: "Komisi agen belum dicairkan",
+      title: a.name,
+      big: a.bal.IDR ? fmtMoney(a.bal.IDR, "IDR") : fmtMoney(a.bal.USD, "USD"),
+      note: a.bal.IDR && a.bal.USD ? `+ ${fmtMoney(a.bal.USD, "USD")}` : "Catat pencairan",
+    })),
+    ...(noCost.length
+      ? [
+          {
+            key: "nocost",
+            href: "/admin/order",
+            label: "Modal belum diisi",
+            title: noCost.slice(0, 2).map((l) => l.code).join(", ") + (noCost.length > 2 ? ", …" : ""),
+            big: `${noCost.length} order`,
+            note: "Margin belum terhitung",
+          } satisfies ActionItem,
+        ]
+      : []),
     ...requests.map((r): ActionItem => ({
       key: `r${r.id}`,
       href: "/admin/request",

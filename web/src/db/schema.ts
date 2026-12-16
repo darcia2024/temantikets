@@ -330,6 +330,10 @@ export const voaOrders = pgTable(
     pickupTeam: boolean("pickup_team"),
     pickupFeeIdr: money("pickup_fee_idr"),
     pickupTransportIdr: money("pickup_transport_idr"),
+    /** The agent who did the pickup: gets the team fee and pickup points. */
+    pickupAgentId: fk("pickup_agent_id").references((): AnyPgColumn => customers.id, { onDelete: "set null" }),
+    /** Cost per person for this order, when it differs from the default in Kas. Owner only. */
+    costUsdPerPax: money("cost_usd_per_pax"),
     cancelReason: text("cancel_reason"),
     notes: text("notes"),
     payToken: text("pay_token"),
@@ -691,7 +695,7 @@ export const agentLedger = pgTable(
       .where(sql`booking_id is not null and kind in ('komisi', 'batal')`),
     uniqueIndex("agent_ledger_voa_kind_key")
       .on(t.voaId, t.kind)
-      .where(sql`voa_id is not null and kind in ('komisi', 'batal')`),
+      .where(sql`voa_id is not null and kind in ('komisi', 'batal', 'jemput')`),
     check("agent_ledger_kind_check", inList("kind", AGENT_LEDGER_KIND)),
     check("agent_ledger_currency_check", inList("currency", ["IDR", "USD"])),
     check("agent_ledger_amount_check", sql`amount <> 0`),
@@ -713,6 +717,8 @@ export const agentMissionChecks = pgTable(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     service: text("service").$type<AgentPointSource>().notNull(),
+    /** For pickups: the VOA order picked up, when recorded from the order. */
+    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
     /** Jakarta date, YYYY-MM-DD */
     day: date("day").notNull(),
     points: integer("points").notNull(),
@@ -723,6 +729,7 @@ export const agentMissionChecks = pgTable(
     uniqueIndex("agent_mission_checks_key")
       .on(t.agentId, t.service, t.day)
       .where(sql`service <> 'jemput'`),
+    uniqueIndex("agent_mission_checks_voa_key").on(t.voaId).where(sql`voa_id is not null`),
     index("agent_mission_checks_day_idx").on(t.day),
     check("agent_mission_checks_service_check", inList("service", AGENT_POINT_SOURCES)),
     check("agent_mission_checks_points_check", sql`points > 0`),

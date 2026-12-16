@@ -25,6 +25,7 @@ import {
   voaNext,
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO, utcToLocalInput } from "@/lib/time";
+import { syncVoaPickup } from "@/lib/agent-missions";
 import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
 
 async function voaFields(formData: FormData) {
@@ -202,10 +203,18 @@ export async function setVoaPickup(id: number, formData: FormData) {
       if (team && (n == null || n < 0)) fail("Isi fee tim dan ongkos jemput, 0 kalau tidak ada.");
       return team ? n : null;
     };
+    const agentRaw = Number(str(formData, "pickupAgentId")) || null;
+    let pickupAgentId: number | null = null;
+    if (team && agentRaw) {
+      const agent = await db.query.customers.findFirst({ where: eq(schema.customers.id, agentRaw) });
+      if (agent?.agentStatus !== "aktif") fail("Penjemput harus agen yang aktif.");
+      pickupAgentId = agent.id;
+    }
     const patch = {
       pickupTeam: team,
       pickupFeeIdr: amount("pickupFeeIdr"),
       pickupTransportIdr: amount("pickupTransportIdr"),
+      pickupAgentId,
     };
     await db
       .update(schema.voaOrders)
@@ -215,12 +224,45 @@ export async function setVoaPickup(id: number, formData: FormData) {
       "voa",
       id,
       "pickup",
-      { pickupTeam: v.pickupTeam, pickupFeeIdr: v.pickupFeeIdr, pickupTransportIdr: v.pickupTransportIdr },
+      { pickupTeam: v.pickupTeam, pickupFeeIdr: v.pickupFeeIdr, pickupTransportIdr: v.pickupTransportIdr, pickupAgentId: v.pickupAgentId },
       patch,
     );
+    const { newLevels } = await syncVoaPickup(id, (await getSettings()).agentMissions);
+    if (v.pickupAgentId || pickupAgentId)
+      await audit("customer", pickupAgentId ?? v.pickupAgentId, "agent:jemput", { voa: v.code, agentId: v.pickupAgentId }, { voa: v.code, agentId: pickupAgentId, newLevels });
     revalidatePath(back);
     revalidatePath("/admin/laba");
-    return `${back}?ok=${encodeURIComponent(team ? "Jemput pakai tim dicatat, biayanya masuk modal order." : "Dicatat jemput tanpa tim.")}`;
+    revalidatePath("/admin/agen");
+    return `${back}?ok=${encodeURIComponent(
+      !team
+        ? "Dicatat jemput tanpa tim."
+        : pickupAgentId
+          ? "Jemput pakai tim dicatat. Fee dan poin masuk ke agen penjemput, biayanya masuk modal order."
+          : "Jemput pakai tim dicatat, biayanya masuk modal order.",
+    )}`;
+  });
+}
+
+/** This order's own cost per person, or back to the default in Kas when left empty. */
+export async function setVoaCost(id: number, formData: FormData) {
+  await requireOwner();
+  const back = `/admin/voa/${id}`;
+  await guard(back, async () => {
+    const db = await getDb();
+    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    if (!v) fail("Order tidak ditemukan.");
+    const raw = str(formData, "costUsdPerPax");
+    const cost = raw ? parseAmount(raw) : null;
+    if (raw && (cost == null || cost <= 0)) fail("Modal per orang harus lebih dari 0.");
+    await db
+      .update(schema.voaOrders)
+      .set({ costUsdPerPax: cost, updatedAt: new Date() })
+      .where(eq(schema.voaOrders.id, id));
+    await audit("voa", id, "cost", { costUsdPerPax: v.costUsdPerPax }, { costUsdPerPax: cost });
+    revalidatePath(back);
+    revalidatePath("/admin/laba");
+    revalidatePath("/admin/order");
+    return `${back}?ok=${encodeURIComponent(cost == null ? "Modal order ini ikut modal bawaan di Kas." : "Modal order ini disimpan.")}`;
   });
 }
 
@@ -310,6 +352,8 @@ export async function setVoaStatus(id: number, formData: FormData) {
         await awardVoaPoints(tx, after, settings);
         await awardVoaCommission(tx, after, settings);
       });
+    if ((to === "batal") !== (v.status === "batal") && v.pickupAgentId)
+      await syncVoaPickup(id, settings.agentMissions);
     await audit(
       "voa",
       id,

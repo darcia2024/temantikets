@@ -255,8 +255,8 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
     const m = money("USD", o.totalUsd, payV.get(o.id) ?? [], cancelled);
     const commissionIdr = commission(comV.get(o.id));
     const pickupIdr = o.pickupTeam && !cancelled ? (o.pickupFeeIdr ?? 0) + (o.pickupTransportIdr ?? 0) : 0;
-    const costIdr =
-      cancelled || settings.voaCostUsd == null ? null : idr(settings.voaCostUsd * o.pax, "USD") + pickupIdr;
+    const costPerPax = o.costUsdPerPax ?? settings.voaCostUsd;
+    const costIdr = cancelled || costPerPax == null ? null : idr(costPerPax * o.pax, "USD") + pickupIdr;
     lines.push({
       kind: "voa",
       id: o.id,

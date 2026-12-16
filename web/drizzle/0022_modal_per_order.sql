@@ -1,0 +1,1 @@
+ALTER TABLE "voa_orders" ADD COLUMN "cost_usd_per_pax" numeric(14, 2);

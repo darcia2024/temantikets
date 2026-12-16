@@ -51,7 +51,7 @@ import {
   setVoaMandub,
   setVoaPassengers,
   setVoaPayPlan,
-  setVoaPickup,
+  setVoaPickup, setVoaCost,
   setVoaStatus,
   updateVoa,
   uploadVoaFiles,
@@ -85,7 +85,7 @@ export default async function VoaPage({
     where: eq(schema.voaOrders.id, id),
   });
   if (!v) notFound();
-  const [customer, linked, allPax, fileRows, settings] = await Promise.all([
+  const [customer, linked, allPax, fileRows, settings, agents] = await Promise.all([
     db.query.customers.findFirst({
       where: eq(schema.customers.id, v.customerId),
     }),
@@ -108,7 +108,13 @@ export default async function VoaPage({
       .from(schema.files)
       .where(eq(schema.files.voaId, id)),
     getSettings(),
+    db
+      .select({ id: schema.customers.id, name: schema.customers.name })
+      .from(schema.customers)
+      .where(eq(schema.customers.agentStatus, "aktif"))
+      .orderBy(schema.customers.name),
   ]);
+  const pickupAgent = agents.find((a) => a.id === v.pickupAgentId);
   if (!customer) notFound();
   const balance = await orderBalance({ voaId: id }, settings);
   const bill = billNow({ ...v, kind: "voa" }, balance);
@@ -596,7 +602,7 @@ export default async function VoaPage({
             {v.pickupTeam == null
               ? "Belum dipilih"
               : v.pickupTeam
-                ? `Pakai tim, ${fmtMoney((v.pickupFeeIdr ?? 0) + (v.pickupTransportIdr ?? 0), "IDR")}`
+                ? `Pakai tim${pickupAgent ? ` (${pickupAgent.name})` : ""}, ${fmtMoney((v.pickupFeeIdr ?? 0) + (v.pickupTransportIdr ?? 0), "IDR")}`
                 : "Tanpa tim"}
           </Row>
           {v.cancelReason && <Row label="Alasan batal">{v.cancelReason}</Row>}
@@ -629,6 +635,19 @@ export default async function VoaPage({
               Jemput pakai tim?
             </summary>
             <form action={setVoaPickup.bind(null, id)} className="mt-2 space-y-3">
+              <Field
+                label="Yang menjemput"
+                hint={`Kalau agen, fee tim masuk saldo komisinya dan dapat ${settings.agentMissions.pickupPoints} poin.`}
+              >
+                <Select name="pickupAgentId" defaultValue={v.pickupAgentId ?? ""}>
+                  <option value="">Bukan agen / belum dipilih</option>
+                  {agents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Fee tim (Rp)">
                   <Input
@@ -656,6 +675,22 @@ export default async function VoaPage({
               <p className="text-xs text-ink/65">
                 Kalau pakai tim, fee dan ongkosnya masuk modal order ini di laporan laba. Hanya tampil di halaman owner.
               </p>
+            </form>
+          </details>
+        )}
+        {v.status !== "batal" && (
+          <details className="text-sm">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4">
+              Modal order ini{v.costUsdPerPax != null ? `: ${fmtMoney(v.costUsdPerPax, "USD")}/orang` : ""}
+            </summary>
+            <form action={setVoaCost.bind(null, id)} className="mt-2 space-y-3">
+              <Field
+                label="Modal per orang (US$)"
+                hint={`Kosongkan untuk pakai modal bawaan di Kas${settings.voaCostUsd != null ? ` (${fmtMoney(settings.voaCostUsd, "USD")})` : ""}.`}
+              >
+                <Input name="costUsdPerPax" inputMode="decimal" defaultValue={v.costUsdPerPax ?? ""} />
+              </Field>
+              <SubmitButton variant="secondary">Simpan modal</SubmitButton>
             </form>
           </details>
         )}
