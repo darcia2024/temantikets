@@ -52,6 +52,8 @@ import {
 import { Flash } from "@/components/flash";
 import { PassengerFields } from "../passenger-fields";
 
+const idrSigned = (n: number) => (n < 0 ? `−${fmtMoney(-n, "IDR")}` : fmtMoney(n, "IDR"));
+
 export default async function CustomerPage({
   params,
   searchParams,
@@ -122,6 +124,13 @@ export default async function CustomerPage({
           { label: "Total order", value: fmtMoney(sum.salesIdr, "IDR"), note: `${sum.orders} order` },
           { label: "Sudah dibayar", value: fmtMoney(paidIdr, "IDR") },
           { label: "Belum dibayar", value: fmtMoney(sum.owedIdr, "IDR"), note: `${sum.owedOrders} order` },
+          {
+            label: "Keuntungan",
+            value: idrSigned(sum.marginIdr),
+            note: sum.missingCost
+              ? `${sum.missingCost} order belum ada modal`
+              : `dari ${lines.filter((l) => l.marginIdr != null).length} order`,
+          },
           { label: "Poin", value: points.toLocaleString("id-ID"), note: `setara ${fmtMoney(points * settings.points.pointValueIdr, "IDR")}` },
         ]}
       />
@@ -165,7 +174,19 @@ export default async function CustomerPage({
               href={orderHref(l)}
               lead={<DateBlock date={l.createdAt} />}
               title={`${KIND_LABEL[l.kind]}, ${l.detail}`}
-              sub={<span className="tabular-nums">{l.code}</span>}
+              sub={
+                <span className="tabular-nums">
+                  <span className="block">{l.code}</span>
+                  {l.marginIdr != null ? (
+                    <span className="block font-semibold text-ink">
+                      {l.marginIdr < 0 ? "Rugi" : "Untung"} {fmtMoney(Math.abs(l.marginIdr), "IDR")}
+                    </span>
+                  ) : (
+                    l.kind !== "student" &&
+                    l.sale && <span className="block">Modal belum diisi</span>
+                  )}
+                </span>
+              }
               progress={
                 <MiniSteps steps={STEPS[l.kind]} current={l.status} label={statusMeta(l).label} />
               }

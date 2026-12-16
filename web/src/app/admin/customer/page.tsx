@@ -20,6 +20,41 @@ const FILTERS = [
   { id: "agen", label: "Agen" },
 ] as const;
 
+type GainRow = { margin: number; counted: number; missing: number };
+
+const money = (n: number) => (n < 0 ? `−${fmtMoney(-n, "IDR")}` : fmtMoney(n, "IDR"));
+
+/** Desktop column: the profit, then what it is made of. */
+function Gain({ g }: { g: GainRow | undefined }) {
+  if (!g || (!g.counted && !g.missing)) {
+    return <span className="block text-ink/55">-</span>;
+  }
+  return (
+    <>
+      <span className="block font-semibold tabular-nums">
+        {g.counted
+          ? `${g.margin < 0 ? "Rugi" : "Untung"} ${fmtMoney(Math.abs(g.margin), "IDR")}`
+          : "Belum terhitung"}
+      </span>
+      <span className="block truncate text-xs text-ink/65">
+        {g.missing
+          ? `${g.missing} order belum ada modal`
+          : `dari ${g.counted} order`}
+      </span>
+    </>
+  );
+}
+
+/** Phone: one short line under the total. */
+function GainShort({ g }: { g: GainRow | undefined }) {
+  if (!g || !g.counted) return null;
+  return (
+    <span className="text-ink/70">
+      {g.margin < 0 ? "Rugi" : "Untung"} {fmtMoney(Math.abs(g.margin), "IDR")}
+    </span>
+  );
+}
+
 export default async function CustomersPage({
   searchParams,
 }: PageProps<"/admin/customer">) {
@@ -30,8 +65,17 @@ export default async function CustomersPage({
   const digits = q.replace(/\D/g, "");
 
   // What each customer has ordered, from the same ledger as the order book.
+  // Profit counts the same way as the Laba page: only orders whose cost is known,
+  // and a cancelled order keeps what was not refunded.
+  const gain = new Map<number, { margin: number; counted: number; missing: number }>();
   const buys = new Map<number, { n: number; spent: number; due: number; last: Date }>();
   for (const l of await orderLines(await getSettings())) {
+    const g = gain.get(l.customerId) ?? { margin: 0, counted: 0, missing: 0 };
+    if (l.marginIdr != null) {
+      g.margin += l.marginIdr;
+      g.counted += 1;
+    } else if (l.sale && l.status !== "batal" && l.kind !== "student") g.missing += 1;
+    gain.set(l.customerId, g);
     if (l.status === "batal") continue;
     const c = buys.get(l.customerId) ?? { n: 0, spent: 0, due: 0, last: l.createdAt };
     c.n += 1;
@@ -90,6 +134,12 @@ export default async function CustomersPage({
           { label: "Pernah order", value: String(ordered.length), note: `${[...buys.values()].filter((b) => b.n > 1).length} orang order lagi` },
           { label: "Punya tagihan", value: String(owing.length), href: "/admin/customer?lihat=belum" },
           { label: "Agen aktif", value: String(agents.n), href: "/admin/agen" },
+          {
+            label: "Keuntungan",
+            value: money([...gain.values()].reduce((s, g) => s + g.margin, 0)),
+            note: `dari ${[...gain.values()].filter((g) => g.counted).length} customer`,
+            href: "/admin/laba",
+          },
         ]}
         action={
           <Link href="/admin/customer/baru" className={btn.primary}>
@@ -157,12 +207,13 @@ export default async function CustomersPage({
                     <span className="hidden min-w-0 text-sm lg:block">
                       <span className="block">{b ? `${b.n} order` : "Belum pernah order"}</span>
                       <span className="block truncate text-xs text-ink/65">
-                        {b ? `terakhir ${fmtDate(b.last)}` : `dari ${c.source}`}
+                        {b
+                          ? `terakhir ${fmtDate(b.last)}`
+                          : `dari ${c.source}, gabung ${fmtDate(c.createdAt)}`}
                       </span>
                     </span>
                     <span className="hidden min-w-0 text-sm lg:block">
-                      <span className="block">Bergabung</span>
-                      <span className="block text-xs text-ink/65">{fmtDate(c.createdAt)}</span>
+                      <Gain g={gain.get(c.id)} />
                     </span>
                     <span className="text-right text-sm tabular-nums">
                       {b && b.spent > 0 ? (
@@ -175,6 +226,9 @@ export default async function CustomersPage({
                           Sisa {fmtMoney(b.due, "IDR")}
                         </span>
                       )}
+                      <span className="block text-xs lg:hidden">
+                        <GainShort g={gain.get(c.id)} />
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -182,8 +236,10 @@ export default async function CustomersPage({
             })}
           </ul>
           <p className="py-3 text-xs text-ink/60">
-            {rows.length} customer{rows.length === 100 ? " terbaru" : ""}. Nilai belanja disetarakan ke
-            Rupiah.
+            {rows.length} customer{rows.length === 100 ? " terbaru" : ""}. Nilai belanja dan keuntungan
+            disetarakan ke Rupiah. Keuntungan dihitung seperti di halaman Laba: harga jual dikurangi
+            modal, jemput, komisi, dan potongan poin, hanya dari order yang modalnya sudah diisi. Visa
+            student belum punya modal, jadi belum ikut dihitung.
           </p>
         </>
       )}
