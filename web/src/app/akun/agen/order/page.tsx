@@ -9,7 +9,8 @@ import { getSettings } from "@/lib/settings";
 import { requireMember } from "@/lib/member";
 import { bookingStatusMeta, studentVisaStatusMeta, voaMeta } from "@/lib/status";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
-import { agentStepsFor } from "@/lib/tracking";
+import { agentStepsFor, orderProgress, PROGRESS_STAGES, type OrderProgress, type ProgressStage } from "@/lib/tracking";
+import { PipelineChart, ProgressBar } from "@/components/agent-progress";
 
 export const metadata = { title: "Tracking order customer" };
 
@@ -23,6 +24,7 @@ type Row = {
   when: string;
   lastUpdate: Date | null;
   canStep: boolean;
+  progress: OrderProgress;
   commission?: OrderCommission;
 };
 
@@ -30,13 +32,14 @@ const KIND_NAME = { tiket: "Tiket", voa: "VOA", student: "Visa Student" } as con
 
 function OrderList({ items }: { items: Row[] }) {
   return (
-    <ul className="divide-y divide-ink/15 border-b border-ink/15">
+    <ul className="divide-y divide-ink/10">
       {items.map((r) => (
         <li key={`${r.kind}-${r.id}`}>
           <Link
             href={`/akun/agen/order/${r.kind}/${r.id}`}
-            className="flex items-center justify-between gap-3 py-2.5 hover:bg-ink/[0.02]"
+            className="block py-4 hover:bg-ink/[0.02] sm:px-1"
           >
+            <span className="flex items-start justify-between gap-3">
             <span className="min-w-0">
               <span className="block font-medium sm:truncate">
                 {r.code}
@@ -68,6 +71,10 @@ function OrderList({ items }: { items: Row[] }) {
               <span className="text-sm font-semibold text-brand-700">
                 {r.statusLabel}
               </span>
+            </span>
+            </span>
+            <span className="mt-3 block">
+              <ProgressBar progress={r.progress} />
             </span>
           </Link>
         </li>
@@ -193,6 +200,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun
         : `${b.route}`,
       lastUpdate: last ? new Date(last) : null,
       canStep: agentStepsFor("tiket", b.status).length > 0,
+      progress: orderProgress("tiket", b.status),
     })),
     ...voas.map(({ v, customer, last }) => ({
       kind: "voa" as const,
@@ -206,6 +214,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun
         : `${v.pax} orang`,
       lastUpdate: last ? new Date(last) : null,
       canStep: agentStepsFor("voa", v.status).length > 0,
+      progress: orderProgress("voa", v.status),
     })),
     ...students.map(({ s, customer, last }) => ({
       kind: "student" as const,
@@ -217,6 +226,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun
       when: s.submittedAt ? `Berkas masuk ${fmtDate(s.submittedAt)}` : "Berkas belum masuk",
       lastUpdate: last ? new Date(last) : null,
       canStep: false,
+      progress: orderProgress("student", s.status),
     })),
   ];
   const commissions = await orderCommissions(me.id, (await getSettings()).agent);
@@ -228,6 +238,15 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun
   const active = rows.filter((r) => !["selesai"].includes(r.status));
   const done = rows.filter((r) => r.status === "selesai");
   active.sort((a, b) => Number(b.canStep) - Number(a.canStep));
+  const counts = Object.fromEntries(PROGRESS_STAGES.map((k) => [k, 0])) as Record<ProgressStage, number>;
+  for (const r of rows) counts[r.progress.stage]++;
+  const waitingKabar = active.filter((r) => !r.lastUpdate).length;
+  const stats = [
+    { l: "Berjalan", v: String(active.length) },
+    { l: "Selesai", v: String(done.length) },
+    { l: "Bisa kamu tandai", v: String(active.filter((r) => r.canStep).length) },
+    { l: "Belum ada kabar", v: String(waitingKabar) },
+  ];
 
   return (
     <div className="space-y-3 sm:space-y-6">
@@ -251,6 +270,20 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun
           </p>
         )}
       </div>
+      {rows.length > 0 && (
+        <section className="rounded-2xl bg-brand-50 p-4 sm:p-6">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.l}>
+                <dt className="text-xs text-ink/65">{s.l}</dt>
+                <dd className="text-2xl font-bold tabular-nums tracking-[-0.022em] text-brand-900 sm:text-3xl">{s.v}</dd>
+              </div>
+            ))}
+          </dl>
+          <h2 className="mt-5 mb-2.5 text-sm font-semibold sm:mt-6">Order ada di tahap mana</h2>
+          <PipelineChart counts={counts} />
+        </section>
+      )}
       <section>
         <SectionHeading>Berjalan ({active.length})</SectionHeading>
         <Panel className="p-0">

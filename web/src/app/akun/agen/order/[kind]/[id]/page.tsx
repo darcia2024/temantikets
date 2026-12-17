@@ -13,7 +13,8 @@ import { bookingStatusMeta, studentVisaStatusMeta, voaMeta } from "@/lib/status"
 import { orderBalance } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { fmtDate, fmtDateTime, routeTimeZone, TZ_CAIRO } from "@/lib/time";
-import { agentStepsFor, canAgentTrack, orderUpdates } from "@/lib/tracking";
+import { agentStepsFor, canAgentTrack, orderProgress, orderUpdates } from "@/lib/tracking";
+import { ProgressSteps } from "@/components/agent-progress";
 
 export const metadata = { title: "Tracking order" };
 
@@ -47,6 +48,8 @@ export default async function AgentOrderPage({
 
   const updates = await orderUpdates(kind, id);
   const steps = agentStepsFor(kind, order.status);
+  const progress = orderProgress(kind, order.status);
+  const cancelled = order.status === "batal";
   // Whether the customer has paid, without prices: the agent follows progress, not money.
   const bal = await orderBalance(
     kind === "tiket" ? { bookingId: id } : kind === "student" ? { studentVisaId: id } : { voaId: id },
@@ -116,6 +119,24 @@ export default async function AgentOrderPage({
           {order.code} · {customer.name}
         </h1>
       </div>
+
+      <section className="rounded-2xl bg-brand-50 p-4 sm:p-6">
+        {cancelled ? (
+          <p className="font-semibold text-brand-900">Order ini dibatalkan.</p>
+        ) : (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-semibold">Perjalanan order</h2>
+              <span className="text-sm font-bold tabular-nums text-brand-900">
+                {Math.round((progress.index / (progress.steps.length - 1)) * 100)}%
+              </span>
+            </div>
+            <div className="mt-3">
+              <ProgressSteps progress={progress} />
+            </div>
+          </>
+        )}
+      </section>
 
       <Panel>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:gap-4 sm:grid-cols-3 lg:grid-cols-5">

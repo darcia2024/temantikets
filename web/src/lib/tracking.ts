@@ -41,6 +41,39 @@ export function agentStepsFor(kind: OrderKind, status: string): AgentStep[] {
   return AGENT_STEPS[kind].filter((s) => s.from === status);
 }
 
+/** The road an order travels, in words a customer or agent understands, for progress bars. */
+const PROGRESS_STEPS: Record<
+  OrderKind,
+  { steps: string[]; at: Record<string, number>; stage: number[] }
+> = {
+  tiket: {
+    steps: ["Dipesan", "Dibayar", "Issued", "Berangkat", "Selesai"],
+    stage: [0, 1, 2, 2, 3],
+    at: { penawaran: 0, hold: 0, dibayar: 1, issued: 2, perubahan: 2, berangkat: 3, selesai: 4 },
+  },
+  voa: {
+    steps: ["Konfirmasi", "Dokumen", "Diproses", "OK to Board", "Lunas", "Dijemput", "Selesai"],
+    stage: [0, 0, 1, 1, 2, 2, 3],
+    at: { konfirmasi: 0, dokumen: 1, dp: 2, otb_terbit: 3, lunas: 4, dijemput: 5, selesai: 6 },
+  },
+  student: {
+    steps: ["Cek berkas", "Berkas lengkap", "Dibayar", "Diproses", "Visa jadi", "Dikirim", "Selesai"],
+    stage: [0, 0, 1, 1, 2, 2, 3],
+    at: { konfirmasi: 0, berkas: 1, dibayar: 2, diproses: 3, visa_jadi: 4, dikirim: 5, selesai: 6 },
+  },
+};
+
+export type OrderProgress = { steps: string[]; index: number; stage: ProgressStage };
+export const PROGRESS_STAGES = ["Persiapan", "Diproses", "Siap jalan", "Selesai"] as const;
+export type ProgressStage = (typeof PROGRESS_STAGES)[number];
+
+/** Where an order is on its road, and which of four broad stages that is (for the pipeline chart). */
+export function orderProgress(kind: OrderKind, status: string): OrderProgress {
+  const p = PROGRESS_STEPS[kind];
+  const index = p.at[status] ?? 0;
+  return { steps: p.steps, index, stage: PROGRESS_STAGES[p.stage[index]] };
+}
+
 /** An agent may track an order only while active, and only for a customer they brought in. */
 export function canAgentTrack(
   agent: { id: number; agentStatus: string | null },
