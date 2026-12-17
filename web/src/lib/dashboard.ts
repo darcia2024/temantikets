@@ -101,6 +101,7 @@ export async function topAgents(
       name: schema.customers.name,
       currency: schema.agentLedger.currency,
       amount: schema.agentLedger.amount,
+      kind: schema.agentLedger.kind,
     })
     .from(schema.agentLedger)
     .innerJoin(
@@ -109,7 +110,8 @@ export async function topAgents(
     )
     .where(
       and(
-        eq(schema.agentLedger.kind, "komisi"),
+        // Commission minus what was taken back when an order was cancelled.
+        inArray(schema.agentLedger.kind, ["komisi", "batal"]),
         gte(schema.agentLedger.createdAt, start),
         lt(schema.agentLedger.createdAt, end),
       ),
@@ -121,7 +123,7 @@ export async function topAgents(
   for (const r of rows) {
     const a = map.get(r.id) ?? { id: r.id, name: r.name, idr: 0, orders: 0 };
     a.idr += convert(r.amount, r.currency, "IDR", rates);
-    a.orders++;
+    if (r.kind === "komisi") a.orders++;
     map.set(r.id, a);
   }
   return [...map.values()].sort((a, b) => b.idr - a.idr).slice(0, limit);

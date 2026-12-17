@@ -7,9 +7,12 @@
  *  - Paid        = payments minus refunds, each converted at the rate of the day it came in.
  *  - Due         = billed - paid (never below zero; a cancelled order owes nothing).
  *  - Ticket margin = billed - (cost + airline fees) - agent commission - points discount.
- *  - VOA margin    = billed - (cost per person x people) - agent commission - points discount.
- *    The cost per person is typed in by the owner; until then VOA has no margin.
- *    Cancelled VOA orders and visa student margins are not calculated: their cost is not stored.
+ *  - VOA margin    = billed - (cost per person x people + pickup team) - agent commission - points discount.
+ *    The cost per person is per order or the default in Kas; until one exists VOA has no margin.
+ *  - Visa student margin = billed - cost - points discount, once the cost is typed in.
+ *  - A cancelled order earns the money it kept (points excluded) minus what was already spent:
+ *    the supplier deposit for a ticket, the partner charge for a VOA whose OK to Board was issued.
+ *    A cancelled visa student is left out: whether its cost was spent is not recorded.
  *  - Margins are for owner pages only.
  *  - Redeemed points settle an order but are not money.
  */
@@ -95,6 +98,8 @@ export type OrderLine = {
   pickupIdr: number;
   commissionIdr: number;
   discountIdr: number;
+  /** A cancelled order: the money it kept, in Rupiah at each payment's own rate (as in Kas). */
+  keptIdr: number;
   marginIdr: number | null;
 };
 
@@ -208,6 +213,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       paidIdr: idr(paid, currency),
       dueIdr: due == null ? 0 : idr(due, currency),
       discountIdr: idr(paidIn(pays.filter((x) => x.method === "poin"), currency, rates), currency),
+      keptIdr: cancelled ? cashIdr(pays, rates) : 0,
     };
   };
   const commission = (rows: { currency: Currency; amount: number; kind: string }[] = []) =>
@@ -228,7 +234,7 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
     if (cancelled) {
       // What we kept, minus what the supplier kept.
       costIdr = -(dep.get(o.id) ?? []).reduce((s, d) => s + idr(d.amount, d.currency), 0) || 0;
-      marginIdr = m.paidIdr - costIdr - commissionIdr;
+      marginIdr = m.keptIdr - costIdr - commissionIdr;
     } else if (sale && costIdr != null && total != null) {
       marginIdr = m.totalIdr - costIdr - commissionIdr - m.discountIdr;
     }
@@ -256,7 +262,10 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
     const commissionIdr = commission(comV.get(o.id));
     const pickupIdr = o.pickupTeam && !cancelled ? (o.pickupFeeIdr ?? 0) + (o.pickupTransportIdr ?? 0) : 0;
     const costPerPax = o.costUsdPerPax ?? settings.voaCostUsd;
-    const costIdr = cancelled || costPerPax == null ? null : idr(costPerPax * o.pax, "USD") + pickupIdr;
+    // Cancelled after OK to Board: the partner was already paid for it (same rule as syncVoaCharge).
+    const spent = cancelled && o.otbIssuedAt != null;
+    const partnerIdr = costPerPax == null ? null : idr(costPerPax * o.pax, "USD");
+    const costIdr = cancelled ? (spent ? partnerIdr : 0) : partnerIdr == null ? null : partnerIdr + pickupIdr;
     lines.push({
       kind: "voa",
       id: o.id,
@@ -273,7 +282,13 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       pickupIdr,
       commissionIdr,
       marginIdr:
-        costIdr == null || o.totalUsd == null ? null : m.totalIdr - costIdr - commissionIdr - m.discountIdr,
+        costIdr == null
+          ? null
+          : cancelled
+            ? m.keptIdr - costIdr - commissionIdr
+            : o.totalUsd == null
+              ? null
+              : m.totalIdr - costIdr - commissionIdr - m.discountIdr,
       ...m,
     });
   }
@@ -338,7 +353,7 @@ export function profit(lines: OrderLine[], expenseIdr: number) {
   const cancelled = counted.filter((l) => l.status === "batal");
   const live = counted.filter((l) => l.status !== "batal");
   const salesIdr = sum(live, (l) => l.totalIdr);
-  const keptIdr = sum(cancelled, (l) => l.paidIdr);
+  const keptIdr = sum(cancelled, (l) => l.keptIdr);
   const costIdr = sum(counted, (l) => l.costIdr ?? 0);
   const pickupIdr = sum(counted, (l) => l.pickupIdr);
   const commissionIdr = sum(counted, (l) => l.commissionIdr);

@@ -46,8 +46,9 @@ export function OrderMoney({ line: l }: { line: OrderLine }) {
 export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[]; showCustomer?: boolean }) {
   if (lines.length === 0) return <Empty>Tidak ada order di sini.</Empty>;
   const sum = totals(lines);
-  const due = lines.reduce((n, l) => n + l.dueIdr, 0);
-  const billed = lines.filter((l) => l.total != null).reduce((n, l) => n + l.totalIdr, 0);
+  // Same rules as the header: a quote or a hold is neither billed nor owed yet.
+  const due = sum.owedIdr;
+  const billed = sum.salesIdr;
   const th = "px-3 pb-4 text-xs font-semibold text-ink/60 xl:px-5";
   const td = "px-3 py-6 leading-snug xl:px-5";
   const num = `${td} whitespace-nowrap text-right tabular-nums`;

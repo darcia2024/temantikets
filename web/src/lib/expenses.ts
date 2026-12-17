@@ -1,4 +1,4 @@
-import { and, desc, gte, lt } from "drizzle-orm";
+import { and, desc, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { ExpenseCategory } from "@/db/schema";
 
@@ -20,4 +20,23 @@ export async function expensesBetween(from: string, until: string) {
     .from(schema.expenses)
     .where(and(gte(schema.expenses.spentOn, from), lt(schema.expenses.spentOn, until)))
     .orderBy(desc(schema.expenses.spentOn), desc(schema.expenses.id));
+}
+/**
+ * What agents earn outside an order: level bonuses, pickups recorded by hand (not tied to a
+ * VOA order, whose pickup is already in that order's cost) and corrections. Order commission
+ * is part of each order's margin, so it is not here. Counted on the day it was recorded.
+ */
+export async function agentExtrasBetween(start: Date, end: Date) {
+  const db = await getDb();
+  const a = schema.agentLedger;
+  return db
+    .select({ kind: a.kind, amount: a.amount, currency: a.currency, createdAt: a.createdAt })
+    .from(a)
+    .where(
+      and(
+        gte(a.createdAt, start),
+        lt(a.createdAt, end),
+        or(inArray(a.kind, ["level", "koreksi"]), and(inArray(a.kind, ["jemput"]), isNull(a.voaId))),
+      ),
+    );
 }

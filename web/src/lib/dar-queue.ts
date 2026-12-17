@@ -11,6 +11,8 @@ const CHANGES_INVOICES = new Set([
   "payment",
   "payment_proof",
   "agent_ledger",
+  // A supplier refund on a cancelled ticket changes that ticket's cost.
+  "supplier_ledger",
   "customer",
   "passenger",
   "settings",

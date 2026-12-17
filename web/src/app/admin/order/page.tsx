@@ -100,7 +100,7 @@ export default async function OrderBookPage({ searchParams }: PageProps<"/admin/
       <OrderTable lines={lines} />
       <p className="mt-4 text-xs text-ink/60">
         Semua angka disetarakan ke Rupiah dengan kurs di halaman Kas, nominal asli dollar tertulis di bawahnya.
-        Modal VOA per orang diisi di Kas. Margin visa student tidak dihitung.
+        Modal VOA per orang diisi di Kas atau di ordernya, modal visa student di halaman ordernya.
       </p>
     </>
   );

@@ -29,6 +29,7 @@ import { fmtMoney } from "@/lib/money";
 import { ticketTrackable } from "@/lib/lacak";
 import { displayWa } from "@/lib/phone";
 import { orderBalance } from "@/lib/payments";
+import { orderLines } from "@/lib/ledger";
 import { getSettings } from "@/lib/settings";
 import {
   BOOKING_STEPS,
@@ -111,11 +112,17 @@ export default async function BookingPage({
     .map((f) => appUrl(`/f/${f.shareToken}`));
   const back = `/admin/tiket/${id}`;
   const tz = routeTimeZone(b.route);
-  const balance = await orderBalance({ bookingId: id }, await getSettings());
-  const margin =
-    b.sellPrice != null && b.costPrice != null
-      ? b.sellPrice - b.costPrice
-      : null;
+  const settings = await getSettings();
+  const balance = await orderBalance({ bookingId: id }, settings);
+  // Same figure as Laba, Laporan and the customer page.
+  const [line] = await orderLines(settings, { bookingId: id });
+  const margin = line?.marginIdr ?? null;
+  const marginNote = line
+    ? [
+        line.commissionIdr ? `komisi agen ${fmtMoney(line.commissionIdr, "IDR")}` : null,
+        line.discountIdr && b.status !== "batal" ? `potongan poin ${fmtMoney(line.discountIdr, "IDR")}` : null,
+      ].filter(Boolean)
+    : [];
   const s = b.status;
   const messages = [
     ...(s === "penawaran" || s === "hold"
@@ -418,8 +425,18 @@ export default async function BookingPage({
             )}
           </Row>
           <Row label="Harga modal">{fmtMoney(b.costPrice, b.currency)}</Row>
-          <Row label="Margin">
-            {margin != null ? fmtMoney(margin, b.currency) : "-"}
+          <Row label={b.status === "batal" ? "Sisa untung (batal)" : "Margin"}>
+            {margin != null ? (
+              <>
+                {margin < 0 ? "Rugi " : ""}
+                {fmtMoney(Math.abs(margin), "IDR")}
+                {marginNote.length > 0 && (
+                  <span className="block text-xs font-normal text-ink/65">sudah dikurangi {marginNote.join(" dan ")}</span>
+                )}
+              </>
+            ) : (
+              "-"
+            )}
           </Row>
           {b.ticketNumbers && <Row label="No. tiket">{b.ticketNumbers}</Row>}
           {b.cancelReason && <Row label="Alasan batal">{b.cancelReason}</Row>}

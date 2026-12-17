@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { CURRENCIES, type Currency } from "@/db/schema";
@@ -16,6 +16,7 @@ import {
   type PaymentKind,
 } from "@/lib/payments";
 import { getSettings, saveSettings, type Settings } from "@/lib/settings";
+import { syncVoaCharge } from "@/lib/suppliers";
 import { localToUtc, todayWib, TZ_WIB } from "@/lib/time";
 
 /** The day the money came in. Empty or today means right now, so the time stays real. */
@@ -426,7 +427,18 @@ export async function updateRates(formData: FormData) {
         { rates: before.rates, voaCostUsd: before.voaCostUsd, pickup: before.pickup, cashHolders: before.cashHolders },
         patch,
       );
+      // The default VOA cost (and the rate, for a partner paid in another currency) is what
+      // partner charges are made of: bring every charge in line with the new figures.
+      const after = await getSettings();
+      const db = await getDb();
+      const withPartner = await db
+        .select({ id: schema.voaOrders.id })
+        .from(schema.voaOrders)
+        .where(isNotNull(schema.voaOrders.partnerId));
+      for (const v of withPartner) await syncVoaCharge(db, v.id, after);
       revalidatePath("/admin/kas");
+      revalidatePath("/admin/supplier");
+      revalidatePath("/admin/supplier/[id]", "page");
     },
     "Kurs, modal VOA, biaya jemput & pemegang kas disimpan.",
   );

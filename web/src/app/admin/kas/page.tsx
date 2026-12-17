@@ -133,7 +133,11 @@ export default async function KasPage({
             value: fmtMoney(inIdr - refundIdr - topupIdr - payoutIdr - costIdr, "IDR"),
             note: "bulan ini",
           },
-          { label: "Masuk", value: fmtMoney(inIdr, "IDR"), note: `${money.length} transaksi` },
+          {
+            label: "Masuk",
+            value: fmtMoney(inIdr, "IDR"),
+            note: refundIdr ? `${money.length} transaksi, sebelum refund ${fmtMoney(refundIdr, "IDR")}` : `${money.length} transaksi`,
+          },
           { label: "Top up supplier", value: fmtMoney(topupIdr, "IDR") },
           { label: "Komisi dicairkan", value: fmtMoney(payoutIdr, "IDR") },
           { label: "Biaya usaha", value: fmtMoney(costIdr, "IDR"), href: "/admin/laba#biaya" },

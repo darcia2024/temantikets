@@ -27,6 +27,7 @@ import {
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
 import { ensurePayToken, orderBalance } from "@/lib/payments";
+import { orderLines } from "@/lib/ledger";
 import { displayWa } from "@/lib/phone";
 import { studentVisaTime } from "@/lib/business";
 import { getSettings } from "@/lib/settings";
@@ -74,7 +75,7 @@ export default async function StudentVisaPage({
   });
   if (!s) notFound();
   const settings = await getSettings();
-  const [customer, student, files, balance, payToken] = await Promise.all([
+  const [customer, student, files, balance, payToken, [line]] = await Promise.all([
     db.query.customers.findFirst({
       where: eq(schema.customers.id, s.customerId),
     }),
@@ -103,7 +104,10 @@ export default async function StudentVisaPage({
       .orderBy(desc(schema.files.id)),
     orderBalance({ studentVisaId: id }, settings),
     ensurePayToken({ studentVisaId: id }),
+    // Same figure as Laba, Laporan and the customer page.
+    orderLines(settings, { studentVisaId: id }),
   ]);
+  const gain = line?.marginIdr ?? null;
   if (!customer || !student) notFound();
 
   const meta = studentVisaStatusMeta[s.status];
@@ -152,7 +156,9 @@ export default async function StudentVisaPage({
             note:
               s.costIdr == null
                 ? "modal belum diisi"
-                : `modal ${fmtMoney(s.costIdr, "IDR")}, untung ${fmtMoney(s.priceIdr - s.costIdr, "IDR")}`,
+                : s.status === "batal"
+                  ? `modal ${fmtMoney(s.costIdr, "IDR")}, order batal`
+                  : `modal ${fmtMoney(s.costIdr, "IDR")}, ${gain != null && gain < 0 ? "rugi" : "untung"} ${fmtMoney(Math.abs(gain ?? 0), "IDR")}${line?.discountIdr ? " setelah potongan poin" : ""}`,
           },
           {
             label: "Sisa tagihan",

@@ -89,6 +89,31 @@ describe("order book", () => {
     expect(line).toMatchObject({ totalIdr: 460 * 18_000, costIdr: 200 * 18_000, marginIdr: 260 * 18_000 });
   });
 
+  it("counts a cancelled VOA: the cash it kept, minus the partner cost once OK to Board was issued", async () => {
+    const db = await getDb();
+    const priced = { ...settings, voaCostUsd: 100, rates: { USD: 18_000, EGP: 300 } };
+    // Cancelled before OK to Board: nothing spent, the DP kept is all profit.
+    const early = await voa({ pax: 2, totalUsd: 460, status: "batal" });
+    await db.insert(schema.payments).values({ voaId: early.id, kind: "dp", method: "transfer", currency: "IDR", amount: 1_000_000, receiptToken: "rcpt-ldg-a" });
+    const [a] = await orderLines(priced, { voaId: early.id });
+    expect(a).toMatchObject({ costIdr: 0, marginIdr: 1_000_000, totalIdr: 0 });
+    // Cancelled after OK to Board with nothing paid: the partner charge is a loss.
+    const late = await voa({ pax: 2, totalUsd: 460, status: "batal", otbIssuedAt: new Date() });
+    const [b] = await orderLines(priced, { voaId: late.id });
+    expect(b).toMatchObject({ costIdr: 200 * 18_000, marginIdr: -200 * 18_000 });
+  });
+
+  it("leaves redeemed points out of what a cancelled ticket kept", async () => {
+    const db = await getDb();
+    const b = await ticket({ status: "batal" });
+    await db.insert(schema.payments).values([
+      { bookingId: b.id, kind: "penuh", method: "transfer", currency: "IDR", amount: 900_000, receiptToken: "rcpt-ldg-b" },
+      { bookingId: b.id, kind: "penuh", method: "poin", currency: "IDR", amount: 100_000, receiptToken: "rcpt-ldg-c" },
+    ]);
+    const [line] = await orderLines(settings, { bookingId: b.id });
+    expect(line.marginIdr).toBe(900_000);
+  });
+
   it("marks a ticket paid only when the money is complete, and steps back when it is removed", async () => {
     const db = await getDb();
     const b = await ticket();

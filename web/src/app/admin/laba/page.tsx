@@ -4,7 +4,7 @@ import { KIND_LABEL } from "@/components/order-table";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, PageHeader, Select, Tabs } from "@/components/ui";
 import { EXPENSE_CATEGORY } from "@/db/schema";
-import { expenseLabel, expensesBetween } from "@/lib/expenses";
+import { agentExtrasBetween, expenseLabel, expensesBetween } from "@/lib/expenses";
 import { orderHref, orderLines, profit, spentIdr, type OrderKind } from "@/lib/ledger";
 import { fmtMoney } from "@/lib/money";
 import { monthRange, shiftMonth } from "@/lib/reports";
@@ -51,21 +51,27 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
     : [-5, -4, -3, -2, -1, 0].map((back) => shiftMonth(ym, back));
   const day1 = (m: string) => `${m}-01`;
   const settings = await getSettings();
-  const [allLines, allExpenses] = await Promise.all([
+  const [allLines, allExpenses, allAgent] = await Promise.all([
     orderLines(settings),
     expensesBetween(day1(months[0]), day1(shiftMonth(months.at(-1)!, 1))),
+    agentExtrasBetween(monthRange(months[0]).start, monthRange(months.at(-1)!).end),
   ]);
   const { rates } = settings;
 
+  // Running costs = expenses typed in + what agents earned outside an order (bonus, pickup by hand).
   const perMonth = months.map((m) => {
     const r = monthRange(m);
     const lines = allLines.filter((l) => l.createdAt >= r.start && l.createdAt < r.end);
     const costs = allExpenses.filter((e) => e.spentOn.slice(0, 7) === m);
-    return { ym: m, lines, costs, ...profit(lines, spentIdr(costs, rates)) };
+    const agent = allAgent.filter((e) => e.createdAt >= r.start && e.createdAt < r.end);
+    return { ym: m, lines, costs, agent, ...profit(lines, spentIdr(costs, rates) + spentIdr(agent, rates)) };
   });
   const lines = yearly ? perMonth.flatMap((m) => m.lines) : perMonth.at(-1)!.lines;
   const costs = yearly ? allExpenses : perMonth.at(-1)!.costs;
-  const p = profit(lines, spentIdr(costs, rates));
+  const agentRows = yearly ? allAgent : perMonth.at(-1)!.agent;
+  const agentIdr = spentIdr(agentRows, rates);
+  const typedIdr = spentIdr(costs, rates);
+  const p = profit(lines, typedIdr + agentIdr);
 
   const kinds = (Object.keys(KIND_LABEL) as OrderKind[])
     .map((k) => ({ label: KIND_LABEL[k], ...profit(lines.filter((l) => l.kind === k), 0) }));
@@ -108,7 +114,7 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
         stats={[
           { label: p.netIdr < 0 ? "Rugi bersih" : "Laba bersih", value: rp(Math.abs(p.netIdr)), note: `${pct(p.marginPct)} dari pemasukan` },
           { label: "Untung order", value: rp(p.grossIdr), note: `${p.orders} order` },
-          { label: "Biaya usaha", value: rp(p.expenseIdr), note: `${costs.length} catatan`, href: "#biaya" },
+          { label: "Biaya usaha", value: rp(p.expenseIdr), note: agentIdr ? `${costs.length} catatan + bonus agen` : `${costs.length} catatan`, href: "#biaya" },
           { label: "Laba balik", value: pct(p.returnPct), note: "dari semua uang yang keluar" },
         ]}
       />
@@ -127,7 +133,7 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
           <section>
             <h2 className="text-lg font-bold lg:text-xl">Hitungan laba</h2>
             <dl className="mt-2 max-w-2xl">
-              <Line label="Penjualan" note={`${p.orders} order tiket dan VOA`} value={p.salesIdr} />
+              <Line label="Penjualan" note={`${p.orders} order tiket, VOA, dan visa student`} value={p.salesIdr} />
               {p.keptIdr !== 0 && <Line label="Sisa uang order batal" value={p.keptIdr} />}
               <Line
               label="Harga modal"
@@ -142,7 +148,15 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
               <Line label="Komisi agen" value={p.commissionIdr} minus />
               <Line label="Potongan poin customer" value={p.pointsIdr} minus />
               <Line label="Untung order" value={p.grossIdr} total />
-              <Line label="Biaya usaha" value={p.expenseIdr} minus />
+              <Line label="Biaya usaha" note="Yang dicatat di halaman ini" value={typedIdr} minus />
+              {agentIdr !== 0 && (
+                <Line
+                  label="Bonus dan jemput agen di luar order"
+                  note="Bonus level, jemput yang dicatat manual, koreksi saldo agen"
+                  value={agentIdr}
+                  minus
+                />
+              )}
               <Line label={p.netIdr < 0 ? "Rugi bersih" : "Laba bersih"} value={p.netIdr} total />
             </dl>
             {p.returnPct != null && p.netIdr !== 0 && (
