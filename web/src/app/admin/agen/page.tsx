@@ -481,7 +481,7 @@ export default async function AgentsPage({
               {[
                 ["Tiket sekali jalan", fmtCommission(r.ticketOnewayIdr, "IDR")],
                 ["Tiket pulang pergi", fmtCommission(r.ticketReturnIdr, "IDR")],
-                ["VOA, per order", fmtCommission(r.voaPerPaxUsd, "USD")],
+                ["VOA, per orang", fmtCommission(r.voaPerPaxUsd, "USD")],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2.5">
                   <dt>{k}</dt>

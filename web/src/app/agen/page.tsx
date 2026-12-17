@@ -103,7 +103,7 @@ export default async function AgenPage({ searchParams }: PageProps<"/agen">) {
     },
     {
       v: fmtCommission(rules.voaPerPaxUsd, "USD"),
-      l: "per order Visa on Arrival Mesir",
+      l: "per orang Visa on Arrival Mesir",
     },
   ];
   return (

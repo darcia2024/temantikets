@@ -166,7 +166,7 @@ describe("agents", () => {
       .returning();
     await db.transaction((tx) => awardVoaCommission(tx, v, settings));
     await db.transaction((tx) => awardVoaCommission(tx, v, settings));
-    expect(await agentBalance(agent.id)).toEqual({ IDR: 400_000, USD: 15 }); // one amount per VOA order, 3 people or 1
+    expect(await agentBalance(agent.id)).toEqual({ IDR: 400_000, USD: 45 }); // US$15 per person, 3 people
 
     // Agents earn commission, not the one-off referral points.
     await db.transaction((tx) => awardBookingPoints(tx, b, settings));
@@ -174,7 +174,7 @@ describe("agents", () => {
 
     await db.transaction((tx) => reverseBookingCommission(tx, b));
     await db.transaction((tx) => reverseBookingCommission(tx, b));
-    expect(await agentBalance(agent.id)).toEqual({ IDR: 0, USD: 15 });
+    expect(await agentBalance(agent.id)).toEqual({ IDR: 0, USD: 45 });
 
     await db.update(schema.customers).set({ agentStatus: "nonaktif" }).where(eq(schema.customers.id, agent.id));
     const [b2] = await db

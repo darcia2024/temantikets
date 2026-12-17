@@ -54,7 +54,7 @@ describe("agent commission", () => {
     expect([...map.values()].map((c) => [c.code, c.state, c.amount]).sort()).toEqual([
       ["TT-KOM-1", "menunggu", rules.ticketOnewayIdr],
       ["TT-KOM-2", "masuk", 200_000],
-      ["VOA-KOM-1", "menunggu", rules.voaPerPaxUsd], // per order, not per person
+      ["VOA-KOM-1", "menunggu", rules.voaPerPaxUsd * 3], // per person
     ]);
     expect(map.get(`voa:${voa.id}`)?.currency).toBe("USD");
   });

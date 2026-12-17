@@ -68,8 +68,8 @@ export async function awardVoaCommission(
 ): Promise<number> {
   const agent = await agentFor(tx, v.customerId);
   if (!agent) return 0;
-  // One fixed amount per order, however many people travel on it.
-  const amount = Math.max(0, settings.agent.voaPerPaxUsd);
+  // A fixed amount per person on the order.
+  const amount = Math.max(0, settings.agent.voaPerPaxUsd) * v.pax;
   if (amount <= 0) return 0;
   await tx
     .insert(schema.agentLedger)
@@ -225,7 +225,7 @@ export async function orderCommissions(agentId: number, rules: AgentRules): Prom
       ledger.filter((l) => l.voaId === v.id),
       { customerId: v.customerId, code: v.code },
       ["konfirmasi", "dokumen", "dp", "otb_terbit"].includes(v.status)
-        ? { currency: "USD", amount: Math.max(0, rules.voaPerPaxUsd) }
+        ? { currency: "USD", amount: Math.max(0, rules.voaPerPaxUsd) * v.pax }
         : null,
     );
   return out;
