@@ -9,7 +9,7 @@ export function fail(message: string): never {
   throw new UserError(message);
 }
 
-function withParam(path: string, key: string, value: string): string {
+export function withParam(path: string, key: string, value: string): string {
   const [base, query = ""] = path.split("?");
   const params = new URLSearchParams(query);
   params.delete("error");

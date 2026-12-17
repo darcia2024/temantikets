@@ -11,7 +11,7 @@ export function SupplierFields({ s }: { s?: Supplier }) {
           name="name"
           required
           defaultValue={s?.name ?? ""}
-          placeholder="Nama konsolidator / agen"
+          placeholder="Nama konsolidator, agen, atau partner VOA"
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -20,10 +20,11 @@ export function SupplierFields({ s }: { s?: Supplier }) {
             <option value="konsolidator">Konsolidator</option>
             <option value="agen">Agen</option>
             <option value="maskapai">Maskapai langsung</option>
+            <option value="partner">Partner VOA (OK to Board)</option>
             <option value="lainnya">Lainnya</option>
           </Select>
         </Field>
-        <Field label="Mata uang deposit">
+        <Field label="Mata uang">
           <Select name="currency" defaultValue={s?.currency ?? "IDR"}>
             <option>IDR</option>
             <option>USD</option>

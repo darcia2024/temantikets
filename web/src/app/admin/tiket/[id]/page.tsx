@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, ne } from "drizzle-orm";
 import { AdminTrackingSection } from "@/components/admin-tracking-section";
 import { ItineraryCard } from "@/components/itinerary-card";
 import { Flash } from "@/components/flash";
@@ -100,6 +100,7 @@ export default async function BookingPage({
       db
         .select({ id: schema.suppliers.id, name: schema.suppliers.name })
         .from(schema.suppliers)
+        .where(ne(schema.suppliers.kind, "partner"))
         .orderBy(asc(schema.suppliers.name)),
     ]);
   if (!customer) notFound();

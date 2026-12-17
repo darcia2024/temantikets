@@ -146,7 +146,14 @@ export default async function StudentVisaPage({
                 : "Belum masuk",
             note: s.submittedAt ? `berkas masuk ${fmtDate(s.submittedAt)}` : undefined,
           },
-          { label: "Biaya", value: fmtMoney(s.priceIdr, "IDR"), note: "sudah termasuk ongkir" },
+          {
+            label: "Biaya",
+            value: fmtMoney(s.priceIdr, "IDR"),
+            note:
+              s.costIdr == null
+                ? "modal belum diisi"
+                : `modal ${fmtMoney(s.costIdr, "IDR")}, untung ${fmtMoney(s.priceIdr - s.costIdr, "IDR")}`,
+          },
           {
             label: "Sisa tagihan",
             value: balance.due === 0 ? "Lunas" : fmtMoney(balance.due, "IDR"),
@@ -537,7 +544,7 @@ export default async function StudentVisaPage({
       </div>
 
       <details className="mt-6 border-t border-ink/15 py-4">
-        <summary className={edit}>Ubah biaya, tanggal, dan catatan</summary>
+        <summary className={edit}>Ubah biaya, modal, tanggal, dan catatan</summary>
         <form
           action={updateStudentOrder.bind(null, id)}
           className="mt-3 space-y-3"
@@ -563,14 +570,24 @@ export default async function StudentVisaPage({
               </Field>
             </div>
           )}
-          <Field label="Biaya (Rp)">
-            <Input
-              name="priceIdr"
-              inputMode="numeric"
-              required
-              defaultValue={s.priceIdr}
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Biaya (Rp)">
+              <Input
+                name="priceIdr"
+                inputMode="numeric"
+                required
+                defaultValue={s.priceIdr}
+              />
+            </Field>
+            <Field label="Modal (Rp)" hint="Hanya terlihat di admin.">
+              <Input
+                name="costIdr"
+                inputMode="numeric"
+                defaultValue={s.costIdr ?? ""}
+                placeholder="Biaya kedutaan, ongkir"
+              />
+            </Field>
+          </div>
           <Field label="Catatan internal">
             <Textarea name="notes" defaultValue={s.notes ?? ""} />
           </Field>

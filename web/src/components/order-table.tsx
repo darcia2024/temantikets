@@ -25,13 +25,11 @@ export function OrderMoney({ line: l }: { line: OrderLine }) {
       ? { label: "Lebih bayar", value: fmtMoney(l.over, l.currency) }
       : { label: "Sisa", value: fmtMoney(l.due, l.currency) },
   ];
-  if (l.kind !== "student") {
-    items.push(
-      { label: "Modal", value: l.costIdr == null ? "belum diisi" : rp(l.costIdr) },
-      { label: "Komisi agen", value: rp(l.commissionIdr) },
-      { label: "Margin", value: l.marginIdr == null ? "-" : rp(l.marginIdr) },
-    );
-  }
+  items.push(
+    { label: "Modal", value: l.costIdr == null ? "belum diisi" : rp(l.costIdr) },
+    { label: "Komisi agen", value: rp(l.commissionIdr) },
+    { label: "Margin", value: l.marginIdr == null ? "-" : rp(l.marginIdr) },
+  );
   return (
     <dl className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-ink/15 py-3 text-sm lg:mb-4 lg:border-b lg:gap-x-5">
       {items.map((i) => (
@@ -130,9 +128,7 @@ export function OrderTable({ lines, showCustomer = true }: { lines: OrderLine[];
                         )}
                       </td>
                       <td className={`${num} pr-0`}>
-                        {l.kind === "student" ? (
-                          <span className="text-ink/60">Tidak dihitung</span>
-                        ) : l.marginIdr == null ? (
+                        {l.marginIdr == null ? (
                           <span className="text-ink/60">Modal belum diisi</span>
                         ) : (
                           <>

@@ -169,6 +169,13 @@
       "when": 1797418192501,
       "tag": "0023_jemput_dari_order",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797466387761,
+      "tag": "0024_operasional_lengkap",
+      "breakpoints": true
     }
   ]
 }

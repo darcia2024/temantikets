@@ -74,7 +74,7 @@ export default async function CustomersPage({
     if (l.marginIdr != null) {
       g.margin += l.marginIdr;
       g.counted += 1;
-    } else if (l.sale && l.status !== "batal" && l.kind !== "student") g.missing += 1;
+    } else if (l.sale && l.status !== "batal") g.missing += 1;
     gain.set(l.customerId, g);
     if (l.status === "batal") continue;
     const c = buys.get(l.customerId) ?? { n: 0, spent: 0, due: 0, last: l.createdAt };
@@ -238,8 +238,7 @@ export default async function CustomersPage({
           <p className="py-3 text-xs text-ink/60">
             {rows.length} customer{rows.length === 100 ? " terbaru" : ""}. Nilai belanja dan keuntungan
             disetarakan ke Rupiah. Keuntungan dihitung seperti di halaman Laba: harga jual dikurangi
-            modal, jemput, komisi, dan potongan poin, hanya dari order yang modalnya sudah diisi. Visa
-            student belum punya modal, jadi belum ikut dihitung.
+            modal, jemput, komisi, dan potongan poin, hanya dari order yang modalnya sudah diisi.
           </p>
         </>
       )}

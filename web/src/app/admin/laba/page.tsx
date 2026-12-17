@@ -68,7 +68,6 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
   const p = profit(lines, spentIdr(costs, rates));
 
   const kinds = (Object.keys(KIND_LABEL) as OrderKind[])
-    .filter((k) => k !== "student")
     .map((k) => ({ label: KIND_LABEL[k], ...profit(lines.filter((l) => l.kind === k), 0) }));
   const best = lines
     .filter((l) => l.marginIdr != null)
@@ -160,7 +159,7 @@ export default async function ProfitPage({ searchParams }: PageProps<"/admin/lab
                 </strong>{" "}
                 karena modalnya belum ada
                 {p.skipped.student > 0 ? `, termasuk ${p.skipped.student} visa student` : ""}. Isi harga modal di
-                halaman tiketnya, atau modal VOA di{" "}
+                halaman tiket atau visa student-nya, atau modal VOA di{" "}
                 <Link href="/admin/kas" className="font-semibold underline underline-offset-4">
                   Kas
                 </Link>

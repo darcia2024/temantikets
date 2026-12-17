@@ -334,6 +334,8 @@ export const voaOrders = pgTable(
     pickupAgentId: fk("pickup_agent_id").references((): AnyPgColumn => customers.id, { onDelete: "set null" }),
     /** Cost per person for this order, when it differs from the default in Kas. Owner only. */
     costUsdPerPax: money("cost_usd_per_pax"),
+    /** Who processes the OK to Board (a supplier of kind "partner"): the cost is owed to them. */
+    partnerId: fk("partner_id").references((): AnyPgColumn => suppliers.id, { onDelete: "set null" }),
     cancelReason: text("cancel_reason"),
     notes: text("notes"),
     payToken: text("pay_token"),
@@ -346,6 +348,7 @@ export const voaOrders = pgTable(
     index("voa_orders_customer_id_idx").on(t.customerId),
     index("voa_orders_booking_id_idx").on(t.bookingId),
     index("voa_orders_arrival_at_idx").on(t.arrivalAt),
+    index("voa_orders_partner_id_idx").on(t.partnerId),
     check("voa_orders_status_check", inList("status", VOA_STATUS)),
     check("voa_orders_pay_plan_check", inList("pay_plan", PAY_PLANS)),
     check(
@@ -390,6 +393,8 @@ export const studentVisas = pgTable(
       .notNull()
       .default("konfirmasi"),
     priceIdr: money("price_idr").notNull(),
+    /** What the visa costs us (embassy fee, agent, courier). Owner only. */
+    costIdr: money("cost_idr"),
     // Papers we checked: passport, legalised tadaruj dirasi, passport-size photo.
     docsPassport: boolean("docs_passport").notNull().default(false),
     docsTadaruj: boolean("docs_tadaruj").notNull().default(false),
@@ -719,6 +724,8 @@ export const agentMissionChecks = pgTable(
     service: text("service").$type<AgentPointSource>().notNull(),
     /** For pickups: the VOA order picked up, when recorded from the order. */
     voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
+    /** For pickups recorded by hand: the fee paid with it, so both go when one is deleted. */
+    ledgerId: fk("ledger_id").references(() => agentLedger.id, { onDelete: "cascade" }),
     /** Jakarta date, YYYY-MM-DD */
     day: date("day").notNull(),
     points: integer("points").notNull(),
@@ -754,6 +761,9 @@ export const pushSubscriptions = pgTable(
   (t) => [uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint)],
 );
 
+/** "partner" = who processes our VOA OK to Board; the balance goes negative as we owe them. */
+export const SUPPLIER_KINDS = ["konsolidator", "agen", "maskapai", "partner", "lainnya"] as const;
+
 export const suppliers = pgTable(
   "suppliers",
   {
@@ -771,7 +781,7 @@ export const suppliers = pgTable(
     uniqueIndex("suppliers_name_key").on(t.name),
     check(
       "suppliers_kind_check",
-      inList("kind", ["konsolidator", "agen", "maskapai", "lainnya"]),
+      inList("kind", SUPPLIER_KINDS),
     ),
     check("suppliers_currency_check", inList("currency", CURRENCIES)),
   ],
@@ -790,6 +800,8 @@ export const supplierLedger = pgTable(
     bookingId: fk("booking_id").references(() => bookings.id, {
       onDelete: "set null",
     }),
+    /** For a VOA partner: the order this charge is for. */
+    voaId: fk("voa_id").references(() => voaOrders.id, { onDelete: "set null" }),
     kind: text("kind").notNull(),
     amount: money("amount").notNull(),
     note: text("note"),
@@ -798,6 +810,10 @@ export const supplierLedger = pgTable(
   (t) => [
     index("supplier_ledger_supplier_id_idx").on(t.supplierId),
     index("supplier_ledger_booking_id_idx").on(t.bookingId),
+    index("supplier_ledger_voa_id_idx").on(t.voaId),
+    uniqueIndex("supplier_ledger_voa_charge_key")
+      .on(t.voaId)
+      .where(sql`kind = 'potong' and voa_id is not null`),
     // A booking is charged against the deposit at most once.
     uniqueIndex("supplier_ledger_booking_charge_key")
       .on(t.bookingId)

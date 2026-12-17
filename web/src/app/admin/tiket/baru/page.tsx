@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { Flash } from "@/components/flash";
 import { getDb, schema } from "@/db";
 import { btn, Card, Empty, Field, PageHeader, Select } from "@/components/ui";
@@ -43,7 +43,7 @@ export default async function NewBookingPage({
   const suppliers = await db
     .select({ id: schema.suppliers.id, name: schema.suppliers.name })
     .from(schema.suppliers)
-    .where(eq(schema.suppliers.active, true))
+    .where(and(eq(schema.suppliers.active, true), ne(schema.suppliers.kind, "partner")))
     .orderBy(asc(schema.suppliers.name));
 
   return (

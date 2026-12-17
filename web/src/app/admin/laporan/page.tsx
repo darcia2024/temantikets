@@ -8,6 +8,8 @@ import { cashIdr, orderLines, totals, type OrderKind, type OrderLine } from "@/l
 import { fmtMoney } from "@/lib/money";
 import { displayWa } from "@/lib/phone";
 import { cancelReasons, monthRange, salesByAirline, shiftMonth, SOLD } from "@/lib/reports";
+import { revenueSeries } from "@/lib/revenue";
+import { RevenueChart } from "@/components/revenue-chart";
 import { getSettings } from "@/lib/settings";
 import { fmtDate } from "@/lib/time";
 import { waLink } from "@/lib/wa";
@@ -110,6 +112,18 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
   const inMonth = (col: PgColumn) => and(gte(col, start), lt(col, end));
 
   const allLines = await orderLines(settings);
+  // Rise and fall per day, week and month, up to today.
+  const allPayments = await db
+    .select({
+      receivedAt: schema.payments.receivedAt,
+      kind: schema.payments.kind,
+      method: schema.payments.method,
+      currency: schema.payments.currency,
+      amount: schema.payments.amount,
+      rates: schema.payments.rates,
+    })
+    .from(schema.payments);
+  const revenue = revenueSeries(allLines, allPayments, settings.rates);
   const lines = allLines.filter((l) => l.createdAt >= start && l.createdAt < end);
   // The chosen month and the five before it.
   const trend = [-5, -4, -3, -2, -1, 0].map((back) => {
@@ -217,7 +231,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         stats={[
           { label: "Penjualan", value: rp(sum.salesIdr), note: `${sum.orders} order`, href: `/admin/order?bulan=${ym}` },
           {
-            label: "Margin tiket + VOA",
+            label: "Margin",
             value: rp(sum.marginIdr),
             note: sum.missingCost ? `${sum.missingCost} order tanpa harga modal` : undefined,
           },
@@ -230,7 +244,9 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
         ]}
       />
 
-      <section>
+      <RevenueChart series={revenue} />
+
+      <section className="mt-12">
         <h2 className="text-lg font-bold lg:text-xl">Penjualan 6 bulan terakhir</h2>
         <ol className="mt-5 grid grid-cols-6 items-end gap-2 sm:gap-5">
           {trend.map((t) => {
@@ -265,7 +281,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
       <ServiceTable lines={lines} />
       <p className="mt-2 text-xs text-ink/60">
         Order dihitung dari tanggal dibuat, uang masuk dari tanggal terima. Modal VOA per orang diisi di halaman
-        Kas. Margin visa student tidak dihitung.
+        Kas, modal visa student di halaman ordernya.
       </p>
 
       <div className="grid xl:grid-cols-2 xl:gap-x-14">
@@ -345,6 +361,40 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/lap
       )}
 
         </div>
+      </div>
+
+      <SectionTitle>Unduh data</SectionTitle>
+      <p className="max-w-prose text-sm text-ink/70">
+        File CSV untuk cadangan atau pembukuan, bisa dibuka di Excel atau Google Sheets. Tanpa nomor paspor.
+      </p>
+      <div className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+        {(
+          [
+            ["order", "Order", "tagihan, modal, komisi, dan keuntungan"],
+            ["pembayaran", "Pembayaran", "uang masuk dan refund"],
+            ["customer", "Customer", "kontak, belanja, dan keuntungan"],
+            ["biaya", "Biaya operasional", "dari halaman Laba"],
+          ] as const
+        ).map(([jenis, label, note]) => (
+          <p key={jenis} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ink/10 py-3">
+            <span>
+              <span className="block font-semibold">{label}</span>
+              <span className="block text-xs text-ink/65">{note}</span>
+            </span>
+            <span className="flex gap-4">
+              <a
+                href={`/admin/unduh/${jenis}?bulan=${ym}`}
+                download
+                className="font-semibold text-brand-700 underline underline-offset-4"
+              >
+                <span className="capitalize">{monthLabel}</span>
+              </a>
+              <a href={`/admin/unduh/${jenis}`} download className="font-semibold text-brand-700 underline underline-offset-4">
+                Semua
+              </a>
+            </span>
+          </p>
+        ))}
       </div>
 
       <SectionTitle>Belum repeat order lebih dari 12 bulan</SectionTitle>

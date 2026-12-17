@@ -3,13 +3,13 @@
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
-import { audit, fail, guard } from "@/lib/action";
+import { audit, fail, guard, withParam } from "@/lib/action";
 import { agentBalance } from "@/lib/agents";
 import { requireOwner } from "@/lib/auth";
 import { bool, str } from "@/lib/form";
 import { AGENT_MISSION_SERVICES, type AgentMissionService } from "@/db/schema";
 import { saveUploads } from "@/lib/files";
-import { recordPickup } from "@/lib/agent-missions";
+import { deleteAgentEntry, deletePickupPoints, recordPickup } from "@/lib/agent-missions";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { createLoginLink, ensureReferralCode } from "@/lib/member";
 import { awardMission } from "@/lib/missions";
@@ -390,4 +390,35 @@ export async function recordAgentPickup(agentId: number, formData: FormData) {
     },
     "Jemput tercatat: fee masuk saldo komisi, poin masuk level.",
   );
+}
+const dropped = (levels: number[]) =>
+  levels.length ? ` Bonus Level ${levels.join(", ")} ditarik karena poinnya tidak cukup lagi.` : "";
+
+/** Delete a payout, correction or hand-recorded pickup that was entered by mistake. */
+export async function deleteAgentLedger(agentId: number, ledgerId: number) {
+  await requireOwner();
+  await guard(BACK, async () => {
+    const rules = (await getSettings()).agentMissions;
+    const res = await deleteAgentEntry(agentId, ledgerId, rules);
+    if (!res) fail("Catatan ini tidak bisa dihapus. Komisi, bonus level, dan jemput dari order ikut ordernya.");
+    await audit("customer", agentId, "agent:hapus_catatan", res.entry, { droppedLevels: res.droppedLevels });
+    revalidatePath(BACK);
+    revalidatePath("/akun/agen");
+    revalidatePath("/admin");
+    return withParam(BACK, "ok", `Catatan dihapus, saldo agen ikut kembali.${dropped(res.droppedLevels)}`);
+  });
+}
+
+/** Delete pickup points recorded by hand without a fee. */
+export async function deleteAgentPickupPoints(agentId: number, checkId: number) {
+  await requireOwner();
+  await guard(BACK, async () => {
+    const rules = (await getSettings()).agentMissions;
+    const res = await deletePickupPoints(agentId, checkId, rules);
+    if (!res) fail("Poin ini tidak bisa dihapus.");
+    await audit("customer", agentId, "agent:hapus_poin_jemput", res.check, { droppedLevels: res.droppedLevels });
+    revalidatePath(BACK);
+    revalidatePath("/akun/agen");
+    return withParam(BACK, "ok", `Poin jemput dihapus.${dropped(res.droppedLevels)}`);
+  });
 }

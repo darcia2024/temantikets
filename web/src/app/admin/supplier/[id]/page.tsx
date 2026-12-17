@@ -42,12 +42,13 @@ export default async function SupplierPage({
   if (!s) notFound();
   const [ledger, balances] = await Promise.all([
     db
-      .select({ l: schema.supplierLedger, code: schema.bookings.code })
+      .select({ l: schema.supplierLedger, code: schema.bookings.code, voaCode: schema.voaOrders.code })
       .from(schema.supplierLedger)
       .leftJoin(
         schema.bookings,
         eq(schema.bookings.id, schema.supplierLedger.bookingId),
       )
+      .leftJoin(schema.voaOrders, eq(schema.voaOrders.id, schema.supplierLedger.voaId))
       .where(eq(schema.supplierLedger.supplierId, id))
       .orderBy(desc(schema.supplierLedger.createdAt))
       .limit(200),
@@ -62,6 +63,10 @@ export default async function SupplierPage({
     .where(eq(schema.supplierLedger.supplierId, id))
     .groupBy(schema.supplierLedger.kind);
   const sumOf = (k: string) => Number(sums.find((r) => r.kind === k)?.total ?? 0);
+  // A VOA partner is paid after the work: the balance is what we owe them.
+  const partner = s.kind === "partner";
+  const owe = Math.max(0, -bal);
+  const label = (k: string) => (partner ? ({ potong: "Order VOA", topup: "Bayar" } as Record<string, string>)[k] : undefined) ?? kindLabel[k] ?? k;
 
   return (
     <>
@@ -69,17 +74,31 @@ export default async function SupplierPage({
         title={s.name}
         back="/admin/supplier"
         note={
-          low
-            ? `Saldo di bawah batas ${fmtMoney(s.lowBalance, s.currency)}. Saatnya top up.`
-            : s.active
-              ? "Saldo aman."
-              : "Supplier ini nonaktif."
+          partner
+            ? owe > 0
+              ? `Belum dibayar ke ${s.name}: ${fmtMoney(owe, s.currency)}.`
+              : bal > 0
+                ? `Lebih bayar ${fmtMoney(bal, s.currency)}, jadi titipan untuk order berikutnya.`
+                : "Semua order sudah dibayar."
+            : low
+              ? `Saldo di bawah batas ${fmtMoney(s.lowBalance, s.currency)}. Saatnya top up.`
+              : s.active
+                ? "Saldo aman."
+                : "Supplier ini nonaktif."
         }
-        stats={[
-          { label: "Saldo deposit", value: fmtMoney(bal, s.currency) },
-          { label: "Total top up", value: fmtMoney(sumOf("topup"), s.currency) },
-          { label: "Terpakai untuk issued", value: fmtMoney(Math.abs(sumOf("potong")), s.currency) },
-        ]}
+        stats={
+          partner
+            ? [
+                { label: "Belum dibayar", value: fmtMoney(owe, s.currency) },
+                { label: "Total order VOA", value: fmtMoney(Math.abs(sumOf("potong")), s.currency) },
+                { label: "Sudah dibayar", value: fmtMoney(sumOf("topup"), s.currency) },
+              ]
+            : [
+                { label: "Saldo deposit", value: fmtMoney(bal, s.currency) },
+                { label: "Total top up", value: fmtMoney(sumOf("topup"), s.currency) },
+                { label: "Terpakai untuk issued", value: fmtMoney(Math.abs(sumOf("potong")), s.currency) },
+              ]
+        }
       />
       <Flash sp={sp} />
       <DetailColumns
@@ -90,20 +109,25 @@ export default async function SupplierPage({
         <Empty>Belum ada mutasi.</Empty>
       ) : (
         <Card className="divide-y divide-ink/15 p-0">
-          {ledger.map(({ l, code }) => (
+          {ledger.map(({ l, code, voaCode }) => (
             <div
               key={l.id}
               className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
             >
               <div className="min-w-0">
                 <p className="font-medium">
-                  {kindLabel[l.kind] ?? l.kind}{" "}
+                  {label(l.kind)}{" "}
                   {l.bookingId && code && (
                     <Link
                       href={`/admin/tiket/${l.bookingId}`}
                       className="text-brand-700 underline"
                     >
                       {code}
+                    </Link>
+                  )}
+                  {l.voaId && voaCode && (
+                    <Link href={`/admin/voa/${l.voaId}`} className="text-brand-700 underline">
+                      {voaCode}
                     </Link>
                   )}
                 </p>
@@ -128,12 +152,20 @@ export default async function SupplierPage({
         side={
           <>
       <section className="rounded-2xl !bg-brand-50 !p-5">
-        <h2 className="mb-4 text-lg font-bold">Catat top up atau koreksi</h2>
+        <h2 className="mb-4 text-lg font-bold">
+          {partner ? "Catat pembayaran ke partner" : "Catat top up atau koreksi"}
+        </h2>
+        {partner && (
+          <p className="-mt-2 mb-4 text-sm text-ink/70">
+            Tiap order VOA yang mulai diproses otomatis tercatat sebagai utang: modal per orang dikali jumlah
+            orang. Catat di sini setiap kali lo transfer ke partner.
+          </p>
+        )}
         <form action={addLedgerEntry.bind(null, id)} className="space-y-3">
           <div className="grid grid-cols-2 gap-3 [&>:last-child]:col-span-2">
             <Field label="Jenis">
               <Select name="kind" defaultValue="topup">
-                <option value="topup">Top up</option>
+                <option value="topup">{partner ? "Bayar" : "Top up"}</option>
                 <option value="koreksi">Koreksi</option>
               </Select>
             </Field>

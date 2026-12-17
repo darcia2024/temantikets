@@ -182,7 +182,6 @@ export default async function CustomerPage({
                       {l.marginIdr < 0 ? "Rugi" : "Untung"} {fmtMoney(Math.abs(l.marginIdr), "IDR")}
                     </span>
                   ) : (
-                    l.kind !== "student" &&
                     l.sale && <span className="block">Modal belum diisi</span>
                   )}
                 </span>

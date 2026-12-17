@@ -279,6 +279,8 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
   }
   for (const { o, customer, student } of students) {
     const cancelled = o.status === "batal";
+    const m = money("IDR", o.priceIdr, payS.get(o.id) ?? [], cancelled);
+    const costIdr = cancelled || o.costIdr == null ? null : o.costIdr;
     lines.push({
       kind: "student",
       id: o.id,
@@ -290,11 +292,11 @@ export async function orderLines(settings: Settings, filter: OrderFilter = {}, r
       status: o.status,
       createdAt: o.createdAt,
       sale: !cancelled,
-      costIdr: null,
+      costIdr,
       pickupIdr: 0,
       commissionIdr: 0,
-      marginIdr: null,
-      ...money("IDR", o.priceIdr, payS.get(o.id) ?? [], cancelled),
+      marginIdr: costIdr == null ? null : m.totalIdr - costIdr - m.discountIdr,
+      ...m,
     });
   }
   return lines.sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
@@ -315,7 +317,7 @@ export function totals(lines: OrderLine[]) {
     marginIdr: sum(withMargin, (l) => l.marginIdr ?? 0),
     owedIdr: sum(lines.filter(isOwed), (l) => l.dueIdr),
     owedOrders: lines.filter(isOwed).length,
-    missingCost: sales.filter((l) => l.kind !== "student" && l.costIdr == null).length,
+    missingCost: sales.filter((l) => l.costIdr == null).length,
   };
 }
 

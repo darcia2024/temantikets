@@ -342,7 +342,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/admin">) {
   const unpaidAgents = activeAgents
     .map((a) => ({ ...a, bal: agentOwed.get(a.id) ?? { IDR: 0, USD: 0 } }))
     .filter((a) => a.bal.IDR >= 100_000 || a.bal.USD > 0);
-  const noCost = lines.filter((l) => l.sale && l.costIdr == null && l.kind !== "student");
+  const noCost = lines.filter((l) => l.sale && l.costIdr == null);
   const lowSuppliers = suppliers.filter(
     (s) => s.lowBalance != null && (balances.get(s.id) ?? 0) < s.lowBalance,
   );

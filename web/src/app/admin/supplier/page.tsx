@@ -26,7 +26,13 @@ export default async function SuppliersPage({
   const isLow = (s: (typeof rows)[number]) =>
     s.active && s.lowBalance != null && (balances.get(s.id) ?? 0) < s.lowBalance;
   const low = rows.filter(isLow);
-  const totalIdr = rows.reduce(
+  const partners = rows.filter((s) => s.kind === "partner");
+  const deposits = rows.filter((s) => s.kind !== "partner");
+  const owedIdr = partners.reduce(
+    (n, s) => n + Math.round(convert(Math.max(0, -(balances.get(s.id) ?? 0)), s.currency, "IDR", settings.rates)),
+    0,
+  );
+  const totalIdr = deposits.reduce(
     (n, s) => n + Math.round(convert(balances.get(s.id) ?? 0, s.currency, "IDR", settings.rates)),
     0,
   );
@@ -46,6 +52,9 @@ export default async function SuppliersPage({
           { label: "Total deposit", value: fmtMoney(totalIdr, "IDR"), note: "setara Rupiah" },
           { label: "Supplier aktif", value: String(rows.filter((s) => s.active).length) },
           { label: "Saldo menipis", value: String(low.length) },
+          ...(partners.length
+            ? [{ label: "Utang ke partner VOA", value: fmtMoney(owedIdr, "IDR"), note: "setara Rupiah" }]
+            : []),
         ]}
       />
       <Flash sp={sp} />
@@ -70,13 +79,18 @@ export default async function SuppliersPage({
                       <Monogram name={s.name} />
                       <span className="min-w-0">
                         <span className="block truncate text-base font-semibold">{s.name}</span>
-                        <span className="block text-sm capitalize text-ink/70">
-                          {s.kind}
+                        <span className="block text-sm text-ink/70">
+                          {s.kind === "partner" ? "Partner VOA" : s.kind.charAt(0).toUpperCase() + s.kind.slice(1)}
                           {!s.active && ", nonaktif"}
                         </span>
                       </span>
                       <span className="text-right tabular-nums">
-                        <span className="block text-lg font-bold">{fmtMoney(bal, s.currency)}</span>
+                        <span className="block text-lg font-bold">
+                          {s.kind === "partner" ? fmtMoney(Math.max(0, -bal), s.currency) : fmtMoney(bal, s.currency)}
+                        </span>
+                        {s.kind === "partner" && (
+                          <span className="block text-xs text-ink/65">{bal < 0 ? "belum dibayar" : "lunas"}</span>
+                        )}
                         {s.lowBalance != null && (
                           <span
                             className={`block text-xs ${isLow(s) ? "font-semibold text-brand-700" : "text-ink/65"}`}
@@ -93,7 +107,8 @@ export default async function SuppliersPage({
           )}
           <p className="mt-4 max-w-prose text-sm text-ink/70">
             Deposit terpotong harga modal sendiri saat booking dengan supplier ini ditandai Issued. Biaya
-            reschedule dan refund ikut tercatat dari halaman booking.
+            reschedule dan refund ikut tercatat dari halaman booking. Partner VOA kebalikannya: tiap order VOA
+            yang mulai diproses jadi utang ke partner, lalu lo catat pembayarannya di halaman partner itu.
           </p>
         </section>
         <section className="rounded-2xl bg-brand-50 p-5">

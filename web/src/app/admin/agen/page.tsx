@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { count, desc, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { Flash } from "@/components/flash";
 import { SubmitButton } from "@/components/submit-button";
 import { DetailColumns, Monogram, RowGroup } from "@/components/admin-list";
@@ -15,13 +15,23 @@ import {
   WaButton,
 } from "@/components/ui";
 import { getDb, schema } from "@/db";
-import { agentBalances, fmtCommission } from "@/lib/agents";
+import { agentBalances, agentKindLabel, fmtCommission } from "@/lib/agents";
 import { displayWa } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { appUrl, waLink } from "@/lib/wa";
-import { checksOn, levelInfo, missionLabel, missionPoints, MISSION_SERVICES } from "@/lib/agent-missions";
-import { todayWib } from "@/lib/time";
-import { addAgent, approveAgent, recordAgentPayout, recordAgentPickup, savePoster, saveMissionRules, setAgentStatus } from "./actions";
+import { checksOn, isDeletableEntry, levelInfo, missionLabel, missionPoints, MISSION_SERVICES } from "@/lib/agent-missions";
+import { fmtDate, todayWib } from "@/lib/time";
+import {
+  addAgent,
+  approveAgent,
+  deleteAgentLedger,
+  deleteAgentPickupPoints,
+  recordAgentPayout,
+  recordAgentPickup,
+  savePoster,
+  saveMissionRules,
+  setAgentStatus,
+} from "./actions";
 
 export const metadata = { title: "Agen" };
 
@@ -60,6 +70,33 @@ export default async function AgentsPage({
   const ticked = new Map<number, string[]>();
   for (const c of todayChecks) ticked.set(c.agentId, [...(ticked.get(c.agentId) ?? []), missionLabel[c.service]]);
   const activeToday = active.filter((a) => ticked.has(a.id)).length;
+  // Recent money and pickup points per agent, so a wrong entry can be found and deleted.
+  const ids = active.map((a) => a.id);
+  const [ledgerRows, loosePoints] = ids.length
+    ? await Promise.all([
+        db
+          .select({ l: schema.agentLedger, voa: schema.voaOrders.code, booking: schema.bookings.code })
+          .from(schema.agentLedger)
+          .leftJoin(schema.voaOrders, eq(schema.voaOrders.id, schema.agentLedger.voaId))
+          .leftJoin(schema.bookings, eq(schema.bookings.id, schema.agentLedger.bookingId))
+          .where(inArray(schema.agentLedger.agentId, ids))
+          .orderBy(desc(schema.agentLedger.createdAt), desc(schema.agentLedger.id)),
+        db
+          .select()
+          .from(schema.agentMissionChecks)
+          .where(
+            and(
+              inArray(schema.agentMissionChecks.agentId, ids),
+              eq(schema.agentMissionChecks.service, "jemput"),
+              isNull(schema.agentMissionChecks.voaId),
+              isNull(schema.agentMissionChecks.ledgerId),
+            ),
+          )
+          .orderBy(desc(schema.agentMissionChecks.day)),
+      ])
+    : [[], []];
+  const historyOf = (id: number) => ledgerRows.filter((r) => r.l.agentId === id).slice(0, 20);
+  const pointsOf = (id: number) => loosePoints.filter((c) => c.agentId === id);
   const edit = "cursor-pointer text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4";
 
 
@@ -237,6 +274,66 @@ export default async function AgentsPage({
                             </Field>
                             <SubmitButton variant="secondary">Simpan jemput</SubmitButton>
                           </form>
+                        </details>
+                        <details className="max-lg:basis-full lg:open:basis-full">
+                          <summary className={edit}>Riwayat dan koreksi</summary>
+                          {historyOf(a.id).length === 0 && pointsOf(a.id).length === 0 ? (
+                            <p className="mt-3 text-sm text-ink/70">Belum ada catatan saldo.</p>
+                          ) : (
+                            <ul className="mt-3 divide-y divide-ink/10 text-sm">
+                              {historyOf(a.id).map(({ l, voa, booking }) => (
+                                <li key={`l${l.id}`} className="flex items-center justify-between gap-4 py-2.5">
+                                  <span className="min-w-0">
+                                    <span className="block font-semibold">
+                                      {agentKindLabel[l.kind] ?? l.kind}
+                                      {(voa ?? booking) && ` ${voa ?? booking}`}
+                                    </span>
+                                    <span className="block truncate text-xs text-ink/65">
+                                      {fmtDate(l.createdAt)}
+                                      {l.note && ` · ${l.note}`}
+                                    </span>
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-3">
+                                    <span className="font-semibold tabular-nums">
+                                      {l.amount > 0 ? "+" : "−"}
+                                      {fmtCommission(Math.abs(l.amount), l.currency)}
+                                    </span>
+                                    {isDeletableEntry(l) && (
+                                      <form action={deleteAgentLedger.bind(null, a.id, l.id)}>
+                                        <SubmitButton
+                                          variant="secondary"
+                                          confirm={`Hapus catatan ${agentKindLabel[l.kind] ?? l.kind} ${fmtCommission(Math.abs(l.amount), l.currency)}?${l.kind === "jemput" ? " Poin jemputnya ikut terhapus." : ""}`}
+                                        >
+                                          Hapus
+                                        </SubmitButton>
+                                      </form>
+                                    )}
+                                  </span>
+                                </li>
+                              ))}
+                              {pointsOf(a.id).map((c) => (
+                                <li key={`c${c.id}`} className="flex items-center justify-between gap-4 py-2.5">
+                                  <span className="min-w-0">
+                                    <span className="block font-semibold">Poin jemput tanpa fee</span>
+                                    <span className="block text-xs text-ink/65">{c.day}</span>
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-3">
+                                    <span className="font-semibold tabular-nums">+{c.points} poin</span>
+                                    <form action={deleteAgentPickupPoints.bind(null, a.id, c.id)}>
+                                      <SubmitButton variant="secondary" confirm={`Hapus ${c.points} poin jemput tanggal ${c.day}?`}>
+                                        Hapus
+                                      </SubmitButton>
+                                    </form>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          <p className="mt-2 text-xs text-ink/65">
+                            Yang bisa dihapus: pencairan, koreksi, dan jemput yang dicatat manual. Komisi, bonus level,
+                            dan jemput dari order VOA ikut ordernya. Kalau poin jemput dihapus dan level agen turun,
+                            bonus level itu ikut ditarik.
+                          </p>
                         </details>
                       </div>
                     </li>

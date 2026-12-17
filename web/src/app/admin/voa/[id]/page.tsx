@@ -51,7 +51,7 @@ import {
   setVoaMandub,
   setVoaPassengers,
   setVoaPayPlan,
-  setVoaPickup, setVoaCost,
+  setVoaPickup, setVoaCost, setVoaPartner,
   setVoaStatus,
   updateVoa,
   uploadVoaFiles,
@@ -85,7 +85,7 @@ export default async function VoaPage({
     where: eq(schema.voaOrders.id, id),
   });
   if (!v) notFound();
-  const [customer, linked, allPax, fileRows, settings, agents] = await Promise.all([
+  const [customer, linked, allPax, fileRows, settings, agents, partners, charge] = await Promise.all([
     db.query.customers.findFirst({
       where: eq(schema.customers.id, v.customerId),
     }),
@@ -113,7 +113,16 @@ export default async function VoaPage({
       .from(schema.customers)
       .where(eq(schema.customers.agentStatus, "aktif"))
       .orderBy(schema.customers.name),
+    db
+      .select({ id: schema.suppliers.id, name: schema.suppliers.name, currency: schema.suppliers.currency })
+      .from(schema.suppliers)
+      .where(eq(schema.suppliers.kind, "partner"))
+      .orderBy(schema.suppliers.name),
+    db.query.supplierLedger.findFirst({
+      where: and(eq(schema.supplierLedger.voaId, id), eq(schema.supplierLedger.kind, "potong")),
+    }),
   ]);
+  const partner = partners.find((p) => p.id === v.partnerId);
   const pickupAgent = agents.find((a) => a.id === v.pickupAgentId);
   if (!customer) notFound();
   const balance = await orderBalance({ voaId: id }, settings);
@@ -694,6 +703,47 @@ export default async function VoaPage({
             </form>
           </details>
         )}
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2 font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4">
+            Partner OK to Board{partner ? `: ${partner.name}` : ""}
+            {charge && partner ? `, utang ${fmtMoney(Math.abs(charge.amount), partner.currency)}` : ""}
+          </summary>
+          {partners.length === 0 ? (
+            <p className="mt-2 text-ink/70">
+              Belum ada partner VOA. Tambahkan di{" "}
+              <Link href="/admin/supplier" className="font-semibold underline underline-offset-4">
+                Supplier
+              </Link>{" "}
+              dengan jenis Partner VOA, misalnya Hassan.
+            </p>
+          ) : (
+            <form action={setVoaPartner.bind(null, id)} className="mt-2 space-y-3">
+              <Field label="Yang mengurus OK to Board">
+                <Select name="partnerId" defaultValue={v.partnerId ?? ""}>
+                  <option value="">Belum dipilih</option>
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <SubmitButton variant="secondary">Simpan partner</SubmitButton>
+              <p className="text-xs text-ink/65">
+                Begitu order mulai diproses (DP masuk), modal order ini tercatat sebagai utang ke partner. Kalau
+                order batal sebelum OK to Board terbit, utangnya ikut hilang.
+              </p>
+              {partner && (
+                <Link
+                  href={`/admin/supplier/${partner.id}`}
+                  className="inline-block font-semibold text-brand-700 underline underline-offset-4"
+                >
+                  Lihat utang ke {partner.name}
+                </Link>
+              )}
+            </form>
+          )}
+        </details>
       <a
         className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline decoration-brand-300 decoration-2 underline-offset-4 sm:hidden"
         href={`/lacak/${v.code}`}

@@ -133,14 +133,17 @@ export async function recordPickup(
   const db = await getDb();
   return db.transaction(async (tx) => {
     const label = `Jemput tamu ${input.day}${input.note ? ` · ${input.note}` : ""}`;
-    if (input.feeIdr > 0)
-      await tx
-        .insert(schema.agentLedger)
-        .values({ agentId, kind: "jemput", currency: "IDR", amount: input.feeIdr, note: label });
+    const [fee] =
+      input.feeIdr > 0
+        ? await tx
+            .insert(schema.agentLedger)
+            .values({ agentId, kind: "jemput", currency: "IDR", amount: input.feeIdr, note: label })
+            .returning({ id: schema.agentLedger.id })
+        : [];
     if (input.points > 0)
       await tx
         .insert(schema.agentMissionChecks)
-        .values({ agentId, service: "jemput", day: input.day, points: input.points });
+        .values({ agentId, service: "jemput", day: input.day, points: input.points, ledgerId: fee?.id ?? null });
     return { newLevels: await payLevels(tx, agentId, rules) };
   });
 }
@@ -174,5 +177,73 @@ export async function syncVoaPickup(voaId: number, rules: AgentMissionRules): Pr
         voaId,
       });
     return { agentId, newLevels: await payLevels(tx, agentId, rules) };
+  });
+}
+/** Take back the bonus of every level the agent no longer reaches. Returns the levels taken back. */
+async function dropLevels(tx: Tx, agentId: number, rules: AgentMissionRules): Promise<number[]> {
+  const [sum] = await tx
+    .select({ total: sql<string>`sum(${schema.agentMissionChecks.points})` })
+    .from(schema.agentMissionChecks)
+    .where(eq(schema.agentMissionChecks.agentId, agentId));
+  const { level } = levelInfo(Number(sum?.total ?? 0), rules);
+  const gone = await tx
+    .delete(schema.agentLedger)
+    .where(
+      and(
+        eq(schema.agentLedger.agentId, agentId),
+        eq(schema.agentLedger.kind, "level"),
+        sql`${schema.agentLedger.level} > ${level}`,
+      ),
+    )
+    .returning({ level: schema.agentLedger.level });
+  return gone.map((g) => g.level ?? 0).sort((a, b) => a - b);
+}
+
+/** Entries the owner may delete by hand. Commissions, level bonuses and order pickups follow their orders. */
+export const isDeletableEntry = (e: { kind: string; voaId: number | null }) =>
+  e.kind === "cair" || e.kind === "koreksi" || (e.kind === "jemput" && e.voaId == null);
+
+/**
+ * Delete a payout, correction or hand-recorded pickup fee. A pickup takes its points with it,
+ * and any level bonus no longer reached is taken back.
+ */
+export async function deleteAgentEntry(
+  agentId: number,
+  ledgerId: number,
+  rules: AgentMissionRules,
+): Promise<{ entry: typeof schema.agentLedger.$inferSelect; droppedLevels: number[] } | null> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [entry] = await tx
+      .select()
+      .from(schema.agentLedger)
+      .where(and(eq(schema.agentLedger.id, ledgerId), eq(schema.agentLedger.agentId, agentId)));
+    if (!entry || !isDeletableEntry(entry)) return null;
+    await tx.delete(schema.agentLedger).where(eq(schema.agentLedger.id, ledgerId));
+    return { entry, droppedLevels: entry.kind === "jemput" ? await dropLevels(tx, agentId, rules) : [] };
+  });
+}
+
+/** Delete pickup points recorded by hand without a fee. */
+export async function deletePickupPoints(
+  agentId: number,
+  checkId: number,
+  rules: AgentMissionRules,
+): Promise<{ check: typeof schema.agentMissionChecks.$inferSelect; droppedLevels: number[] } | null> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [check] = await tx
+      .delete(schema.agentMissionChecks)
+      .where(
+        and(
+          eq(schema.agentMissionChecks.id, checkId),
+          eq(schema.agentMissionChecks.agentId, agentId),
+          eq(schema.agentMissionChecks.service, "jemput"),
+          sql`${schema.agentMissionChecks.voaId} is null`,
+        ),
+      )
+      .returning();
+    if (!check) return null;
+    return { check, droppedLevels: await dropLevels(tx, agentId, rules) };
   });
 }

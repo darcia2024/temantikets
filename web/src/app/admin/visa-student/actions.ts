@@ -362,6 +362,8 @@ export async function updateStudentOrder(id: number, formData: FormData) {
       const s = await load(id);
       const priceIdr = parseAmount(formData.get("priceIdr"));
       if (!priceIdr || priceIdr <= 0) fail("Harga harus lebih dari 0.");
+      const costIdr = parseAmount(formData.get("costIdr"));
+      if (costIdr != null && costIdr < 0) fail("Modal tidak boleh minus.");
       // Corrections only: these fields exist once the step that fills them is done.
       const day = s.submittedAt ? str(formData, "submittedOn") : null;
       if (day) {
@@ -373,6 +375,7 @@ export async function updateStudentOrder(id: number, formData: FormData) {
         .update(schema.studentVisas)
         .set({
           priceIdr,
+          costIdr,
           notes: str(formData, "notes"),
           ...(day ? { submittedAt: localToUtc(`${day}T09:00`, TZ_WIB) } : {}),
           ...(s.trackingNo

@@ -3,7 +3,7 @@
 import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
-import { CURRENCIES, type Currency } from "@/db/schema";
+import { CURRENCIES, SUPPLIER_KINDS, type Currency } from "@/db/schema";
 import { audit, fail, guard } from "@/lib/action";
 import { requireOwner } from "@/lib/auth";
 import { reqStr, str } from "@/lib/form";
@@ -13,7 +13,7 @@ function supplierFields(formData: FormData) {
   const currency = (str(formData, "currency") ?? "IDR") as Currency;
   if (!CURRENCIES.includes(currency)) fail("Mata uang tidak valid.");
   const kind = str(formData, "kind") ?? "konsolidator";
-  if (!["konsolidator", "agen", "maskapai", "lainnya"].includes(kind))
+  if (!(SUPPLIER_KINDS as readonly string[]).includes(kind))
     fail("Jenis supplier tidak valid.");
   const lowBalance = parseAmount(formData.get("lowBalance"));
   if (lowBalance != null && lowBalance < 0)
@@ -124,7 +124,7 @@ export async function addLedgerEntry(supplierId: number, formData: FormData) {
       revalidatePath(back);
       revalidatePath("/admin/supplier");
     },
-    "Mutasi deposit dicatat.",
+    "Mutasi dicatat.",
   );
 }
 

@@ -26,6 +26,13 @@ import {
 } from "@/lib/status";
 import { localToUtc, TZ_CAIRO, utcToLocalInput } from "@/lib/time";
 import { syncVoaPickup } from "@/lib/agent-missions";
+import { syncVoaCharge } from "@/lib/suppliers";
+
+/** Where the partner balance shows. */
+function refreshPartner() {
+  revalidatePath("/admin/supplier");
+  revalidatePath("/admin/supplier/[id]", "page");
+}
 import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
 
 async function voaFields(formData: FormData) {
@@ -92,6 +99,11 @@ export async function createVoa(formData: FormData) {
     const { noticeDays } = (await getSettings()).business;
     if (fields.arrivalAt && !isVisaSubmissionTimely(fields.arrivalAt, new Date(), noticeDays))
       fail(visaSubmissionRule(noticeDays));
+    // With a single active VOA partner, new orders go to them.
+    const partners = await db
+      .select({ id: schema.suppliers.id })
+      .from(schema.suppliers)
+      .where(and(eq(schema.suppliers.kind, "partner"), eq(schema.suppliers.active, true)));
     const v = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.voaOrders)
@@ -101,6 +113,7 @@ export async function createVoa(formData: FormData) {
           code: await nextCode(tx, "VOA"),
           customerId,
           bookingId,
+          partnerId: partners.length === 1 ? partners[0].id : null,
         })
         .returning();
       if (passengerIds.length) {
@@ -149,6 +162,10 @@ export async function updateVoa(id: number, formData: FormData) {
         .where(eq(schema.voaOrders.id, id))
         .returning();
       await audit("voa", id, "update", before, after);
+      if (after.pax !== before.pax) {
+        await syncVoaCharge(db, id, await getSettings());
+        refreshPartner();
+      }
       revalidatePath(back);
     },
     "Detail order disimpan.",
@@ -259,10 +276,34 @@ export async function setVoaCost(id: number, formData: FormData) {
       .set({ costUsdPerPax: cost, updatedAt: new Date() })
       .where(eq(schema.voaOrders.id, id));
     await audit("voa", id, "cost", { costUsdPerPax: v.costUsdPerPax }, { costUsdPerPax: cost });
+    await syncVoaCharge(db, id, await getSettings());
+    refreshPartner();
     revalidatePath(back);
     revalidatePath("/admin/laba");
     revalidatePath("/admin/order");
     return `${back}?ok=${encodeURIComponent(cost == null ? "Modal order ini ikut modal bawaan di Kas." : "Modal order ini disimpan.")}`;
+  });
+}
+
+/** Who processes this order's OK to Board. The cost is owed to them once work starts. */
+export async function setVoaPartner(id: number, formData: FormData) {
+  await requireOwner();
+  const back = `/admin/voa/${id}`;
+  await guard(back, async () => {
+    const db = await getDb();
+    const v = await db.query.voaOrders.findFirst({ where: eq(schema.voaOrders.id, id) });
+    if (!v) fail("Order tidak ditemukan.");
+    const partnerId = Number(str(formData, "partnerId")) || null;
+    if (partnerId) {
+      const p = await db.query.suppliers.findFirst({ where: eq(schema.suppliers.id, partnerId) });
+      if (!p || p.kind !== "partner") fail("Pilih partner VOA dari daftar.");
+    }
+    await db.update(schema.voaOrders).set({ partnerId, updatedAt: new Date() }).where(eq(schema.voaOrders.id, id));
+    const note = await syncVoaCharge(db, id, await getSettings());
+    await audit("voa", id, "partner", { partnerId: v.partnerId }, { partnerId });
+    refreshPartner();
+    revalidatePath(back);
+    return `${back}?ok=${encodeURIComponent(note ?? (partnerId ? "Partner disimpan." : "Partner dikosongkan."))}`;
   });
 }
 
@@ -354,6 +395,8 @@ export async function setVoaStatus(id: number, formData: FormData) {
       });
     if ((to === "batal") !== (v.status === "batal") && v.pickupAgentId)
       await syncVoaPickup(id, settings.agentMissions);
+    const costNote = await syncVoaCharge(db, id, settings);
+    refreshPartner();
     await audit(
       "voa",
       id,
@@ -363,7 +406,7 @@ export async function setVoaStatus(id: number, formData: FormData) {
     );
     revalidatePath(back);
     revalidatePath("/admin");
-    return `${back}?ok=${encodeURIComponent(`Status jadi ${voaMeta(after).label}.`)}`;
+    return `${back}?ok=${encodeURIComponent(`Status jadi ${voaMeta(after).label}.${costNote ? ` ${costNote}` : ""}`)}`;
   });
 }
 
