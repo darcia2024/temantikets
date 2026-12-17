@@ -135,7 +135,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
 
   // Orders per customer of this agent (no prices or personal data, just counts).
   const ids = myCustomers.map((c) => c.id);
-  const [bk, vo] = ids.length
+  const [bk, vo, sv] = ids.length
     ? await Promise.all([
         db
           .select({
@@ -165,18 +165,28 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
             ),
           )
           .groupBy(schema.voaOrders.customerId),
+        db
+          .select({
+            id: schema.studentVisas.customerId,
+            n: count(),
+            last: max(schema.studentVisas.createdAt),
+          })
+          .from(schema.studentVisas)
+          .where(and(inArray(schema.studentVisas.customerId, ids), ne(schema.studentVisas.status, "batal")))
+          .groupBy(schema.studentVisas.customerId),
       ])
-    : [[], []];
+    : [[], [], []];
   const orders = new Map<
     number,
-    { tiket: number; voa: number; last: Date | null }
+    { tiket: number; voa: number; student: number; last: Date | null }
   >();
   for (const [rows, kind] of [
     [bk, "tiket"],
     [vo, "voa"],
+    [sv, "student"],
   ] as const) {
     for (const x of rows) {
-      const o = orders.get(x.id) ?? { tiket: 0, voa: 0, last: null };
+      const o = orders.get(x.id) ?? { tiket: 0, voa: 0, student: 0, last: null };
       o[kind] += x.n;
       if (x.last && (!o.last || x.last > o.last)) o.last = x.last;
       orders.set(x.id, o);
@@ -201,7 +211,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
   const peak = Math.max(1, ...buckets.map((b) => b.idr));
   const waiting = [...commissions.values()].filter((c) => c.state === "menunggu");
   const waitingSum = sumCommissions(waiting);
-  const buyers = [...orders.values()].filter((o) => o.tiket + o.voa > 0).length;
+  const buyers = [...orders.values()].filter((o) => o.tiket + o.voa + o.student > 0).length;
   const lv = levelInfo(levelPoints, mr);
   const doneToday = new Set(todayChecks.map((c) => c.service));
   const openToday = mr.enabled ? MISSION_SERVICES.filter((s) => !doneToday.has(s)).length : 0;
@@ -457,19 +467,28 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
             <ul className={LIST}>
               {myCustomers.map((c) => {
                 const o = orders.get(c.id);
-                const n = (o?.tiket ?? 0) + (o?.voa ?? 0);
+                const n = (o?.tiket ?? 0) + (o?.voa ?? 0) + (o?.student ?? 0);
                 const mine = [...commissions.values()].filter((x) => x.customerId === c.id);
                 const got = sumCommissions(mine.filter((x) => x.state === "masuk"));
                 const next = sumCommissions(mine.filter((x) => x.state === "menunggu"));
                 return (
-                  <li key={c.id} className={ROW}>
+                  <li key={c.id}>
+                    <Link href={`/akun/agen/order?c=${c.id}`} className={`${ROW} hover:bg-ink/[0.02]`}>
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{c.name}</span>
                       <span className="block text-xs text-ink/65">
                         {n
-                          ? `${o!.tiket} tiket · ${o!.voa} VOA · terakhir ${fmtDate(o!.last)}`
+                          ? [
+                              o!.tiket ? `${o!.tiket} tiket` : null,
+                              o!.voa ? `${o!.voa} VOA` : null,
+                              o!.student ? `${o!.student} visa student` : null,
+                              `terakhir ${fmtDate(o!.last)}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
                           : `Belum order · bergabung ${fmtDate(c.createdAt)}`}
                       </span>
+                      {n > 0 && <span className="block text-xs font-semibold text-brand-700">Lacak order →</span>}
                     </span>
                     <span className="shrink-0 text-right">
                       {(got.IDR > 0 || got.USD > 0) && (
@@ -479,6 +498,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
                         <span className="block text-xs tabular-nums text-ink/65">menunggu {fmtBoth(next)}</span>
                       )}
                     </span>
+                    </Link>
                   </li>
                 );
               })}

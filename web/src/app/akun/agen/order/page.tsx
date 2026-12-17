@@ -7,14 +7,14 @@ import { getDb, schema } from "@/db";
 import { fmtBoth, fmtCommission, orderCommissions, sumCommissions, type OrderCommission } from "@/lib/agents";
 import { getSettings } from "@/lib/settings";
 import { requireMember } from "@/lib/member";
-import { bookingStatusMeta, voaMeta } from "@/lib/status";
+import { bookingStatusMeta, studentVisaStatusMeta, voaMeta } from "@/lib/status";
 import { fmtDate, fmtDateTime, TZ_CAIRO, routeTimeZone } from "@/lib/time";
 import { agentStepsFor } from "@/lib/tracking";
 
 export const metadata = { title: "Tracking order customer" };
 
 type Row = {
-  kind: "tiket" | "voa";
+  kind: "tiket" | "voa" | "student";
   id: number;
   code: string;
   customer: string;
@@ -25,6 +25,8 @@ type Row = {
   canStep: boolean;
   commission?: OrderCommission;
 };
+
+const KIND_NAME = { tiket: "Tiket", voa: "VOA", student: "Visa Student" } as const;
 
 function OrderList({ items }: { items: Row[] }) {
   return (
@@ -38,6 +40,7 @@ function OrderList({ items }: { items: Row[] }) {
             <span className="min-w-0">
               <span className="block font-medium sm:truncate">
                 {r.code}
+                <span className="text-sm font-normal text-ink/60"> ({KIND_NAME[r.kind]})</span>
                 <span className="hidden sm:inline"> · </span>
                 <span className="block truncate text-sm sm:inline sm:text-base">
                   {r.customer}
@@ -74,10 +77,19 @@ function OrderList({ items }: { items: Row[] }) {
 }
 
 /** Every order of the agent's own customers, with the latest tracking update. */
-export default async function AgentOrdersPage() {
+export default async function AgentOrdersPage({ searchParams }: PageProps<"/akun/agen/order">) {
   const me = await requireMember();
   if (me.agentStatus !== "aktif") redirect("/akun/agen");
   const db = await getDb();
+  // ?c=<id>: only that customer's orders (from the Customer tab). Must be one of mine.
+  const cRaw = Number((await searchParams).c);
+  const only = Number.isInteger(cRaw) && cRaw > 0
+    ? await db.query.customers.findFirst({
+        where: and(eq(schema.customers.id, cRaw), eq(schema.customers.referredById, me.id)),
+        columns: { id: true, name: true },
+      })
+    : undefined;
+  const whose = (col: typeof schema.customers.id) => (only ? eq(col, only.id) : undefined);
 
   const lastBooking = db
     .select({
@@ -95,8 +107,16 @@ export default async function AgentOrdersPage() {
     .from(schema.orderUpdates)
     .groupBy(schema.orderUpdates.voaId)
     .as("lv");
+  const lastStudent = db
+    .select({
+      id: schema.orderUpdates.studentVisaId,
+      at: max(schema.orderUpdates.createdAt).as("at"),
+    })
+    .from(schema.orderUpdates)
+    .groupBy(schema.orderUpdates.studentVisaId)
+    .as("ls");
 
-  const [bookings, voas] = await Promise.all([
+  const [bookings, voas, students] = await Promise.all([
     db
       .select({
         b: schema.bookings,
@@ -112,6 +132,7 @@ export default async function AgentOrdersPage() {
       .where(
         and(
           eq(schema.customers.referredById, me.id),
+          whose(schema.customers.id),
           // Offers are still being priced on WhatsApp; nothing to track yet.
           notInArray(schema.bookings.status, ["penawaran", "batal"]),
         ),
@@ -133,10 +154,29 @@ export default async function AgentOrdersPage() {
       .where(
         and(
           eq(schema.customers.referredById, me.id),
+          whose(schema.customers.id),
           ne(schema.voaOrders.status, "batal"),
         ),
       )
       .orderBy(desc(schema.voaOrders.createdAt))
+      .limit(100),
+    db
+      .select({
+        s: schema.studentVisas,
+        customer: schema.customers.name,
+        last: lastStudent.at,
+      })
+      .from(schema.studentVisas)
+      .innerJoin(schema.customers, eq(schema.customers.id, schema.studentVisas.customerId))
+      .leftJoin(lastStudent, eq(lastStudent.id, schema.studentVisas.id))
+      .where(
+        and(
+          eq(schema.customers.referredById, me.id),
+          whose(schema.customers.id),
+          ne(schema.studentVisas.status, "batal"),
+        ),
+      )
+      .orderBy(desc(schema.studentVisas.createdAt))
       .limit(100),
   ]);
 
@@ -167,6 +207,17 @@ export default async function AgentOrdersPage() {
       lastUpdate: last ? new Date(last) : null,
       canStep: agentStepsFor("voa", v.status).length > 0,
     })),
+    ...students.map(({ s, customer, last }) => ({
+      kind: "student" as const,
+      id: s.id,
+      code: s.code,
+      customer,
+      status: s.status,
+      statusLabel: studentVisaStatusMeta[s.status].label,
+      when: s.submittedAt ? `Berkas masuk ${fmtDate(s.submittedAt)}` : "Berkas belum masuk",
+      lastUpdate: last ? new Date(last) : null,
+      canStep: false,
+    })),
   ];
   const commissions = await orderCommissions(me.id, (await getSettings()).agent);
   for (const r of rows) r.commission = commissions.get(`${r.kind}:${r.id}`);
@@ -181,17 +232,24 @@ export default async function AgentOrdersPage() {
   return (
     <div className="space-y-3 sm:space-y-6">
       <div>
+        {only && (
+          <Link href="/akun/agen?tab=customer" className="text-sm text-ink/75 hover:text-ink">
+            ← Semua customer
+          </Link>
+        )}
         <h1 className="text-xl font-bold tracking-[-0.022em] sm:text-3xl">
-          Tracking order customer
+          {only ? `Order ${only.name}` : "Tracking order customer"}
         </h1>
         <p className="mt-1 text-sm text-ink/70">
           Kirim kabar progres ke customer-mu, atau tandai langkah seperti
           dokumen diterima dan sudah berangkat. Status pembayaran, issued, dan
           OK to Board tetap diurus Temantiket.
         </p>
-        <p className="mt-2 text-sm font-semibold">
-          Komisi dari order di bawah: {fmtBoth(got)} sudah masuk, {fmtBoth(next)} menunggu.
-        </p>
+        {!only && (
+          <p className="mt-2 text-sm font-semibold">
+            Komisi dari order di bawah: {fmtBoth(got)} sudah masuk, {fmtBoth(next)} menunggu.
+          </p>
+        )}
       </div>
       <section>
         <SectionHeading>Berjalan ({active.length})</SectionHeading>

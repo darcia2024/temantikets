@@ -91,7 +91,7 @@ export async function postAgentUpdate(
   formData: FormData,
 ) {
   const me = await requireMember();
-  if (kind !== "tiket" && kind !== "voa") redirect("/akun/agen/order");
+  if (kind !== "tiket" && kind !== "voa" && kind !== "student") redirect("/akun/agen/order");
   const k: OrderKind = kind;
   const back = `/akun/agen/order/${k}/${id}`;
   // Member pages show messages by key only, never free text from the URL.
@@ -108,7 +108,7 @@ export async function postAgentUpdate(
       formData,
     });
     await audit(
-      k === "tiket" ? "booking" : "voa",
+      entityOf[k],
       id,
       res.stepped ? `tracking+status->${res.status}` : "tracking",
       null,

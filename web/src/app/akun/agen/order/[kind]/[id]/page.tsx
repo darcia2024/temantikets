@@ -9,8 +9,10 @@ import { Panel, SectionHeading } from "@/components/public-shell";
 import { getDb, schema } from "@/db";
 import { idParam } from "@/lib/form";
 import { requireMember } from "@/lib/member";
-import { bookingStatusMeta, voaMeta } from "@/lib/status";
-import { fmtDateTime, routeTimeZone, TZ_CAIRO } from "@/lib/time";
+import { bookingStatusMeta, studentVisaStatusMeta, voaMeta } from "@/lib/status";
+import { orderBalance } from "@/lib/payments";
+import { getSettings } from "@/lib/settings";
+import { fmtDate, fmtDateTime, routeTimeZone, TZ_CAIRO } from "@/lib/time";
 import { agentStepsFor, canAgentTrack, orderUpdates } from "@/lib/tracking";
 
 export const metadata = { title: "Tracking order" };
@@ -23,7 +25,7 @@ export default async function AgentOrderPage({
   const me = await requireMember();
   if (me.agentStatus !== "aktif") redirect("/akun/agen");
   const { kind, id: rawId } = await params;
-  if (kind !== "tiket" && kind !== "voa") notFound();
+  if (kind !== "tiket" && kind !== "voa" && kind !== "student") notFound();
   const id = idParam(rawId);
   const sp = await searchParams;
   const db = await getDb();
@@ -31,9 +33,11 @@ export default async function AgentOrderPage({
   const order =
     kind === "tiket"
       ? await db.query.bookings.findFirst({ where: eq(schema.bookings.id, id) })
-      : await db.query.voaOrders.findFirst({
-          where: eq(schema.voaOrders.id, id),
-        });
+      : kind === "student"
+        ? await db.query.studentVisas.findFirst({ where: eq(schema.studentVisas.id, id) })
+        : await db.query.voaOrders.findFirst({
+            where: eq(schema.voaOrders.id, id),
+          });
   if (!order) notFound();
   const customer = await db.query.customers.findFirst({
     where: eq(schema.customers.id, order.customerId),
@@ -43,9 +47,35 @@ export default async function AgentOrderPage({
 
   const updates = await orderUpdates(kind, id);
   const steps = agentStepsFor(kind, order.status);
+  // Whether the customer has paid, without prices: the agent follows progress, not money.
+  const bal = await orderBalance(
+    kind === "tiket" ? { bookingId: id } : kind === "student" ? { studentVisaId: id } : { voaId: id },
+    await getSettings(),
+  );
+  const payment =
+    order.status === "batal"
+      ? "Dibatalkan"
+      : bal.total == null
+        ? "Harga belum dikirim"
+        : bal.due === 0
+          ? "Lunas"
+          : bal.paid > 0
+            ? "Sebagian sudah dibayar"
+            : "Belum dibayar";
+  const student =
+    "passengerId" in order
+      ? await db.query.passengers.findFirst({ where: eq(schema.passengers.id, order.passengerId), columns: { fullName: true } })
+      : null;
 
   const facts: { l: string; v: string }[] =
-    "route" in order
+    "passengerId" in order
+      ? [
+          { l: "Status", v: studentVisaStatusMeta[order.status].label },
+          { l: "Mahasiswa", v: student?.fullName ?? "-" },
+          { l: "Berkas masuk", v: order.submittedAt ? fmtDate(order.submittedAt) : "Belum" },
+          { l: "Pembayaran", v: payment },
+        ]
+      : "route" in order
       ? [
           { l: "Status", v: bookingStatusMeta[order.status].label },
           { l: "Rute", v: order.route.replace("-", " → ") },
@@ -54,6 +84,7 @@ export default async function AgentOrderPage({
             l: "Berangkat",
             v: fmtDateTime(order.departAt, routeTimeZone(order.route)),
           },
+          { l: "Pembayaran", v: payment },
         ]
       : [
           { l: "Status", v: voaMeta(order).label },
@@ -65,6 +96,7 @@ export default async function AgentOrderPage({
               "-",
           },
           { l: "Tiba di Kairo", v: fmtDateTime(order.arrivalAt, TZ_CAIRO) },
+          { l: "Pembayaran", v: payment },
         ];
 
   return (
@@ -78,7 +110,7 @@ export default async function AgentOrderPage({
       <PublicFlash sp={sp} />
       <div>
         <p className="text-sm font-medium text-ink/60">
-          {kind === "tiket" ? "Tiket pesawat" : "Visa on Arrival Mesir"}
+          {kind === "tiket" ? "Tiket pesawat" : kind === "student" ? "Visa Student" : "Visa on Arrival Mesir"}
         </p>
         <h1 className="text-xl font-bold sm:mt-1 tracking-[-0.022em] sm:text-3xl">
           {order.code} · {customer.name}
@@ -86,7 +118,7 @@ export default async function AgentOrderPage({
       </div>
 
       <Panel>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:gap-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {facts.map((f) => (
             <div key={f.l}>
               <dt className="text-xs text-ink/65">{f.l}</dt>
