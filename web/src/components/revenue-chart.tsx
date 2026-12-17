@@ -58,7 +58,8 @@ export function RevenueChart({ series }: { series: RevenueSeries }) {
   const before = points[n - 3];
   const done = points.filter((p) => !p.current);
   const avg = done.length ? done.reduce((s, p) => s + p.value, 0) / done.length : 0;
-  const peak = Math.max(...points.map((p) => p.value), avg, 0);
+  const peakValue = Math.max(...points.map((p) => p.value), 0);
+  const peak = Math.max(peakValue, avg);
   const top = niceTop(peak);
   const ticks = [0, top / 2, top];
   const pct = (v: number) => `${Math.max(0, Math.min(100, (v / top) * 100))}%`;
@@ -141,26 +142,32 @@ export function RevenueChart({ series }: { series: RevenueSeries }) {
           {ticks.map((t) => (
             <div key={t} className="absolute inset-x-0 flex translate-y-1/2 items-center" style={{ bottom: pct(t) }}>
               <span className="w-12 pr-2 text-right text-xs tabular-nums text-ink/60">{compact(t)}</span>
-              <span className={`h-px flex-1 ${t === 0 ? "bg-ink/40" : "bg-ink/10"}`} />
+              <span className={`h-px flex-1 ${t === 0 ? "bg-ink/25" : "bg-ink/[0.07]"}`} />
             </div>
           ))}
-          {avg > 0 && (
-            <div className="absolute left-12 right-0 flex translate-y-1/2 items-center" style={{ bottom: pct(avg) }}>
-              <span className="flex-1 border-t-[1.5px] border-dashed border-ink/55" />
-              <span className="ml-1.5 whitespace-nowrap bg-white pl-1 text-xs text-ink/70 max-sm:hidden">
-                rata-rata {compact(avg)}
-              </span>
-            </div>
-          )}
         </div>
 
         <ol
+          key={`${grain}-${measure}`}
           className="relative grid h-48 items-end lg:h-56"
           style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
           onPointerLeave={() => setHover(null)}
         >
           {points.map((p, i) => {
             const prev = points[i - 1];
+            const isPeak = p.value > 0 && p.value === peakValue;
+            const dim = hover != null && hover !== i;
+            // Colour says the direction against the period before: blue up (or level), pink down.
+            const down = !!prev && p.value < prev.value;
+            const fill = p.current
+              ? "bg-brand-300"
+              : down
+                ? hover === i
+                  ? "bg-[#d9558a]"
+                  : "bg-[#ec6fa0]"
+                : hover === i
+                  ? "bg-navy"
+                  : "bg-brand-700";
             return (
               <li key={p.key} className="relative flex h-full items-end justify-center">
                 <button
@@ -171,12 +178,29 @@ export function RevenueChart({ series }: { series: RevenueSeries }) {
                   aria-label={`${p.title}: ${rp(p.value)}${p.current ? ", masih berjalan" : ""}`}
                   className="group absolute inset-0 flex items-end justify-center rounded-md outline-offset-2"
                 >
+                  {/* Pale track: shows the full scale, so a quiet day still has a place. */}
                   <span
-                    className={`block w-[min(70%,24px)] rounded-t-[4px] transition-opacity ${
-                      p.current ? "bg-brand-300" : "bg-brand-700"
-                    } ${hover != null && hover !== i ? "opacity-55" : ""}`}
-                    style={{ height: p.value > 0 ? `max(2px, ${pct(p.value)})` : "0" }}
+                    className={`absolute bottom-0 h-full w-[min(78%,36px)] rounded-[3px] transition-colors duration-200 ${
+                      hover === i ? "bg-brand-100" : "bg-brand-50"
+                    }`}
                   />
+                  <span
+                    className={`relative block w-[min(78%,36px)] origin-bottom rounded-t-[3px] transition-[opacity,background-color] duration-200 motion-safe:animate-[bar-grow_700ms_cubic-bezier(0.22,1,0.36,1)_both] ${fill} ${
+                      dim ? "opacity-45" : ""
+                    }`}
+                    style={{
+                      height: p.value > 0 ? `max(4px, ${pct(p.value)})` : "0",
+                      animationDelay: `${i * (300 / n)}ms`,
+                    }}
+                  />
+                  {isPeak && hover == null && (
+                    <span
+                      className="absolute left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold tabular-nums text-white motion-safe:animate-[pop_400ms_ease-out_500ms_both]"
+                      style={{ bottom: `calc(${pct(p.value)} + 6px)` }}
+                    >
+                      {compact(p.value)}
+                    </span>
+                  )}
                 </button>
                 {hover === i && (
                   <div
@@ -201,6 +225,17 @@ export function RevenueChart({ series }: { series: RevenueSeries }) {
             );
           })}
         </ol>
+        {/* Average line sits over the bars, under the tooltip. */}
+        {avg > 0 && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-48 lg:h-56">
+            <div className="absolute left-12 right-0 flex translate-y-1/2 items-center" style={{ bottom: pct(avg) }}>
+              <span className="flex-1 border-t-[1.5px] border-dashed border-ink/60" />
+              <span className="ml-1.5 whitespace-nowrap rounded-full bg-white px-1.5 text-xs text-ink/75 max-sm:hidden">
+                rata-rata {compact(avg)}
+              </span>
+            </div>
+          </div>
+        )}
         <ol
           aria-hidden
           className="mt-2 grid text-center text-xs text-ink/65"
@@ -213,10 +248,21 @@ export function RevenueChart({ series }: { series: RevenueSeries }) {
           ))}
         </ol>
       </div>
-      <p className="mt-3 text-xs text-ink/65">
-        Batang biru muda paling kanan = {g.now.toLowerCase()}, masih berjalan. Garis putus-putus = rata-rata.
-        {hovered ? "" : " Sentuh atau arahkan ke batang untuk melihat angkanya."}
-      </p>
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink/75">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="size-3 rounded-[2px] bg-brand-700" /> Naik dari sebelumnya
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="size-3 rounded-[2px] bg-[#ec6fa0]" /> Turun dari sebelumnya
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="size-3 rounded-[2px] bg-brand-300" /> {g.now}, masih berjalan
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="w-4 border-t-[1.5px] border-dashed border-ink/60" /> Rata-rata
+        </li>
+      </ul>
+      {!hovered && <p className="mt-1.5 text-xs text-ink/60">Sentuh atau arahkan ke batang untuk melihat angkanya.</p>}
 
       <details className="mt-3">
         <summary className="cursor-pointer text-sm font-semibold text-brand-700 underline underline-offset-4">

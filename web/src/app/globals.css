@@ -755,3 +755,9 @@ textarea {
     --arc: 1.75rem;
   }
 }
+
+/* Revenue chart: each bar grows from the baseline when the view changes. */
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
