@@ -118,6 +118,17 @@ export default async function CustomersPage({
       .from(schema.customers)
       .where(eq(schema.customers.agentStatus, "aktif")),
   ]);
+  // Customers who came in through an agent: show whose.
+  const refIds = [...new Set(rows.map((c) => c.referredById).filter((x): x is number => x != null))];
+  const agentOf = new Map(
+    (refIds.length
+      ? await db
+          .select({ id: schema.customers.id, name: schema.customers.name })
+          .from(schema.customers)
+          .where(and(inArray(schema.customers.id, refIds), inArray(schema.customers.agentStatus, ["aktif", "nonaktif"])))
+      : []
+    ).map((a) => [a.id, a.name]),
+  );
   const href = (id: string) => {
     const p = new URLSearchParams();
     if (id !== "semua") p.set("lihat", id);
@@ -203,6 +214,11 @@ export default async function CustomersPage({
                       <span className="block truncate text-sm tabular-nums text-ink/70">
                         {displayWa(c.wa)}
                       </span>
+                      {c.referredById != null && agentOf.has(c.referredById) && (
+                        <span className="block truncate text-sm font-semibold text-brand-700">
+                          Bawaan agen {agentOf.get(c.referredById)}
+                        </span>
+                      )}
                     </span>
                     <span className="hidden min-w-0 text-sm lg:block">
                       <span className="block">{b ? `${b.n} order` : "Belum pernah order"}</span>

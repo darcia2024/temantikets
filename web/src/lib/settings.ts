@@ -53,7 +53,7 @@ export type AgentRules = {
   /** Commission per issued ticket, per passenger, in Rupiah */
   ticketOnewayIdr: number;
   ticketReturnIdr: number;
-  /** Commission per person on a paid-off VOA order, in USD */
+  /** Commission per paid-off VOA order, in USD: the same however many people (the key name is historical) */
   voaPerPaxUsd: number;
 };
 

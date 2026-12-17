@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgentNote } from "@/components/agent-note";
 import { notFound } from "next/navigation";
 import { and, desc, eq, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -134,6 +135,7 @@ export default async function StudentVisaPage({
               {customer.name}
             </Link>{" "}
             {displayWa(customer.wa)}
+            <AgentNote referredById={customer.referredById} />
           </>
         }
         stats={[

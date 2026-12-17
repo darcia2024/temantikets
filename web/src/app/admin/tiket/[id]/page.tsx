@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgentNote } from "@/components/agent-note";
 import { notFound } from "next/navigation";
 import { asc, desc, eq, ne } from "drizzle-orm";
 import { AdminTrackingSection } from "@/components/admin-tracking-section";
@@ -159,6 +160,7 @@ export default async function BookingPage({
             <Link href={`/admin/customer/${customer.id}`} className="tap underline underline-offset-4">
               {displayWa(customer.wa)}
             </Link>
+            <AgentNote referredById={customer.referredById} />
           </>
         }
         stats={[

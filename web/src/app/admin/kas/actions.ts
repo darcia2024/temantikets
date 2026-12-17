@@ -17,6 +17,7 @@ import {
 } from "@/lib/payments";
 import { getSettings, saveSettings, type Settings } from "@/lib/settings";
 import { syncVoaCharge } from "@/lib/suppliers";
+import { syncVoaPickup } from "@/lib/agent-missions";
 import { localToUtc, todayWib, TZ_WIB } from "@/lib/time";
 
 /** The day the money came in. Empty or today means right now, so the time stays real. */
@@ -59,7 +60,7 @@ export async function recordPayment(
     const receivedBy = method === "tunai" ? cashHolder(formData, settings) : "owner";
     const receivedAt = receivedDate(formData);
 
-    const { payment, moved } = await db.transaction((tx) =>
+    const result = await db.transaction((tx) =>
       insertPayment(
         tx,
         target,
@@ -75,9 +76,16 @@ export async function recordPayment(
         settings,
       ),
     );
+    const { payment, moved } = result;
+    // A VOA cancelled by a refund no longer pays its pickup agent.
+    if ("cancelledVoa" in result && result.cancelledVoa) {
+      await syncVoaPickup(result.cancelledVoa, settings.agentMissions);
+      await audit("voa", result.cancelledVoa, "status:refund->batal", null, { status: "batal", cancelReason: "Refund" });
+    }
     await audit("payment", payment.id, "create", null, payment);
     revalidatePath(back);
     revalidatePath("/admin/kas");
+    revalidatePath("/admin/supplier");
     return `${back}?ok=${encodeURIComponent(`Pembayaran tercatat.${moved}`)}`;
   });
 }

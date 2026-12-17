@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgentNote } from "@/components/agent-note";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -118,6 +119,7 @@ export default async function CustomerPage({
             <span className="tabular-nums">{displayWa(c.wa)}</span>
             {c.waParent && `, orang tua ${displayWa(c.waParent)}`}
             {c.agentStatus === "aktif" && ", agen aktif"}
+            <AgentNote referredById={c.referredById} />
           </>
         }
         stats={[

@@ -370,7 +370,7 @@ export default async function MorePage({
                 defaultValue={settings.agent.ticketReturnIdr}
               />
             </Field>
-            <Field label="Komisi agen: VOA ($/orang)">
+            <Field label="Komisi agen: VOA ($/order, berapa pun orangnya)">
               <Input
                 name="voaPerPaxUsd"
                 inputMode="decimal"

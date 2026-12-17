@@ -103,6 +103,19 @@ describe("order book", () => {
     expect(b).toMatchObject({ costIdr: 200 * 18_000, marginIdr: -200 * 18_000 });
   });
 
+  it("cancels an order on a refund, but not when the refund only returns an overpayment", async () => {
+    const b = await ticket({ status: "hold" });
+    await pay({ bookingId: b.id }, { kind: "penuh", amount: 10_500_000 });
+    const over = await pay({ bookingId: b.id }, { kind: "refund", amount: 500_000 });
+    expect(over.moved).toContain("Kelebihan bayar");
+    expect(await status(b.id)).toBe("dibayar");
+    const back = await pay({ bookingId: b.id }, { kind: "refund", amount: 7_000_000 });
+    expect(back.moved).toContain("Batal");
+    expect(await status(b.id)).toBe("batal");
+    const [line] = await orderLines(settings, { bookingId: b.id });
+    expect(line.keptIdr).toBe(3_000_000);
+  });
+
   it("leaves redeemed points out of what a cancelled ticket kept", async () => {
     const db = await getDb();
     const b = await ticket({ status: "batal" });

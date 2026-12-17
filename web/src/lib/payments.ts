@@ -4,8 +4,8 @@ import { syncVoaCharge } from "./suppliers";
 import type { Currency } from "@/db/schema";
 import { newToken } from "./codes";
 import { orderLines, type Reader } from "./ledger";
-import { awardVoaCommission } from "./agents";
-import { awardVoaPoints } from "./points";
+import { awardVoaCommission, reverseBookingCommission } from "./agents";
+import { awardVoaPoints, reverseBookingPoints } from "./points";
 import type { Settings } from "./settings";
 import { fmtMoney } from "./money";
 
@@ -52,7 +52,7 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
     .returning();
 
   let moved = "";
-  if (p.kind === "refund") return { payment, moved };
+  if (p.kind === "refund") return { payment, ...(await cancelForRefund(tx, target, settings)) };
   const bal = await orderBalance(target, settings, tx);
   // Without a price there is nothing to compare with, so trust the kind the owner picked.
   const settled = bal.due == null ? p.kind !== "dp" : bal.due === 0;
@@ -88,6 +88,50 @@ export async function insertPayment(tx: Tx, target: PayTarget, p: NewPayment, se
     if (s) moved = " Status order jadi Sudah dibayar.";
   }
   return { payment, moved: moved || short };
+}
+
+/**
+ * A refund cancels the order: its status becomes Batal with reason "Refund", and what it earned
+ * (points, agent commission) is taken back. What the customer did not get back stays as income,
+ * worked out from the payments the owner records. The one exception is a refund that only
+ * returns an overpayment: the order is still fully paid, so it carries on.
+ */
+async function cancelForRefund(tx: Tx, target: PayTarget, settings: Settings): Promise<{ moved: string; cancelledVoa?: number }> {
+  const bal = await orderBalance(target, settings, tx);
+  if (bal.total != null && bal.due === 0) return { moved: " Kelebihan bayar dikembalikan, order tetap jalan." };
+  const now = new Date();
+  const reason = "Refund";
+  const note = " Order jadi Batal (refund), poin dan komisi agennya ditarik.";
+  if (target.bookingId) {
+    const [b] = await tx
+      .update(schema.bookings)
+      .set({ status: "batal", cancelReason: reason, updatedAt: now })
+      .where(and(eq(schema.bookings.id, target.bookingId), sql`${schema.bookings.status} <> 'batal'`))
+      .returning();
+    if (!b) return { moved: "" };
+    await reverseBookingPoints(tx, b);
+    await reverseBookingCommission(tx, b);
+    return { moved: note };
+  }
+  if (target.voaId) {
+    const [v] = await tx
+      .update(schema.voaOrders)
+      .set({ status: "batal", cancelReason: reason, updatedAt: now })
+      .where(and(eq(schema.voaOrders.id, target.voaId), sql`${schema.voaOrders.status} <> 'batal'`))
+      .returning();
+    if (!v) return { moved: "" };
+    await tx.delete(schema.pointLedger).where(and(eq(schema.pointLedger.voaId, v.id), eq(schema.pointLedger.kind, "belanja")));
+    await tx.delete(schema.agentLedger).where(and(eq(schema.agentLedger.voaId, v.id), eq(schema.agentLedger.kind, "komisi")));
+    // The partner is still owed if the OK to Board was already issued.
+    await syncVoaCharge(tx, v.id, settings);
+    return { moved: note, cancelledVoa: v.id };
+  }
+  const [s] = await tx
+    .update(schema.studentVisas)
+    .set({ status: "batal", cancelReason: reason, issue: null, updatedAt: now })
+    .where(and(eq(schema.studentVisas.id, target.studentVisaId!), sql`${schema.studentVisas.status} <> 'batal'`))
+    .returning({ id: schema.studentVisas.id });
+  return { moved: s ? " Order jadi Batal (refund)." : "" };
 }
 
 /** Rows of `payments` or `payment_proofs` that belong to this order. */

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgentNote } from "@/components/agent-note";
 import { ArrivalGallery } from "./arrival-gallery";
 import { notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
@@ -202,6 +203,7 @@ export default async function VoaPage({
             <Link href={`/admin/customer/${customer.id}`} className="tap underline underline-offset-4">
               {displayWa(customer.wa)}
             </Link>
+            <AgentNote referredById={customer.referredById} />
           </>
         }
         stats={[

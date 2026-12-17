@@ -582,7 +582,7 @@ export default async function AgenAkunPage({ searchParams }: PageProps<"/akun/ag
                 <span className="font-semibold tabular-nums">{fmtCommission(r.ticketOnewayIdr, "IDR")}</span>
               </li>
               <li className={ROW}>
-                <span>VOA, per orang</span>
+                <span>VOA, per order</span>
                 <span className="font-semibold tabular-nums">{fmtCommission(r.voaPerPaxUsd, "USD")}</span>
               </li>
             </ul>

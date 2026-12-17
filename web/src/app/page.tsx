@@ -621,7 +621,7 @@ export default async function Home() {
                 {[
                   ["Tiket pulang-pergi", rupiah(agent.ticketReturnIdr)],
                   ["Tiket sekali jalan", rupiah(agent.ticketOnewayIdr)],
-                  ["Visa on Arrival", `$${agent.voaPerPaxUsd}`],
+                  ["Visa on Arrival, per order", `$${agent.voaPerPaxUsd}`],
                 ].map(([l, v]) => (
                   <div key={l} className="flex justify-between gap-4 py-1">
                     <dt>{l}</dt>
