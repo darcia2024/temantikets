@@ -1,24 +1,33 @@
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_TYPE = "image/jpeg";
 
-/** Pictures in src/assets/og, already cropped to 600 x 630. */
-export type OgPhoto = "voa" | "tiket" | "student" | "tagihan";
+/** Travel-poster pictures in src/assets/og, 1200 x 630, plain blue on the left where the words go. */
+export type OgScene =
+  | "beranda"
+  | "paspor"
+  | "otb"
+  | "tiket"
+  | "berangkat"
+  | "azhar"
+  | "invoice"
+  | "bayar"
+  | "kwitansi";
 
 export const ORDER_LINKS = {
   invoice: {
     title: "Invoice Temantiket",
     description: "Buka untuk melihat rincian pesanan dan tagihanmu.",
-    card: { photo: "tagihan", title: "Invoice pesananmu", note: "Rincian pesanan dan tagihan" },
+    card: { scene: "invoice", title: "Invoice pesananmu", note: "Rincian pesanan dan tagihan" },
   },
   bayar: {
     title: "Pembayaran Temantiket",
     description: "Buka untuk melihat cara bayar dan mengirim bukti transfer.",
-    card: { photo: "tagihan", title: "Pembayaran pesananmu", note: "Cara bayar dan kirim bukti transfer" },
+    card: { scene: "bayar", title: "Pembayaran pesananmu", note: "Cara bayar dan kirim bukti transfer" },
   },
   kwitansi: {
     title: "Kwitansi Temantiket",
     description: "Bukti pembayaran pesananmu di Temantiket.",
-    card: { photo: "tagihan", title: "Kwitansi pembayaran", note: "Bukti pembayaran pesananmu" },
+    card: { scene: "kwitansi", title: "Kwitansi pembayaran", note: "Bukti pembayaran pesananmu" },
   },
 } as const;
 export type OrderLink = keyof typeof ORDER_LINKS;

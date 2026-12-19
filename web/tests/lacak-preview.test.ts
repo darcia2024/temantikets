@@ -29,6 +29,16 @@ describe("lacakPreview", () => {
     expect(lacakPreview(order("selesai", 6)).progress).toEqual({ done: 7, total: 7 });
     expect(lacakPreview(order("batal", -1, { cancelled: true })).progress).toBeUndefined();
   });
+  it("picks the picture that fits the status", () => {
+    const scene = (status: string, over: Partial<LacakResult> = {}) =>
+      lacakPreview(order(status, 1, over)).scene;
+    expect(scene("dokumen")).toBe("paspor");
+    expect(scene("otb_terbit")).toBe("otb");
+    expect(scene("selesai")).toBe("beranda");
+    expect(scene("issued", { kind: "tiket", route: "CGK-CAI" })).toBe("tiket");
+    expect(scene("berangkat", { kind: "tiket", route: "CGK-CAI" })).toBe("berangkat");
+    expect(scene("selesai", { kind: "student" })).toBe("azhar");
+  });
   it("has a plain card for an unknown code", () => {
     expect(lacakPreview(null).title).toBe("Lacak order");
   });
