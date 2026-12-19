@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // The invoice PDF reads its fonts and logo from disk.
   outputFileTracingIncludes: {
     "/invoice/**": ["./src/assets/fonts/*.ttf", "./public/brand/logo-blue.png"],
+    // The tracking link's preview picture is drawn per request.
+    "/lacak/**": ["./src/assets/fonts/*.woff", "./src/assets/og/*.jpg", "./public/brand/logo-white.png"],
   },
   // Default is 1 MB, too small for photos and PDFs. Vercel itself stops at 4.5 MB.
   experimental: { serverActions: { bodySizeLimit: "4.5mb" } },

@@ -3,10 +3,11 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { Logo } from "@/components/logo";
 import { fmtMoney } from "@/lib/money";
+import { orderLinkMetadata } from "@/lib/og-links";
 import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDateTime } from "@/lib/time";
 
-export const metadata = { title: "Kwitansi", robots: { index: false } };
+export const metadata = orderLinkMetadata("kwitansi", "Kwitansi");
 
 const kindLabel: Record<string, string> = {
   dp: "DP 50%",

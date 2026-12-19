@@ -5,11 +5,12 @@ import { notFound } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { canOpenInvoice } from "@/lib/invoice-access";
 import { invoiceDoc, type InvoiceDoc } from "@/lib/invoice-doc";
+import { orderLinkMetadata } from "@/lib/og-links";
 import { findPayOrder } from "@/lib/pay-link";
 import { getSettings } from "@/lib/settings";
 import { unlockInvoice } from "./actions";
 
-export const metadata = { title: "Invoice", robots: { index: false } };
+export const metadata = orderLinkMetadata("invoice", "Invoice");
 
 const label = "text-xs font-bold uppercase tracking-[0.12em] text-brand-700";
 const num = "font-mono font-medium tabular-nums";

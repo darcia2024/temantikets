@@ -8,6 +8,7 @@ import { PublicFlash } from "@/components/public-flash";
 import { Badge } from "@/components/ui";
 import { fmtMoney } from "@/lib/money";
 import { billNow } from "@/lib/invoice";
+import { orderLinkMetadata } from "@/lib/og-links";
 import { findPayOrder } from "@/lib/pay-link";
 import { orderBalance, targetIs } from "@/lib/payments";
 import { publicGuard, submitProof } from "@/lib/proofs";
@@ -20,7 +21,7 @@ import {
 import { STUDENT_VISA_NAME } from "@/lib/student-visa";
 import { fmtDateTime, fmtDepart } from "@/lib/time";
 
-export const metadata = { title: "Pembayaran", robots: { index: false } };
+export const metadata = orderLinkMetadata("bayar", "Pembayaran");
 
 async function send(token: string, formData: FormData) {
   "use server";

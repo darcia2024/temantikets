@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { OrderProgress, shortSteps, voaShortSteps } from "@/components/order-progress";
 import { Check, Icon } from "@/components/public-shell";
 import { fillRules, type Business } from "@/lib/business";
 import { siteInfo } from "@/lib/site-info";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
+import { lacakPreview } from "@/lib/lacak-preview";
 import {
   addBusinessDays,
   fmtDate,
@@ -18,7 +21,20 @@ import { FlatCard, LacakFrame } from "./frame";
 import { LacakPassengers } from "./passengers";
 import { LacakSearch } from "../search";
 
-export const metadata = { title: "Lacak Order", robots: { index: false } };
+/** One lookup per request, shared by the page and its link preview. */
+const findOrder = cache((kode: string) => lacakOrder(decodeURIComponent(kode)));
+
+export async function generateMetadata({ params }: PageProps<"/lacak/[kode]">): Promise<Metadata> {
+  const p = lacakPreview(await findOrder((await params).kode));
+  const title = p.progress ? `${p.title} · Lacak order Temantiket` : "Lacak order Temantiket";
+  const description = `${p.kicker ? `${p.kicker}. ` : ""}${p.note ?? p.title}. Buka untuk melihat status terbarunya.`;
+  return {
+    title: "Lacak Order",
+    description,
+    robots: { index: false },
+    openGraph: { type: "website", locale: "id_ID", siteName: "Temantiket", title, description },
+  };
+}
 
 type StepInfo = {
   /** Headline of the action card: whose turn is it? */
@@ -185,7 +201,7 @@ export default async function LacakPage({
   params,
 }: PageProps<"/lacak/[kode]">) {
   const { kode } = await params;
-  const [r, b] = await Promise.all([lacakOrder(decodeURIComponent(kode)), siteInfo()]);
+  const [r, b] = await Promise.all([findOrder(kode), siteInfo()]);
 
   if (!r) {
     return (
