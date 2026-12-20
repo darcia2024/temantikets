@@ -101,8 +101,8 @@ async function holderOf(customerId: number): Promise<string> {
 }
 
 /** The visa order's own flights, else those of the linked ticket when it lands on the same trip. */
-async function voaFlights(
-  v: typeof schema.voaOrders.$inferSelect,
+export async function voaFlights(
+  v: Pick<typeof schema.voaOrders.$inferSelect, "segments" | "bookingId" | "arrivalAt">,
 ): Promise<FlightSegment[]> {
   if (v.segments.length > 0) return flightsToCairo(v.segments);
   if (!v.bookingId) return [];

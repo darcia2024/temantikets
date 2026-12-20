@@ -6,7 +6,7 @@ import { Check, Icon } from "@/components/public-shell";
 import { fillRules, type Business } from "@/lib/business";
 import { siteInfo } from "@/lib/site-info";
 import { lacakOrder, type LacakResult } from "@/lib/lacak";
-import { lacakPreview } from "@/lib/lacak-preview";
+import { lacakShareText } from "@/lib/lacak-preview";
 import {
   addBusinessDays,
   fmtDate,
@@ -25,9 +25,7 @@ import { LacakSearch } from "../search";
 const findOrder = cache((kode: string) => lacakOrder(decodeURIComponent(kode)));
 
 export async function generateMetadata({ params }: PageProps<"/lacak/[kode]">): Promise<Metadata> {
-  const p = lacakPreview(await findOrder((await params).kode));
-  const title = p.progress ? `${p.title} · Lacak order Temantiket` : "Lacak order Temantiket";
-  const description = `${p.kicker ? `${p.kicker}. ` : ""}${p.note ?? p.title}. Buka untuk melihat status terbarunya.`;
+  const { title, description } = lacakShareText(await findOrder((await params).kode));
   return {
     title: "Lacak Order",
     description,

@@ -23,13 +23,12 @@ import {
   PageHeader,
   Row,
   SectionTitle,
-  WaButton,
 } from "@/components/ui";
 import { idParam } from "@/lib/form";
 import { fmtMoney } from "@/lib/money";
-import { ticketTrackable } from "@/lib/lacak";
+import { lacakOrder, ticketTrackable } from "@/lib/lacak";
 import { displayWa } from "@/lib/phone";
-import { orderBalance } from "@/lib/payments";
+import { ensurePayToken, orderBalance } from "@/lib/payments";
 import { orderLines } from "@/lib/ledger";
 import { getSettings } from "@/lib/settings";
 import {
@@ -39,7 +38,10 @@ import {
   bookingTodo,
 } from "@/lib/status";
 import { fmtCountdown, fmtDate, fmtDateTime, fmtTime, routeTimeZone } from "@/lib/time";
-import { appUrl, passportWarning, templates, waLink } from "@/lib/wa";
+import { appUrl, fileLabel, passportWarning, templates } from "@/lib/wa";
+import { WaMessages } from "@/components/wa-messages";
+import { invoiceText } from "@/lib/invoice-access";
+import { lacakShareText } from "@/lib/lacak-preview";
 import {
   deleteBooking,
   deleteFile,
@@ -110,7 +112,7 @@ export default async function BookingPage({
   const linkedIds = new Set(linked.map((l) => l.p.id));
   const ticketLinks = fileRows
     .filter((f) => f.kind === "tiket")
-    .map((f) => appUrl(`/f/${f.shareToken}`));
+    .map((f) => ({ label: fileLabel(f.filename), url: appUrl(`/f/${f.shareToken}`) }));
   const back = `/admin/tiket/${id}`;
   const tz = routeTimeZone(b.route);
   const settings = await getSettings();
@@ -124,26 +126,29 @@ export default async function BookingPage({
         line.discountIdr && b.status !== "batal" ? `potongan poin ${fmtMoney(line.discountIdr, "IDR")}` : null,
       ].filter(Boolean)
     : [];
-  const s = b.status;
-  const messages = [
-    ...(s === "penawaran" || s === "hold"
-      ? [{ label: "Penawaran", text: templates.penawaran(customer.name, b) }]
-      : []),
-    ...(s === "hold"
-      ? [{ label: "Tagihan", text: templates.tagihan(customer.name, b) }]
-      : []),
-    ...(s === "issued" || s === "perubahan"
-      ? [
-          {
-            label: "E-ticket",
-            text: templates.tiket(customer.name, b, ticketLinks),
-          },
-        ]
-      : []),
-    ...(s === "issued" || s === "berangkat"
-      ? [{ label: "Reminder H-1", text: templates.reminder(customer.name, b) }]
-      : []),
-  ];
+  const invoiceUrl = invoiceText(
+    appUrl(`/invoice/${await ensurePayToken({ bookingId: id })}`),
+    settings.invoicePassword,
+  );
+  // Ready messages, the one that fits this stage first.
+  const wa = {
+    penawaran: { label: "Penawaran", text: templates.penawaran(customer.name, b) },
+    tagihan: { label: "Tagihan", text: templates.tagihan(customer.name, b, invoiceUrl) },
+    dibayar: { label: "Pembayaran diterima", text: templates.dibayar(customer.name, b, invoiceUrl) },
+    tiket: { label: "E-ticket", text: templates.tiket(customer.name, b, ticketLinks) },
+    reminder: { label: "Reminder H-1", text: templates.reminder(customer.name, b) },
+    selesai: { label: "Terima kasih", text: templates.selesai(customer.name, b.code) },
+  };
+  const messages = {
+    penawaran: [wa.penawaran],
+    hold: [wa.tagihan, wa.penawaran],
+    dibayar: [wa.dibayar],
+    issued: [wa.tiket, wa.reminder],
+    perubahan: [wa.tiket],
+    berangkat: [wa.reminder],
+    selesai: [wa.selesai],
+    batal: [],
+  }[b.status];
   const recipients = [
     { label: "customer", wa: customer.wa },
     ...(customer.waParent ? [{ label: "ortu", wa: customer.waParent }] : []),
@@ -204,7 +209,7 @@ export default async function BookingPage({
       <DetailColumns
         main={
           <>
-      {(bookingNext[b.status].length > 0 || messages.length > 0) && (
+      {bookingNext[b.status].length > 0 && (
         <NextStep
           title={b.status === "batal" ? "Booking ini dibatalkan" : "Langkah berikutnya"}
           hint={b.status === "batal" ? "Bisa dibuka lagi" : bookingTodo[b.status]}
@@ -228,17 +233,6 @@ export default async function BookingPage({
                 </SubmitButton>
               ))}
           </form>
-          {messages.length > 0 &&
-            recipients.map((r) => (
-              <div key={r.label} className="flex flex-wrap items-center gap-2">
-                <span className="text-sm max-lg:basis-full">Kirim ke {r.label}</span>
-                {messages.map((m) => (
-                  <WaButton key={m.label} href={waLink(r.wa, m.text)}>
-                    {m.label}
-                  </WaButton>
-                ))}
-              </div>
-            ))}
           {bookingNext[b.status].includes("batal") && (
             <details>
               <summary className="cursor-pointer text-sm font-semibold underline underline-offset-4">
@@ -255,6 +249,7 @@ export default async function BookingPage({
           )}
         </NextStep>
       )}
+      <WaMessages messages={messages} recipients={recipients} lacak={lacakShareText(await lacakOrder(b.code))} />
 
       {b.segments.length > 0 && (
         <div className="mt-9 lg:mt-12">

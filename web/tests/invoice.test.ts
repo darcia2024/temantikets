@@ -12,11 +12,17 @@ const { findPayOrder } = await import("@/lib/pay-link");
 const { ensurePayToken, insertPayment, orderBalance, stepBack } = await import("@/lib/payments");
 const { lacakOrder } = await import("@/lib/lacak");
 const { canChangePayPlan, voaMeta } = await import("@/lib/status");
-const { voaTemplates } = await import("@/lib/wa");
+const { fileLabel, voaTemplates } = await import("@/lib/wa");
+const { messageCard } = await import("@/lib/og-links");
 
 const settings = structuredClone(DEFAULT_SETTINGS);
 const bal = (total: number | null, paid = 0) => ({ total, paid, due: total == null ? null : total - paid });
 const voa = (status: string, payPlan: "dp" | "akhir" = "dp") => ({ kind: "voa" as const, status, payPlan });
+
+it("names a file after its person", () => {
+  expect(fileLabel("OK to Board - Desi Oktavia.pdf")).toBe("Desi Oktavia");
+  expect(fileLabel("3W4FHW.pdf")).toBe("3W4FHW");
+});
 
 describe("billNow", () => {
   it("asks for half first, then the rest", () => {
@@ -66,9 +72,15 @@ describe("pay at the end", () => {
 
     await db.update(schema.voaOrders).set({ status: "otb_terbit" }).where(eq(schema.voaOrders.id, v.id));
     const bill = billNow({ ...(await now()), kind: "voa" }, await orderBalance(target, settings));
-    const msg = voaTemplates.otb("Budi", v, [], bill, "https://x/invoice/t");
+    const msg = voaTemplates.otb("Budi", v, [{ label: "Budi", url: "https://x/f/a" }], bill, "https://x/invoice/t", 18000);
     expect(msg).toContain("460");
     expect(msg).toContain("https://x/invoice/t");
+    expect(msg).toContain("8.280.000");
+    // WhatsApp draws the picture of the first link, so the tracking link comes before the PDFs.
+    const text = { title: "t", description: "d" };
+    expect(messageCard(msg, text)).toEqual({ image: "/lacak/VOA-DES26-901/opengraph-image", ...text });
+    expect(messageCard("https://x/f/a", text)).toBeNull();
+    expect(messageCard("Invoice: https://x/invoice/t", text)?.image).toBe("/og/invoice");
 
     await db.transaction((tx) =>
       insertPayment(tx, target, { kind: "penuh", method: "transfer", currency: "USD", amount: 460 }, settings),

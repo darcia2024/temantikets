@@ -51,3 +51,11 @@ export function lacakPreview(r: LacakResult | null): {
     progress: r.cancelled ? undefined : { done, total },
   };
 }
+/** Title and text under the picture of a shared tracking link. */
+export function lacakShareText(r: LacakResult | null): { title: string; description: string } {
+  const p = lacakPreview(r);
+  return {
+    title: p.progress ? `${p.title} · Lacak order Temantiket` : "Lacak order Temantiket",
+    description: `${p.kicker ? `${p.kicker}. ` : ""}${p.note ?? p.title}. Buka untuk melihat status terbarunya.`,
+  };
+}

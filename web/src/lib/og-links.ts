@@ -49,3 +49,22 @@ export function orderLinkMetadata(kind: OrderLink, title: string) {
     },
   };
 }
+export type LinkCard = { image: string; title: string; description: string };
+
+/**
+ * The picture WhatsApp shows with a message. It only looks at the first link, so a file link
+ * placed first means no picture at all. `lacak` is the text of the order's own tracking link.
+ */
+export function messageCard(text: string, lacak: { title: string; description: string }): LinkCard | null {
+  const url = /https?:\/\/\S+/.exec(text)?.[0];
+  if (!url || !URL.canParse(url)) return null;
+  const [, page, key] = new URL(url).pathname.split("/");
+  if (!page)
+    return { image: "/opengraph-image", title: "Temantiket", description: "Tiket Jakarta Kairo dan visa Mesir." };
+  if (page === "lacak" && key) return { image: `/lacak/${key}/opengraph-image`, ...lacak };
+  if (page in ORDER_LINKS) {
+    const { title, description } = ORDER_LINKS[page as OrderLink];
+    return { image: `/og/${page}`, title, description };
+  }
+  return null;
+}

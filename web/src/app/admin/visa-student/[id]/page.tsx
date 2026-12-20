@@ -46,7 +46,10 @@ import {
   visaEstimate,
 } from "@/lib/student-visa";
 import { fmtDate, fmtDateTime, todayWib } from "@/lib/time";
-import { appUrl, passportWarning, waLink } from "@/lib/wa";
+import { appUrl, passportWarning, templates, waLink } from "@/lib/wa";
+import { WaMessages } from "@/components/wa-messages";
+import { lacakOrder } from "@/lib/lacak";
+import { lacakShareText } from "@/lib/lacak-preview";
 import {
   deleteStudentVisa,
   setStudentDocs,
@@ -121,6 +124,27 @@ export default async function StudentVisaPage({
   const paidEarly =
     (s.status === "konfirmasi" || s.status === "berkas") && balance.due === 0;
   const send = (text: string) => waLink(customer.wa, text);
+  const message = {
+    konfirmasi: { label: "Konfirmasi dan minta berkas", text: studentVisaTemplates.berkas(customer.name, s) },
+    berkas: {
+      label: "Tagihan",
+      text: studentVisaTemplates.tagihan(
+        customer.name,
+        s,
+        appUrl(`/bayar/${payToken}`),
+        studentVisaTime(settings.business),
+      ),
+    },
+    dibayar: { label: "Pembayaran diterima", text: studentVisaTemplates.diterima(customer.name, s) },
+    diproses: {
+      label: "Sedang diproses",
+      text: studentVisaTemplates.diproses(customer.name, s, settings.business.studentDays),
+    },
+    visa_jadi: { label: "Visa jadi", text: studentVisaTemplates.jadi(customer.name, s) },
+    dikirim: { label: "Nomor resi", text: studentVisaTemplates.dikirim(customer.name, s) },
+    selesai: { label: "Terima kasih", text: templates.selesai(customer.name, s.code) },
+    batal: null,
+  }[s.status];
   const setStatus = setStudentVisaStatus.bind(null, id);
 
   return (
@@ -313,53 +337,17 @@ export default async function StudentVisaPage({
                 </form>
               </details>
             )}
-          <div className="flex flex-wrap gap-2 border-t border-navy/15 pt-4">
-            {s.status === "konfirmasi" && (
-              <WaButton href={send(studentVisaTemplates.berkas(customer.name, s))}>
-                Konfirmasi dan minta berkas
-              </WaButton>
-            )}
-            {s.status === "berkas" && (
-              <WaButton
-                href={send(
-                  studentVisaTemplates.tagihan(
-                    customer.name,
-                    s,
-                    appUrl(`/bayar/${payToken}`),
-                    studentVisaTime(settings.business),
-                  ),
-                )}
-              >
-                Kirim tagihan
-              </WaButton>
-            )}
-            {(s.status === "dibayar" || s.status === "diproses") && (
-              <WaButton
-                href={send(
-                  s.status === "diproses"
-                    ? studentVisaTemplates.diproses(customer.name, s, settings.business.studentDays)
-                    : `Assalamualaikum ${customer.name}, pembayaran ${s.code} sudah kami terima. Berkasnya kami masukkan di hari kerja Senin sampai Kamis, nanti kami kabari.\n\nSalam,\nTemantiket`,
-                )}
-              >
-                {s.status === "diproses"
-                  ? "Kabari sedang diproses"
-                  : "Kabari pembayaran diterima"}
-              </WaButton>
-            )}
-            {s.status === "visa_jadi" && (
-              <WaButton href={send(studentVisaTemplates.jadi(customer.name, s))}>
-                Kabari visa jadi
-              </WaButton>
-            )}
-            {s.status === "dikirim" && (
-              <WaButton
-                href={send(studentVisaTemplates.dikirim(customer.name, s))}
-              >
-                Kirim nomor resi
-              </WaButton>
-            )}
-          </div>
         </NextStep>
+      )}
+      {message && (
+        <WaMessages
+          messages={[message]}
+          recipients={[
+            { label: "customer", wa: customer.wa },
+            ...(customer.waParent ? [{ label: "ortu", wa: customer.waParent }] : []),
+          ]}
+          lacak={lacakShareText(await lacakOrder(s.code))}
+        />
       )}
 
       <SectionTitle>Berkas</SectionTitle>

@@ -66,32 +66,39 @@ type Msg = {
 };
 const sign = "\n\nSalam,\nTemantiket";
 const track = (s: Msg) =>
-  `Status bisa dicek di: ${appUrl(`/lacak/${s.code}`)}`;
+  `Status order: ${appUrl(`/lacak/${s.code}`)}\n\n`;
 
 export const studentVisaTemplates = {
   berkas: (name: string, s: Msg) =>
-    `Assalamualaikum ${name}, order ${STUDENT_VISA_NAME} kamu sudah kami catat.\n\n` +
-    `Kode order: ${s.code}\n\nMohon kirim filenya ke chat ini:\n` +
-    `1. Foto paspor\n2. Tadaruj dirasi yang sudah dilegalisir Wizarah Kharijiyah\n3. Pas foto\n` +
+    `Assalamualaikum ${name}, order *${STUDENT_VISA_NAME}* kamu sudah kami catat.\n\n` +
+    track(s) +
+    `Kode order: ${s.code}\n\n*Mohon kirim filenya ke chat ini:*\n` +
+    `1. Foto paspor\n2. Tadaruj dirasi yang sudah dilegalisir Wizarah Kharijiyah\n3. Pas foto` +
     (s.shippingAddress
       ? ""
-      : `4. Alamat lengkap untuk pengiriman paspor, nama dan nomor HP penerima\n`) +
-    `\n${track(s)}` +
+      : `\n4. Alamat lengkap untuk pengiriman paspor, nama dan nomor HP penerima`) +
     sign,
 
   tagihan: (name: string, s: Msg, payUrl: string, time: string) =>
     `Assalamualaikum ${name}, berkas untuk ${s.code} sudah lengkap.\n\n` +
-    `Biaya pengurusan: ${fmtMoney(s.priceIdr, "IDR")}, sudah termasuk ongkos kirim paspor ke alamatmu.\n` +
+    `Biaya pengurusan: *${fmtMoney(s.priceIdr, "IDR")}*, sudah termasuk ongkos kirim paspor ke alamatmu.\n` +
     `Bayar dan kirim buktinya di sini: ${payUrl}\n\n` +
     `Pengurusan ${time}, berkas masuk hari Senin sampai Kamis.` +
     sign,
 
+  diterima: (name: string, s: Msg) =>
+    `Assalamualaikum ${name}, *pembayaran ${s.code} sudah kami terima*. Terima kasih!\n\n` +
+    track(s) +
+    `Berkasnya kami masukkan di hari kerja Senin sampai Kamis, nanti kami kabari.` +
+    sign,
+
   diproses: (name: string, s: Msg, days: number) =>
-    `Assalamualaikum ${name}, berkas ${s.code} sudah masuk dan visanya sedang diproses di Jakarta.\n\n` +
+    `Assalamualaikum ${name}, berkas ${s.code} sudah masuk dan visanya *sedang diproses* di Jakarta.\n\n` +
+    track(s) +
     (s.submittedAt
       ? `Perkiraan selesai: sekitar ${fmtDate(visaEstimate(s.submittedAt, days))}. `
       : "") +
-    `Kalau ada kendala, langsung kami kabari.\n${track(s)}` +
+    `Kalau ada kendala, langsung kami kabari.` +
     sign,
 
   kendala: (name: string, s: Msg, issue: string) =>
@@ -100,15 +107,17 @@ export const studentVisaTemplates = {
     sign,
 
   jadi: (name: string, s: Msg) =>
-    `Assalamualaikum ${name}, alhamdulillah visa ${s.code} sudah JADI.\n\n` +
+    `Assalamualaikum ${name}, alhamdulillah *visa ${s.code} sudah jadi*.\n\n` +
+    track(s) +
     (s.shippingAddress
       ? `Paspor akan kami kirim ke:\n${s.shippingAddress}\n\nMohon cek lagi, alamatnya sudah benar?`
       : `Mohon kirim alamat lengkap untuk pengiriman paspor, beserta nama dan nomor HP penerima.`) +
     sign,
 
   dikirim: (name: string, s: Msg) =>
-    `Assalamualaikum ${name}, paspor ${s.code} sudah kami kirim.\n\n` +
-    `Kurir: ${s.courier ?? "-"}\nNo. resi: ${s.trackingNo ?? "-"}\n\n` +
+    `Assalamualaikum ${name}, *paspor ${s.code} sudah kami kirim*.\n\n` +
+    track(s) +
+    `Kurir: ${s.courier ?? "-"}\nNo. resi: *${s.trackingNo ?? "-"}*\n\n` +
     `Tolong kabari kalau paspornya sudah sampai ya.` +
     sign,
 };

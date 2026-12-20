@@ -24,7 +24,6 @@ import {
   Row,
   SectionTitle,
   Select,
-  WaButton,
 } from "@/components/ui";
 import { deleteFile } from "@/app/admin/tiket/actions";
 import { idParam } from "@/lib/form";
@@ -45,7 +44,10 @@ import {
 } from "@/lib/status";
 import { addBusinessDays, fmtDate, fmtDateTime, fmtTime, TZ_CAIRO } from "@/lib/time";
 import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
-import { appUrl, passportWarning, voaTemplates, waLink } from "@/lib/wa";
+import { appUrl, fileLabel, passportWarning, templates, voaTemplates } from "@/lib/wa";
+import { WaMessages } from "@/components/wa-messages";
+import { lacakOrder, voaFlights } from "@/lib/lacak";
+import { lacakShareText } from "@/lib/lacak-preview";
 import {
   deleteVoa,
   setVoaDocs,
@@ -179,7 +181,7 @@ export default async function VoaPage({
   const otherFiles = fileRows.filter((file) => !arrivalPhotos.includes(file));
   const otbLinks = fileRows
     .filter((f) => f.kind === "otb")
-    .map((f) => appUrl(`/f/${f.shareToken}`));
+    .map((f) => ({ label: fileLabel(f.filename), url: appUrl(`/f/${f.shareToken}`) }));
   const back = `/admin/voa/${id}`;
 
   // OK to Board takes a few working days from DP (Pengaturan). Warn when the flight is too close.
@@ -190,6 +192,37 @@ export default async function VoaPage({
     ((otbEta && v.arrivalAt < otbEta) ||
       (["konfirmasi", "dokumen"].includes(v.status) &&
         !isVisaSubmissionTimely(v.arrivalAt, new Date(), settings.business.noticeDays)));
+  // Ready messages, the one that fits this stage first.
+  const invoiceRate = settings.invoiceRupiah ? settings.rates.USD : null;
+  const wa = {
+    konfirmasi: {
+      label: "Konfirmasi + minta dokumen",
+      text: voaTemplates.konfirmasi(customer.name, v, settings.business),
+    },
+    invoice: { label: "Invoice", text: voaTemplates.invoice(customer.name, v, bill, invoiceUrl, invoiceRate) },
+    tagihanDp: {
+      label: "Invoice DP",
+      text: voaTemplates.tagihanDp(customer.name, v, bill, invoiceUrl, settings.business, invoiceRate),
+    },
+    diproses: { label: "Sedang diproses", text: voaTemplates.diproses(customer.name, v, settings.business) },
+    otb: {
+      label: bill.amount ? "OTB + invoice" : "Kirim OTB",
+      text: voaTemplates.otb(customer.name, v, otbLinks, bill, invoiceUrl, invoiceRate),
+    },
+    hariH: { label: "Info keberangkatan", text: voaTemplates.hariH(customer.name, v, await voaFlights(v)) },
+    selesai: { label: "Terima kasih", text: templates.selesai(customer.name, v.code) },
+  };
+  const asksDeposit = v.payPlan === "dp" && bill.kind === "dp";
+  const messages = {
+    konfirmasi: [wa.konfirmasi, wa.invoice],
+    dokumen: asksDeposit ? [wa.tagihanDp, wa.konfirmasi] : [wa.invoice, wa.konfirmasi],
+    dp: [wa.diproses, wa.invoice, wa.konfirmasi],
+    otb_terbit: [wa.otb, wa.hariH],
+    lunas: [wa.hariH, wa.otb, wa.invoice],
+    dijemput: [wa.hariH, wa.invoice],
+    selesai: [wa.selesai],
+    batal: [],
+  }[v.status];
   const otherPlan = v.payPlan === "dp" ? "akhir" : "dp";
 
   return (
@@ -268,50 +301,6 @@ export default async function VoaPage({
                   </SubmitButton>
                 ))}
             </form>
-            {!closed && (
-              <>
-            {["konfirmasi", "dokumen", "dp"].includes(v.status) && (
-            <WaButton
-              href={waLink(customer.wa, voaTemplates.konfirmasi(customer.name, v, settings.business))}
-            >
-              Konfirmasi + minta dokumen
-            </WaButton>
-            )}
-            {/* The invoice can go out from the start; DP and OTB have their own message with it. */}
-            {!(v.status === "dokumen" && v.payPlan === "dp" && bill.kind === "dp") && v.status !== "otb_terbit" && (
-              <WaButton href={waLink(customer.wa, voaTemplates.invoice(customer.name, v, bill, invoiceUrl))}>
-                Kirim invoice
-              </WaButton>
-            )}
-            {v.status === "dokumen" && v.payPlan === "dp" && bill.kind === "dp" && (
-              <WaButton
-                href={waLink(
-                  customer.wa,
-                  voaTemplates.tagihanDp(customer.name, v, bill, invoiceUrl, settings.business),
-                )}
-              >
-                Kirim invoice DP
-              </WaButton>
-            )}
-            {v.status === "otb_terbit" && (
-              <WaButton
-                href={waLink(
-                  customer.wa,
-                  voaTemplates.otb(customer.name, v, otbLinks, bill, invoiceUrl),
-                )}
-              >
-                Kirim OTB + invoice
-              </WaButton>
-            )}
-            {(v.status === "lunas" || v.status === "dijemput") && (
-              <WaButton
-                href={waLink(customer.wa, voaTemplates.hariH(customer.name, v))}
-              >
-                Instruksi hari H
-              </WaButton>
-            )}
-              </>
-            )}
           </div>
           {!closed && (
             <form
@@ -356,6 +345,14 @@ export default async function VoaPage({
           )}
         </NextStep>
       )}
+      <WaMessages
+        messages={messages}
+        recipients={[
+          { label: "customer", wa: customer.wa },
+          ...(customer.waParent ? [{ label: "ortu", wa: customer.waParent }] : []),
+        ]}
+        lacak={lacakShareText(await lacakOrder(v.code))}
+      />
 
       {arrivalPhotos.length > 0 && (
         <div id="dokumentasi" className="mt-4 scroll-mt-24">
