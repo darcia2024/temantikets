@@ -1,10 +1,12 @@
 import { bankLogo } from "@/lib/bank-logo";
-import type { ReactNode } from "react";
+import { IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { canOpenInvoice } from "@/lib/invoice-access";
 import { invoiceDoc, type InvoiceDoc } from "@/lib/invoice-doc";
+import { FACT_ICON, TRIP_ICONS, type TripIcon } from "@/lib/invoice-icons";
 import { orderLinkMetadata } from "@/lib/og-links";
 import { findPayOrder } from "@/lib/pay-link";
 import { getSettings } from "@/lib/settings";
@@ -12,15 +14,22 @@ import { unlockInvoice } from "./actions";
 
 export const metadata = orderLinkMetadata("invoice", "Invoice");
 
-const label = "text-xs font-bold uppercase tracking-[0.12em] text-brand-700";
-const num = "font-mono font-medium tabular-nums";
-/** Phone: every section reads on the same two columns, so all values start on one line. */
-const axis = "grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4";
-/** Phone: a rule and the same gap above every section. A computer uses space only. */
-const ruled = "mt-6 border-t border-ink/15 pt-6 md:border-0 md:pt-0";
-const section = `${ruled} md:mt-10`;
-/** The same on a phone, inside a column that already has its place on a computer. */
-const inner = `${ruled} md:mt-0`;
+/** The invoice reads as a document, so it has its own face, apart from the Inter of the site. */
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
+
+/** Small caps heading of a part of the invoice. */
+const label = "text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-800";
+/** Amounts line up digit under digit. */
+const num = "tabular-nums";
+/** A part of the sheet: a heading over a thin rule, no box around it. */
+function Box({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`min-w-0 ${className}`}>
+      <h2 className={`${label} border-b border-ink/25 pb-1.5`}>{title}</h2>
+      <div className="pt-2.5">{children}</div>
+    </section>
+  );
+}
 
 function Locked({ token, wrong, numeric }: { token: string; wrong?: string; numeric: boolean }) {
   return (
@@ -64,122 +73,157 @@ function Locked({ token, wrong, numeric }: { token: string; wrong?: string; nume
   );
 }
 
-function Block({ title, lines }: { title: string; lines: string[] }) {
+/** The state of the invoice, stamped beside the title on the blue band. Taken from what the invoice already says. */
+function Stamp({ doc }: { doc: InvoiceDoc }) {
+  const status = doc.meta.find((m) => m.label === "Status")?.value ?? "Menunggu pembayaran";
+  const paid = status === "Lunas";
   return (
-    <div className="min-w-0">
-      <h2 className={label}>{title}</h2>
-      <div className="mt-2 break-words leading-relaxed">
-        {lines.map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
-      </div>
+    <span
+      className={`inline-block rounded-md border-2 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.12em] [print-color-adjust:exact] ${
+        paid ? "border-white bg-white text-brand-800" : "border-white/80 text-white"
+      }`}
+    >
+      {status}
+    </span>
+  );
+}
+
+/**
+ * Temantiket's company stamp in blue ink, see-through so the signature under it still reads.
+ * The same file is printed on the PDF; scripts/make-stamp.mts draws it.
+ */
+function CompanyStamp({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a small static drawing, the same one the PDF prints
+    <img
+      src="/brand/stamp.svg"
+      alt="Cap Temantiket"
+      width={140}
+      height={140}
+      className={`pointer-events-none opacity-90 mix-blend-multiply [print-color-adjust:exact] ${className}`}
+    />
+  );
+}
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <div className="break-words leading-snug">
+      {lines.map((l, i) => (
+        <p key={i} className={i ? "text-ink/70" : "font-semibold"}>
+          {l}
+        </p>
+      ))}
     </div>
   );
 }
 
-/** Phone: one row of the invoice, its name on the left and the value on the right. */
-function Row({ name, children }: { name: string; children: ReactNode }) {
+/** Thin blue line icons for the trip, drawn to sit with the outlined look of the sheet. */
+function Icon({ name, className = "size-[18px]" }: { name: TripIcon; className?: string }) {
   return (
-    <div className={`${axis} items-baseline`}>
-      <dt className="text-sm leading-6 text-ink/70">{name}</dt>
-      <dd className="min-w-0 break-words leading-6">{children}</dd>
-    </div>
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 text-brand-600 ${className}`}
+    >
+      <path d={TRIP_ICONS[name]} />
+    </svg>
   );
 }
-
 function Trip({ trip }: { trip: NonNullable<InvoiceDoc["trip"]> }) {
   return (
-    <section className={section}>
-      <h2 className={label}>Rencana perjalanan</h2>
+    <Box title="Rencana perjalanan" className="mt-5">
       {trip.flights.length > 0 && (
-        <ol className="mt-4 space-y-4 md:mt-2 md:space-y-0 md:divide-y md:divide-ink/15">
+        <ol className="-my-1 divide-y divide-ink/15">
           {trip.flights.map((f, i) => (
-            <li key={i} className="md:py-3">
-              <div className={`${axis} mb-2 font-semibold md:hidden`}>
-                <p>{f.date}</p>
-                <p>{f.flight}</p>
-              </div>
-              <div className="space-y-2 md:grid md:grid-cols-[7rem_1fr_1fr_auto] md:gap-4 md:space-y-0">
-                <p className="hidden font-semibold md:block">{f.date}</p>
+            <li key={i} className="py-3">
+              <div className="grid gap-x-5 gap-y-2 sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1fr)_7.5rem]">
+                <div className="flex items-center gap-2.5 sm:items-start">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-brand-600/50">
+                    <Icon name="plane" className="size-4" />
+                  </span>
+                  <p className="text-sm font-semibold leading-tight sm:mt-1.5 sm:text-[15px]">
+                    {f.date}
+                    <span className="font-normal text-ink/60 sm:hidden"> · {[f.flight, f.duration].filter(Boolean).join(" · ")}</span>
+                  </p>
+                </div>
                 {[f.from, f.to].map((p, n) => (
-                  <div key={n} className={`${axis} md:block`}>
-                    <p className={`${num} md:hidden`}>{p.time}</p>
-                    <div>
+                  <div key={n} className="flex gap-2.5 pl-[42px] sm:pl-0">
+                    <Icon name={n ? "landing" : "takeoff"} className="mt-0.5 size-[18px]" />
+                    <div className="min-w-0">
                       <p>
-                        <span className={`${num} hidden md:inline`}>{p.time} </span>
+                        <span className={`${num} font-semibold`}>{p.time}</span>{" "}
                         <span className="font-semibold">{p.code}</span> {p.city}
                       </p>
-                      <p className="text-sm text-ink/70">{[p.airport, n === 1 && f.to.date].filter(Boolean).join(", ")}</p>
+                      <p className="text-[13px] leading-snug text-ink/60">
+                        {[p.airport, n === 1 && f.to.date].filter(Boolean).join(", ")}
+                      </p>
                     </div>
                   </div>
                 ))}
-                <div className="hidden text-right md:block">
+                <div className="hidden text-right text-sm sm:block">
                   <p className="font-semibold">{f.flight}</p>
-                  {f.duration && <p className="text-sm text-ink/70">{f.duration}</p>}
+                  {f.duration && (
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-ink/60">
+                      <Icon name="clock" className="size-3.5" />
+                      {f.duration}
+                    </p>
+                  )}
                 </div>
               </div>
-              {f.duration && (
-                <div className={`${axis} mt-2 text-sm text-ink/70 md:hidden`}>
-                  <p>Lama terbang</p>
-                  <p>{f.duration}</p>
-                </div>
-              )}
               {f.transit && (
-                <p className="mt-3 rounded-lg bg-brand-100 px-3 py-2 text-sm [print-color-adjust:exact] md:mt-2 md:py-1.5">{f.transit}</p>
+                <p className="mt-2.5 ml-[42px] flex w-fit items-center gap-2 rounded-full border border-dashed border-brand-600/50 px-3 py-1 text-sm text-ink/75 sm:ml-[8.5rem]">
+                  <Icon name="clock" className="size-4" />
+                  {f.transit}
+                </p>
               )}
             </li>
           ))}
         </ol>
       )}
       {trip.facts.length > 0 && (
-        <>
-          <dl className="mt-5 space-y-2 md:hidden">
-            {trip.facts.map((f) => (
-              <Row key={f.label} name={f.label}>{f.value}</Row>
-            ))}
-          </dl>
-          <dl className="mt-3 hidden gap-x-8 gap-y-3 md:grid md:grid-cols-3">
-            {trip.facts.map((f) => (
-              <div key={f.label}>
-                <dt className="text-sm text-ink/70">{f.label}</dt>
-                <dd className="break-words">{f.value}</dd>
+        <dl className={`grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3 ${trip.flights.length ? "mt-2 border-t border-ink/15 pt-3" : ""}`}>
+          {trip.facts.map((f) => (
+            <div key={f.label} className="flex min-w-0 gap-2.5">
+              <Icon name={FACT_ICON[f.label] ?? "plane"} className="mt-0.5 size-[18px]" />
+              <div className="min-w-0">
+                <dt className="text-ink/60">{f.label}</dt>
+                <dd className="break-words font-medium">{f.value}</dd>
               </div>
-            ))}
-          </dl>
-        </>
+            </div>
+          ))}
+        </dl>
       )}
-    </section>
+    </Box>
   );
 }
 
 function Guide({ guide }: { guide: InvoiceDoc["guides"][number] }) {
   return (
-    <section className={section}>
-      <h2 className={label}>{guide.title}</h2>
-      <ul className="mt-4 space-y-4 md:mt-3 md:grid md:grid-cols-4 md:gap-x-6 md:space-y-0">
-        {guide.items.map((it) =>
-          it.when ? (
-            <li key={it.title} className={`${axis} md:flex md:flex-col`}>
-              <p className="text-sm font-semibold leading-6 text-brand-700 md:order-last md:mt-1">{it.when}</p>
-              <div>
-                <p className="font-semibold leading-6">{it.title}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-ink/75">{it.body}</p>
-              </div>
-            </li>
-          ) : (
-            <li key={it.title} className={`${axis} md:block`}>
-              <p className="text-sm font-semibold leading-relaxed md:text-[15px]">{it.title}</p>
-              <p className="text-sm leading-relaxed text-ink/75 md:mt-0.5">{it.body}</p>
-            </li>
-          ),
-        )}
-      </ul>
-    </section>
+    <Box title={guide.title} className="mt-5">
+      <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+        {guide.items.map((it, i) => (
+          <li key={it.title} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2">
+            <span className="flex size-6 items-center justify-center rounded-full border-[1.5px] border-brand-700 text-xs font-bold text-brand-700">
+              {i + 1}
+            </span>
+            <div className="min-w-0 text-sm leading-snug">
+              <p className="font-semibold">{it.title}</p>
+              {it.when && <p className="font-medium text-brand-700">{it.when}</p>}
+              <p className="mt-0.5 text-pretty text-ink/70">{it.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Box>
   );
 }
 
 const button =
-  "inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-full px-3 text-center font-semibold md:px-5";
+  "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-4 text-center text-[15px] font-semibold md:px-5";
 const outline = "bg-white text-brand-700 ring-1 ring-inset ring-brand-700/40 hover:bg-brand-50";
 
 function Actions({ doc, token, className }: { doc: InvoiceDoc; token: string; className: string }) {
@@ -204,228 +248,250 @@ function Actions({ doc, token, className }: { doc: InvoiceDoc; token: string; cl
   );
 }
 
-function Invoice({ doc, token }: { doc: InvoiceDoc; token: string }) {
+function DueBlock({ doc }: { doc: InvoiceDoc }) {
   return (
-    <div className="min-h-dvh bg-white pb-20 text-[15px] text-ink md:bg-brand-50 md:px-6 md:py-10 print:min-h-0 print:bg-white print:p-0">
-      <Actions doc={doc} token={token} className="mx-auto mb-5 hidden max-w-[860px] justify-end gap-3 md:flex" />
-
-      <main className="mx-auto max-w-[860px] bg-white px-5 pb-8 pt-6 md:rounded-xl md:px-14 md:py-14 print:max-w-none print:p-0">
-        <Logo size={34} />
-
-        <header className="mt-7 md:mt-10 md:flex md:border-b md:border-ink md:items-end md:justify-between md:gap-10 md:pb-9">
-          <h1 className="text-5xl font-bold leading-none tracking-[-0.045em] md:text-7xl lg:text-[88px]">Invoice</h1>
-          <dl className="hidden min-w-0 max-w-[22rem] flex-1 space-y-2 md:block">
-            {doc.meta.map((m) => (
-              <div key={m.label} className="flex items-baseline justify-between gap-4">
-                <dt className="shrink-0 text-ink/70">{m.label}</dt>
-                <dd className={`${num} text-right`}>{m.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </header>
-
-        {/* Phone: what to pay comes first. On a computer it closes the totals, as on paper. */}
-        <DueBlock doc={doc} className="mt-5 md:hidden print:hidden" />
-        {doc.trackHref && (
-          <Link href={`/lacak/${encodeURIComponent(doc.code)}`} className={`${button} ${outline} mt-3 w-full md:hidden print:hidden`}>
-            Lacak proses
-          </Link>
+    <section className="rounded-xl border-2 border-brand-700 px-4 py-3 md:px-5 md:py-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-brand-800">{doc.due.label}</h2>
+        {doc.due.value && (
+          <p className={`${num} text-[28px] font-bold leading-tight tracking-tight text-brand-800 md:text-[32px]`}>{doc.due.value}</p>
         )}
-
-        <dl className="mt-6 space-y-2 md:hidden">
-          {doc.meta.map((m) => (
-            <Row key={m.label} name={m.label}>
-              <span className={m.value.length > 22 ? "text-[13px] tracking-tight" : undefined}>{m.value}</span>
-            </Row>
-          ))}
-          {[
-            ["Untuk", doc.billTo] as const,
-            ["Order", doc.order.slice(0, -1)] as const,
-            ["Dari", doc.from] as const,
-          ].map(([name, lines]) => (
-            <Row key={name} name={name}>
-              {lines.map((l, i) => (
-                <p key={i} className={i ? "text-ink/70" : "font-semibold"}>{l}</p>
-              ))}
-            </Row>
-          ))}
-        </dl>
-
-        <div className="mt-8 hidden grid-cols-3 gap-8 md:grid">
-          <Block title="Dari" lines={doc.from} />
-          <Block title="Ditagihkan ke" lines={doc.billTo} />
-          <Block title="Order" lines={doc.order} />
+      </div>
+      {(doc.due.rupiah || doc.due.words || doc.due.note) && (
+        <div className="mt-1.5 space-y-0.5 border-t border-ink/15 pt-2 text-sm text-ink/75">
+          {doc.due.rupiah && <p className="font-semibold text-ink">{doc.due.rupiah}</p>}
+          {doc.due.words && <p className="italic first-letter:uppercase">{doc.due.words}</p>}
+          {doc.due.note && <p className="text-pretty">{doc.due.note}</p>}
         </div>
+      )}
+    </section>
+  );
+}
 
-        {doc.trip && <Trip trip={doc.trip} />}
+function PayHow({ doc }: { doc: InvoiceDoc }) {
+  return (
+    <Box title="Cara bayar">
+      <div className="space-y-2 text-sm leading-snug">
+        {doc.bank.map((b) => {
+          const logo = bankLogo(b);
+          return (
+            <div key={b} className="flex items-center gap-3">
+              {logo && (
+                // eslint-disable-next-line @next/next/no-img-element -- small static logo, also printed
+                <img src={logo.web} alt={`Bank ${logo.name}`} width={96} height={28} className="h-5 w-auto" />
+              )}
+              <p className={`${num} break-words text-[15px] font-semibold`}>{b}</p>
+            </div>
+          );
+        })}
+        {doc.holder && (
+          <p>
+            a.n. <span className="font-semibold">{doc.holder}</span>
+          </p>
+        )}
+        {doc.payNotes.map((n) => (
+          <p key={n} className="text-ink/70">
+            {n}
+          </p>
+        ))}
+      </div>
+    </Box>
+  );
+}
 
-        <section className={`${section} md:hidden`}>
-          <h2 className={label}>Rincian</h2>
-          <ul className="mt-4 space-y-4">
-            {doc.lines.map((l) => (
-              <li key={l.title}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <p className="font-semibold">{l.title}</p>
-                  <p className={`shrink-0 ${l.rate ? num : "text-sm text-ink/70"}`}>{l.amount}</p>
-                </div>
-                <p className="mt-0.5 max-w-[19rem] text-pretty text-sm leading-relaxed text-ink/70">{l.note}</p>
+function Payments({ doc }: { doc: InvoiceDoc }) {
+  return (
+    <Box title="Pembayaran masuk">
+      <ul className="-my-1 divide-y divide-ink/15 text-sm">
+        {doc.payments.map((p, i) => (
+          <li key={i} className="flex justify-between gap-4 py-1.5">
+            <span>{p.label}</span>
+            <span className={`${num} shrink-0 font-semibold`}>{p.value}</span>
+          </li>
+        ))}
+      </ul>
+    </Box>
+  );
+}
+
+function Items({ doc }: { doc: InvoiceDoc }) {
+  const included = (amount: string) => (
+    <span className="text-xs font-semibold uppercase tracking-wider text-ink/55">{amount}</span>
+  );
+  return (
+    <section className="mt-5">
+      <table className="w-full border-collapse text-[15px]">
+        <thead className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-800">
+          <tr className="border-y-2 border-ink [&>th]:px-3 [&>th]:py-2">
+            <th scope="col" className="text-left">Rincian</th>
+            <th scope="col" className="hidden w-14 text-right sm:table-cell">Jml</th>
+            <th scope="col" className="hidden w-32 text-right sm:table-cell">Harga</th>
+            <th scope="col" className="w-32 text-right">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          {doc.lines.map((l) => (
+            <tr key={l.title} className="border-b border-ink/15 align-top [&>td]:px-3 [&>td]:py-2.5">
+              <td>
+                <p className="font-semibold leading-snug">{l.title}</p>
+                <p className="mt-0.5 text-pretty text-[13px] leading-snug text-ink/65">{l.note}</p>
                 {l.rate && l.qty > 1 && (
-                  <p className={`${num} mt-0.5 text-sm text-ink/70`}>
+                  <p className={`${num} mt-0.5 text-[13px] text-ink/65 sm:hidden`}>
                     {l.qty} x {l.rate}
                   </p>
                 )}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <table className="mt-12 hidden w-full md:table">
-          <thead className="text-xs font-bold uppercase tracking-[0.1em]">
-            <tr className="[&>th]:bg-brand-100 [&>th]:py-3 [print-color-adjust:exact]">
-              <th scope="col" className="rounded-l-lg pl-5 text-left">Rincian</th>
-              <th scope="col" className="w-16 text-right">Jml</th>
-              <th scope="col" className="w-36 text-right">Harga</th>
-              <th scope="col" className="w-40 rounded-r-lg pr-5 text-right">Jumlah</th>
+              </td>
+              <td className={`${num} hidden text-right sm:table-cell`}>{l.qty}</td>
+              <td className={`${num} hidden whitespace-nowrap text-right sm:table-cell`}>{l.rate}</td>
+              <td className={`${num} whitespace-nowrap text-right font-semibold`}>{l.rate ? l.amount : included(l.amount)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {doc.lines.map((l) => (
-              <tr key={l.title} className="border-b border-ink/15 align-top [&>td]:py-4">
-                <td className="pl-5 pr-4">
-                  <p className="text-[17px] font-semibold">{l.title}</p>
-                  <p className="mt-0.5 text-sm text-ink/70">{l.note}</p>
-                </td>
-                <td className={`${num} text-right`}>{l.qty}</td>
-                <td className={`${num} whitespace-nowrap text-right`}>{l.rate}</td>
-                <td className={`whitespace-nowrap pr-5 text-right ${l.rate ? num : "text-ink/70"}`}>{l.amount}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </tbody>
+      </table>
+      <dl className="ml-auto mt-1 w-full text-[15px] sm:w-80">
+        {doc.totals.map((t, i) => (
+          <div
+            key={t.label}
+            className={`flex justify-between gap-4 px-3 py-1.5 ${i === doc.totals.length - 1 ? "border-b-2 border-ink" : "border-b border-ink/15"}`}
+          >
+            <dt className="text-ink/70">{t.label}</dt>
+            <dd className={`${num} font-semibold`}>{t.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
-        <div className="mt-4 border-t border-ink/15 pt-4 md:mt-6 md:border-0 md:pt-0 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
-          <div className="md:order-last">
-            <dl className="space-y-2 md:px-5">
-              {doc.totals.map((t) => (
-                <div key={t.label} className="flex justify-between gap-4">
-                  <dt className="text-sm leading-6 text-ink/70 md:text-[15px]">{t.label}</dt>
-                  <dd className={num}>{t.value}</dd>
+function Invoice({ doc, token }: { doc: InvoiceDoc; token: string }) {
+  const side = doc.open ? <PayHow doc={doc} /> : null;
+  return (
+    <div
+      className={`${plex.className} min-h-dvh bg-white pb-24 text-[15px] text-ink md:bg-canvas md:px-6 md:pb-12 md:pt-6 print:min-h-0 print:bg-white print:p-0`}
+    >
+      <Actions doc={doc} token={token} className="mx-auto mb-4 hidden max-w-[880px] justify-end gap-2.5 md:flex" />
+
+      <main className="mx-auto max-w-[880px] overflow-hidden bg-white md:rounded-2xl md:shadow-[0_1px_3px_rgb(11_29_63/0.08),0_12px_32px_-12px_rgb(3_105_161/0.25)] print:max-w-none print:shadow-none">
+        {/* Letterhead: the blue band of Temantiket, with the logo, the sender and the title. */}
+        <header className="bg-ocean px-4 pb-6 pt-5 text-white [print-color-adjust:exact] md:px-12 md:pb-9 md:pt-8">
+          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-b border-white/25 pb-4">
+            <Logo tone="white" size={32} />
+            <div className="text-[13px] leading-snug text-white/80 sm:text-right">
+              <p className="font-semibold text-white">{doc.from[0]}</p>
+              {doc.from.slice(1).map((l) => (
+                <p key={l}>{l}</p>
+              ))}
+              <p>
+                {[doc.contact.site, doc.contact.instagram && `@${doc.contact.instagram}`].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <h1 className="text-[46px] font-bold uppercase leading-[0.9] tracking-[0.04em] md:text-[68px]">Invoice</h1>
+            <Stamp doc={doc} />
+          </div>
+        </header>
+        <div className="px-4 pb-6 pt-5 md:px-12 md:pb-10 md:pt-8">
+          <div className="grid gap-x-8 gap-y-4 md:grid-cols-[minmax(0,1fr)_19rem]">
+            <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-3 self-start text-sm">
+              <div className="min-w-0">
+                <h2 className={label}>Ditagihkan ke</h2>
+                <div className="mt-1">
+                  <Lines lines={doc.billTo} />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h2 className={label}>Order</h2>
+                <div className="mt-1">
+                  <Lines lines={doc.order} />
+                </div>
+              </div>
+            </div>
+            <dl className="self-start border-y border-ink/25 text-sm">
+              {/* The status already stands in the stamp beside the title. */}
+              {doc.meta.filter((m) => m.label !== "Status").map((m) => (
+                <div key={m.label} className="grid grid-cols-[7rem_minmax(0,1fr)] border-b border-ink/15 last:border-b-0">
+                  <dt className="py-1.5 text-ink/60">{m.label}</dt>
+                  <dd className={`${num} break-words py-1.5 font-semibold md:text-right`}>{m.value}</dd>
                 </div>
               ))}
             </dl>
-            <DueBlock doc={doc} className="mt-4 hidden md:block print:block" />
           </div>
 
-          <div className="md:flex md:flex-col md:gap-8">
-            {doc.open && (
-              <section className={inner}>
-                <h2 className={label}>Cara bayar</h2>
-                <div className="mt-3 space-y-1 md:mt-2 leading-relaxed">
-                  {doc.bank.map((b) => {
-                    const logo = bankLogo(b);
-                    return (
-                      <div key={b}>
-                        {logo && (
-                          // eslint-disable-next-line @next/next/no-img-element -- small static logo, also printed
-                          <img src={logo.web} alt={`Bank ${logo.name}`} width={96} height={28} className="mb-1.5 h-7 w-auto" />
-                        )}
-                        <p className="break-words font-semibold">{b}</p>
-                      </div>
-                    );
-                  })}
-                  {doc.holder && <p>a.n. {doc.holder}</p>}
-                  {doc.payNotes.map((n) => (
-                    <p key={n}>{n}</p>
-                  ))}
-                </div>
-              </section>
-            )}
-            {doc.payments.length > 0 && (
-              <section className={inner}>
-                <h2 className={label}>Pembayaran masuk</h2>
-                <ul className="mt-3 md:mt-2 space-y-1.5">
-                  {doc.payments.map((p, i) => (
-                    <li key={i} className="flex justify-between gap-4">
-                      <span>{p.label}</span>
-                      <span className={`${num} shrink-0`}>{p.value}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+          <div className="mt-5">
+            <DueBlock doc={doc} />
           </div>
-        </div>
-
-        {doc.guides.map((g) => (
-          <Guide key={g.title} guide={g} />
-        ))}
-
-        <div className="md:mt-10 md:grid md:grid-cols-[minmax(0,1fr)_230px] md:gap-12">
-          <section className={inner}>
-            <h2 className={label}>Catatan</h2>
-            <div className="mt-3 max-w-[70ch] space-y-2 text-pretty text-sm leading-relaxed text-ink/75 md:mt-2 md:space-y-1.5 md:text-[15px]">
-              {doc.notes.map((n) => (
-                <p key={n}>{n}</p>
-              ))}
-            </div>
-            <p className="mt-2 flex flex-wrap gap-x-6 text-sm print:hidden md:text-[15px]">
-              <a href={doc.waHref} target="_blank" rel="noopener noreferrer" className="py-2 font-semibold text-brand-700 underline underline-offset-4">
-                Tanya lewat WhatsApp
-              </a>
-              <Link href="/syarat#refund" className="py-2 font-semibold text-brand-700 underline underline-offset-4">
-                Aturan refund
-              </Link>
-            </p>
-          </section>
-          {doc.sign && (
-            <section className={inner}>
-              <h2 className={label}>Hormat saya</h2>
-              <div className={`mt-4 items-center md:mt-3 md:block ${doc.sign.image ? axis : ""}`}>
-                {doc.sign.image && (
-                  // eslint-disable-next-line @next/next/no-img-element -- a data URL, so it has no address of its own
-                  <img src={doc.sign.image} alt={`Tanda tangan ${doc.sign.name}`} className="h-24 w-full object-contain object-left" />
-                )}
-                <div className="md:mt-2">
-                  <p className="font-semibold md:text-base">{doc.sign.name}</p>
-                  {doc.sign.lines.map((l) => (
-                    <p key={l} className="text-balance text-sm leading-relaxed text-ink/75">{l}</p>
-                  ))}
-                </div>
-              </div>
-            </section>
+          {doc.trackHref && (
+            <Link href={`/lacak/${encodeURIComponent(doc.code)}`} className={`${button} ${outline} mt-3 w-full md:hidden print:hidden`}>
+              Lacak proses
+            </Link>
           )}
-        </div>
 
-        <p className="mt-10 text-balance text-2xl font-bold tracking-tight md:mt-14 md:text-4xl">
-          Terima kasih sudah percaya Temantiket.
-        </p>
-        <footer className="mt-6 flex flex-wrap justify-between gap-x-5 gap-y-1 border-t border-ink/15 pt-4 md:justify-start md:pt-5 text-sm text-ink/70 md:mt-12">
-          <span>{doc.contact.site}</span>
-          {doc.contact.instagram && <span>@{doc.contact.instagram}</span>}
-          <span className="hidden md:inline">{doc.contact.wa}</span>
-        </footer>
+          {doc.trip && <Trip trip={doc.trip} />}
+
+          <Items doc={doc} />
+
+          {(side || doc.payments.length > 0) && (
+            <div className={`mt-5 grid gap-4 ${side && doc.payments.length ? "md:grid-cols-2" : ""}`}>
+              {side}
+              {doc.payments.length > 0 && <Payments doc={doc} />}
+            </div>
+          )}
+
+          {doc.guides.map((g) => (
+            <Guide key={g.title} guide={g} />
+          ))}
+
+          <div className={`mt-5 grid gap-4 ${doc.sign ? "md:grid-cols-[minmax(0,1fr)_15rem]" : ""}`}>
+            <Box title="Catatan">
+              <ol className="list-decimal space-y-1 pl-4 text-pretty text-sm leading-snug text-ink/80 marker:text-ink/50">
+                {doc.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ol>
+              <p className="mt-2 flex flex-wrap gap-x-5 text-sm print:hidden">
+                <a href={doc.waHref} target="_blank" rel="noopener noreferrer" className="py-1.5 font-semibold text-brand-700 underline underline-offset-4">
+                  Tanya lewat WhatsApp
+                </a>
+                <Link href="/syarat#refund" className="py-1.5 font-semibold text-brand-700 underline underline-offset-4">
+                  Aturan refund
+                </Link>
+              </p>
+            </Box>
+            {doc.sign && (
+              <section className="flex flex-col justify-end text-sm">
+                <h2 className={label}>Hormat saya</h2>
+                {/* The company stamp lies over the signature, as on paper. */}
+                <div className="relative mt-1 h-28">
+                  {doc.sign.image && (
+                    // eslint-disable-next-line @next/next/no-img-element -- a data URL, so it has no address of its own
+                    <img src={doc.sign.image} alt={`Tanda tangan ${doc.sign.name}`} className="h-24 w-full object-contain object-left" />
+                  )}
+                  <CompanyStamp className="absolute left-10 top-1/2 size-[112px] -translate-y-1/2 -rotate-[9deg]" />
+                </div>
+                <p className="border-t border-ink pt-1.5 font-semibold">{doc.sign.name}</p>
+                {doc.sign.lines.map((l) => (
+                  <p key={l} className="text-balance leading-snug text-ink/70">{l}</p>
+                ))}
+              </section>
+            )}
+          </div>
+
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t-2 border-ink pt-3 text-[13px] text-ink/70">
+            <p className="font-semibold text-brand-800">Terima kasih sudah percaya Temantiket.</p>
+            <p className={num}>
+              {doc.number} · {doc.contact.wa}
+            </p>
+          </footer>
+        </div>
       </main>
 
       <Actions
         doc={doc}
         token={token}
-        className="fixed inset-x-0 bottom-0 z-10 flex gap-2.5 border-t border-ink/10 bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 *:flex-1 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 flex gap-2.5 border-t border-ink/10 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 *:flex-1 md:hidden"
       />
     </div>
-  );
-}
-
-function DueBlock({ doc, className }: { doc: InvoiceDoc; className: string }) {
-  return (
-    <section className={`rounded-xl bg-ocean px-5 py-5 text-white [print-color-adjust:exact] ${className}`}>
-      <div className="md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-4 md:gap-y-1">
-        <h2 className="font-semibold md:text-[17px]">{doc.due.label}</h2>
-        {doc.due.value && <p className={`${num} mt-1 whitespace-nowrap text-[32px] leading-tight tracking-tight md:mt-0 md:text-[28px] md:tracking-normal`}>{doc.due.value}</p>}
-      </div>
-      {doc.due.rupiah && <p className="mt-1.5 font-semibold">{doc.due.rupiah}</p>}
-      {doc.due.words && <p className="mt-1 text-sm text-white/90">{doc.due.words}</p>}
-      {doc.due.note && <p className="mt-1.5 text-sm text-white/90">{doc.due.note}</p>}
-    </section>
   );
 }
 

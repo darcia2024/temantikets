@@ -153,7 +153,7 @@ export const DEFAULT_SETTINGS: Settings = {
   darProfit: false,
   invoicePassword: "007",
   invoiceSigner: "",
-  invoiceSignerInfo: "Pemilik Temantiket\nMelayani rute Jakarta-Kairo sejak 2019",
+  invoiceSignerInfo: "Direktur Temantiket",
   invoiceRupiah: false,
 };
 
