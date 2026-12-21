@@ -251,10 +251,23 @@ function Actions({ doc, token, className }: { doc: InvoiceDoc; token: string; cl
 function DueBlock({ doc }: { doc: InvoiceDoc }) {
   return (
     <section className="rounded-xl border-2 border-brand-700 px-4 py-3 md:px-5 md:py-3.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-brand-800">{doc.due.label}</h2>
         {doc.due.value && (
-          <p className={`${num} text-[28px] font-bold leading-tight tracking-tight text-brand-800 md:text-[32px]`}>{doc.due.value}</p>
+          <div className="ml-auto flex items-center gap-3 md:gap-5">
+            {doc.paid && (
+              // The green LUNAS stamp sits beside the amount, never over it. The PDF prints the same one.
+              // eslint-disable-next-line @next/next/no-img-element -- a small static drawing
+              <img
+                src="/brand/lunas.svg"
+                alt="Lunas"
+                width={200}
+                height={92}
+                className="pointer-events-none -my-2 w-[96px] -rotate-[8deg] opacity-90 mix-blend-multiply [print-color-adjust:exact] md:w-[128px]"
+              />
+            )}
+            <p className={`${num} text-[28px] font-bold leading-tight tracking-tight text-brand-800 md:text-[32px]`}>{doc.due.value}</p>
+          </div>
         )}
       </div>
       {(doc.due.rupiah || doc.due.words || doc.due.note) && (

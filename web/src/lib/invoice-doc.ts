@@ -52,6 +52,8 @@ export type InvoiceDoc = {
   due: { label: string; value: string | null; rupiah: string | null; words: string | null; note: string | null };
   /** There is still something to pay. */
   open: boolean;
+  /** Everything is paid: the invoice gets the green LUNAS stamp. */
+  paid: boolean;
   bank: string[];
   /** Name on the bank accounts, unless the accounts already say it. */
   holder: string | null;
@@ -368,6 +370,7 @@ export async function invoiceDoc(o: PayOrder, token: string, settings: Settings)
       note: dueNote,
     },
     open,
+    paid: !cancelled && balance.total != null && !open,
     bank,
     holder: signer && bank.length && !/\ba\.?n\.?\s/i.test(settings.bankAccounts) ? signer : null,
     sign: signer

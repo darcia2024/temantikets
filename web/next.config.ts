@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   // The invoice PDF reads its fonts and logo from disk.
   outputFileTracingIncludes: {
-    "/invoice/**": ["./src/assets/fonts/*.ttf", "./public/brand/logo-white.png", "./public/brand/stamp.png", "./public/bank/*.png"],
+    "/invoice/**": ["./src/assets/fonts/*.ttf", "./public/brand/logo-white.png", "./public/brand/stamp.png", "./public/brand/lunas.png", "./public/bank/*.png"],
     // The tracking link's preview picture is drawn per request.
     "/lacak/**": ["./src/assets/fonts/*.woff", "./src/assets/og/*.jpg", "./public/brand/logo-white.png"],
   },

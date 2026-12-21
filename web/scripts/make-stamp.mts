@@ -1,6 +1,6 @@
 /**
- * Draws Temantiket's company stamp once, as files the invoice uses on the web and in the PDF:
- * public/brand/stamp.svg and public/brand/stamp.png. The lettering is turned into outlines, so
+ * Draws Temantiket's stamps once, as files the invoice uses on the web and in the PDF:
+ * public/brand/stamp.svg and .png (the company stamp) and public/brand/lunas.svg and .png (paid in full). The lettering is turned into outlines, so
  * the stamp looks the same everywhere, with or without the font installed.
  *
  *   npx tsx scripts/make-stamp.mts
@@ -42,14 +42,14 @@ function glyphAt(font: fontkit.Font, glyph: fontkit.Glyph, size: number, x: numb
 }
 
 /** A line of text, centred on x, its baseline on y, squeezed to `fit` wide when given. */
-function line(font: fontkit.Font, text: string, size: number, y: number, spacing = 0, fit?: number): string {
+function line(font: fontkit.Font, text: string, size: number, y: number, spacing = 0, fit?: number, cx = C): string {
   const run = font.layout(text);
   const k = size / font.unitsPerEm;
   const widths = run.positions.map((p) => p.xAdvance * k + spacing);
   const natural = widths.reduce((a, b) => a + b, 0) - spacing;
   // Letters and gaps narrowed alike, so the line comes out `fit` wide.
   const squeeze = fit ? fit / natural : 1;
-  let x = C - (natural * squeeze) / 2;
+  let x = cx - (natural * squeeze) / 2;
   let d = "";
   run.glyphs.forEach((g, i) => {
     d += glyphAt(font, g, size, x, y, 0, squeeze);
@@ -142,3 +142,35 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.
 writeFileSync(path.join(root, "public/brand/stamp.svg"), svg);
 await sharp(Buffer.from(svg), { density: 72 * 5 }).resize(560, 560).png().toFile(path.join(root, "public/brand/stamp.png"));
 console.log("public/brand/stamp.svg and stamp.png written");
+
+// The green "paid" stamp, laid over a settled invoice. A rectangle, unlike the round company one.
+const GREEN = "#15803d";
+const W = 200;
+const H = 92;
+const lunasWord = line(bold, "LUNAS", 44, 63.5, 0, 136, W / 2);
+const lunasText = [
+  line(bold, "TEMANTIKET", 8.5, 21, 2.6, undefined, W / 2),
+  line(semi, "TERIMA KASIH", 8, 82, 2.4, undefined, W / 2),
+].join("");
+const lunas = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.75" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in" result="inked"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="5" result="warp"/>
+      <feDisplacementMap in="inked" in2="warp" scale="1.6"/>
+    </filter>
+  </defs>
+  <g filter="url(#ink)" fill="${GREEN}" stroke="${GREEN}">
+    <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="10" fill="none" stroke-width="3.5"/>
+    <rect x="9" y="9" width="${W - 18}" height="${H - 18}" rx="6" fill="none" stroke-width="1.2"/>
+    <path d="M 34 26.5 H 166 M 34 71 H 166" fill="none" stroke-width="1.2"/>
+    <path d="${lunasText}" stroke="none"/>
+    <path d="${lunasWord}" stroke="none"/>
+  </g>
+</svg>
+`;
+writeFileSync(path.join(root, "public/brand/lunas.svg"), lunas);
+await sharp(Buffer.from(lunas), { density: 72 * 5 }).resize(W * 4, H * 4).png().toFile(path.join(root, "public/brand/lunas.png"));
+console.log("public/brand/lunas.svg and lunas.png written");

@@ -26,6 +26,8 @@ const pngOf = (file: string) => ({ data: readFileSync(path.join(process.cwd(), f
 const logo = pngOf("public/brand/logo-white.png");
 /** The company stamp, drawn once by scripts/make-stamp.mts; the web page shows the same one. */
 const stamp = pngOf("public/brand/stamp.png");
+/** The green LUNAS stamp of a settled invoice, the same one the web page shows. */
+const lunas = pngOf("public/brand/lunas.png");
 
 // Same colours as the invoice page (globals.css): bg-ocean, brand-600/800, ink.
 const BLUE = "#0369a1";
@@ -308,9 +310,19 @@ function InvoicePdf({ doc }: { doc: InvoiceDoc }) {
 
           {/* What to pay, outlined in blue. */}
           <View style={{ marginTop: 10, borderWidth: 1.5, borderColor: BLUE, borderRadius: 6, paddingVertical: 7, paddingHorizontal: 11 }} wrap={false}>
+
             <View style={[s.between, { alignItems: "center" }]}>
               <Text style={{ fontSize: 8.5, fontWeight: 600, letterSpacing: 1, color: DEEP }}>{doc.due.label.toUpperCase()}</Text>
-              {doc.due.value && <Text style={{ fontSize: 19, fontWeight: 700, color: DEEP, lineHeight: 1.15 }}>{doc.due.value}</Text>}
+              {doc.due.value && (
+                <View style={{ position: "relative" }}>
+                  <Text style={{ fontSize: 19, fontWeight: 700, color: DEEP, lineHeight: 1.15 }}>{doc.due.value}</Text>
+                  {doc.paid && (
+                    // The green LUNAS stamp sits just left of the amount, never over it, as on the web page.
+                    // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image has no alt
+                    <Image src={lunas} style={{ position: "absolute", right: "100%", top: "50%", width: 84, height: 39, marginRight: 12, marginTop: -19.5, opacity: 0.9, transform: "rotate(-8deg)" }} />
+                  )}
+                </View>
+              )}
             </View>
             {(doc.due.rupiah || doc.due.words || doc.due.note) && (
               <View style={{ marginTop: 4, paddingTop: 4, borderTopWidth: 0.5, borderTopColor: RULE }}>
