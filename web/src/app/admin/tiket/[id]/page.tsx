@@ -38,7 +38,7 @@ import {
   bookingTodo,
 } from "@/lib/status";
 import { fmtCountdown, fmtDate, fmtDateTime, fmtTime, routeTimeZone } from "@/lib/time";
-import { appUrl, fileLabel, passportWarning, templates } from "@/lib/wa";
+import { appUrl, fileLabel, helpMessages, passportWarning, templates } from "@/lib/wa";
 import { WaMessages } from "@/components/wa-messages";
 import { invoiceText } from "@/lib/invoice-access";
 import { lacakShareText } from "@/lib/lacak-preview";
@@ -126,8 +126,9 @@ export default async function BookingPage({
         line.discountIdr && b.status !== "batal" ? `potongan poin ${fmtMoney(line.discountIdr, "IDR")}` : null,
       ].filter(Boolean)
     : [];
+  const payToken = await ensurePayToken({ bookingId: id });
   const invoiceUrl = invoiceText(
-    appUrl(`/invoice/${await ensurePayToken({ bookingId: id })}`),
+    appUrl(`/invoice/${payToken}`),
     settings.invoicePassword,
   );
   // Ready messages, the one that fits this stage first.
@@ -139,7 +140,7 @@ export default async function BookingPage({
     reminder: { label: "Reminder H-1", text: templates.reminder(customer.name, b) },
     selesai: { label: "Terima kasih", text: templates.selesai(customer.name, b.code) },
   };
-  const messages = {
+  const forStage = {
     penawaran: [wa.penawaran],
     hold: [wa.tagihan, wa.penawaran],
     dibayar: [wa.dibayar],
@@ -149,6 +150,15 @@ export default async function BookingPage({
     selesai: [wa.selesai],
     batal: [],
   }[b.status];
+  const messages = [
+    ...forStage,
+    ...helpMessages(
+      customer.name,
+      { code: b.code, status: b.status, what: `tiket ${b.route}` },
+      balance.due,
+      appUrl(`/bayar/${payToken}`),
+    ),
+  ];
   const recipients = [
     { label: "customer", wa: customer.wa },
     ...(customer.waParent ? [{ label: "ortu", wa: customer.waParent }] : []),

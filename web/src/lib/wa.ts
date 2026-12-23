@@ -81,6 +81,30 @@ export const templates = {
     sign,
 };
 
+/**
+ * An offer of help for a customer who has not finished paying, for the owner to send by hand.
+ * Empty when nothing is left to pay, the order is cancelled or it has no price yet.
+ */
+export function helpMessages(
+  name: string,
+  order: { code: string; status: string; what: string },
+  due: number | null,
+  payUrl: string,
+): { label: string; text: string }[] {
+  if (!due || due <= 0 || order.status === "batal") return [];
+  return [
+    {
+      label: "Tawarkan bantuan",
+      text:
+        `Assalamualaikum ${name}, kami dari Temantiket mau menanyakan order *${order.code}* (${order.what}).\n\n` +
+        `Apakah ada kendala di pembayarannya? Kalau ada yang bisa kami bantu, langsung cerita di chat ini ya.\n\n` +
+        `Cara bayar dan kirim bukti transfer ada di sini:\n${payUrl}\n\n` +
+        `Kalau sudah transfer, cukup kirim buktinya. Terima kasih!` +
+        sign,
+    },
+  ];
+}
+
 export type FileLink = { label: string; url: string };
 
 /** "OK to Board - Desi Oktavia.pdf" reads as "Desi Oktavia" under a heading that says what it is. */

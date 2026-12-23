@@ -42,11 +42,12 @@ import {
   isSubmissionDay,
   nextSubmissionDay,
   STUDENT_VISA_DOCS,
+  STUDENT_VISA_NAME,
   studentVisaTemplates,
   visaEstimate,
 } from "@/lib/student-visa";
 import { fmtDate, fmtDateTime, todayWib } from "@/lib/time";
-import { appUrl, passportWarning, templates, waLink } from "@/lib/wa";
+import { appUrl, helpMessages, passportWarning, templates, waLink } from "@/lib/wa";
 import { WaMessages } from "@/components/wa-messages";
 import { lacakOrder } from "@/lib/lacak";
 import { lacakShareText } from "@/lib/lacak-preview";
@@ -145,6 +146,15 @@ export default async function StudentVisaPage({
     selesai: { label: "Terima kasih", text: templates.selesai(customer.name, s.code) },
     batal: null,
   }[s.status];
+  const messages = [
+    ...(message ? [message] : []),
+    ...helpMessages(
+      customer.name,
+      { code: s.code, status: s.status, what: STUDENT_VISA_NAME },
+      balance.due,
+      appUrl(`/bayar/${payToken}`),
+    ),
+  ];
   const setStatus = setStudentVisaStatus.bind(null, id);
 
   return (
@@ -339,9 +349,9 @@ export default async function StudentVisaPage({
             )}
         </NextStep>
       )}
-      {message && (
+      {messages.length > 0 && (
         <WaMessages
-          messages={[message]}
+          messages={messages}
           recipients={[
             { label: "customer", wa: customer.wa },
             ...(customer.waParent ? [{ label: "ortu", wa: customer.waParent }] : []),

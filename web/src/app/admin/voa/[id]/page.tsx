@@ -44,7 +44,7 @@ import {
 } from "@/lib/status";
 import { addBusinessDays, fmtDate, fmtDateTime, fmtTime, TZ_CAIRO } from "@/lib/time";
 import { isVisaSubmissionTimely, visaSubmissionRule } from "@/lib/visa-policy";
-import { appUrl, fileLabel, passportWarning, templates, voaTemplates } from "@/lib/wa";
+import { appUrl, fileLabel, helpMessages, passportWarning, templates, voaTemplates } from "@/lib/wa";
 import { WaMessages } from "@/components/wa-messages";
 import { lacakOrder, voaFlights } from "@/lib/lacak";
 import { lacakShareText } from "@/lib/lacak-preview";
@@ -130,8 +130,9 @@ export default async function VoaPage({
   if (!customer) notFound();
   const balance = await orderBalance({ voaId: id }, settings);
   const bill = billNow({ ...v, kind: "voa" }, balance);
+  const payToken = await ensurePayToken({ voaId: id });
   const invoiceUrl = invoiceText(
-    appUrl(`/invoice/${await ensurePayToken({ voaId: id })}`),
+    appUrl(`/invoice/${payToken}`),
     settings.invoicePassword,
   );
   const passportPhotos = allPax.length
@@ -213,7 +214,7 @@ export default async function VoaPage({
     selesai: { label: "Terima kasih", text: templates.selesai(customer.name, v.code) },
   };
   const asksDeposit = v.payPlan === "dp" && bill.kind === "dp";
-  const messages = {
+  const forStage = {
     konfirmasi: [wa.konfirmasi, wa.invoice],
     dokumen: asksDeposit ? [wa.tagihanDp, wa.konfirmasi] : [wa.invoice, wa.konfirmasi],
     dp: [wa.diproses, wa.invoice, wa.konfirmasi],
@@ -223,6 +224,15 @@ export default async function VoaPage({
     selesai: [wa.selesai],
     batal: [],
   }[v.status];
+  const messages = [
+    ...forStage,
+    ...helpMessages(
+      customer.name,
+      { code: v.code, status: v.status, what: `Visa on Arrival Mesir, ${v.pax} orang` },
+      balance.due,
+      appUrl(`/bayar/${payToken}`),
+    ),
+  ];
   const otherPlan = v.payPlan === "dp" ? "akhir" : "dp";
 
   return (
